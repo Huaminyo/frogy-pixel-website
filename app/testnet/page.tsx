@@ -2,6 +2,7 @@
 // Frogy Pixel Sepolia staging. Test FP, simulated quest/match, real testnet mint.
 // No real funds, no seed phrase, never enter a private key here.
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { PREVIEW_RARITY_PACKED } from '@/lib/preview-rarity'
 
 const CONTRACT = process.env.NEXT_PUBLIC_TESTNET_CONTRACT ||
   '0x11fb19f6fA8602f9ADAffC3C6E50Bae626Aa6d0d'
@@ -123,8 +124,25 @@ export default function TestnetPage() {
   }, [stage, closePack])
 
   function openPreview(i: number) {
+    // Random demo result: exact pack tier, never repeated within this browser session.
+    const bytes = Uint8Array.from(atob(PREVIEW_RARITY_PACKED), c => c.charCodeAt(0))
+    const pool: number[] = []
+    for (let token = 1; token <= 10000; token++) {
+      const bit = (token - 1) * 3, byte = bit >> 3, shift = bit & 7
+      const value = (bytes[byte] | (bytes[byte + 1] << 8)) >> shift & 7
+      if (value === i) pool.push(token)
+    }
+    let seen: number[] = []
+    try { seen = JSON.parse(sessionStorage.getItem('frogy-preview-seen') || '[]') } catch { seen = [] }
+    let available = pool.filter(id => !seen.includes(id))
+    if (!available.length) { seen = seen.filter(id => !pool.includes(id)); available = pool }
+    const pick = new Uint32Array(1); crypto.getRandomValues(pick)
+    const tokenId = available[pick[0] % available.length]
+    try { sessionStorage.setItem('frogy-preview-seen', JSON.stringify([...seen, tokenId])) } catch {}
+    const preload = new Image()
+    preload.src = `https://cdn.jsdelivr.net/gh/Huaminyo/frogy-pixel-assets@main/images/${tokenId}.gif`
     setPackTier(i); setIsPreview(true); setPackLoaded(false); setLoadedIds({})
-    setPack({ tokenIds: [[3417], [4493], [2744], [5030]][i], rarities: [TIERS[i]] })
+    setPack({ tokenIds: [tokenId], rarities: [TIERS[i]] })
     setStage('sealed'); setShown(0)
   }
 
@@ -165,7 +183,7 @@ export default function TestnetPage() {
           src="https://cdn.jsdelivr.net/gh/Huaminyo/frogy-pixel-assets@main/images/11.gif" />
       </section>
 
-      <section className="mt-8"><h2 className="text-xl font-bold">Pack preview <span className="ml-1 rounded-full border border-amber-300 px-2 py-0.5 align-middle text-xs font-black uppercase tracking-wide text-amber-300">Preview demo</span></h2><p className="mt-1 text-sm text-neutral-400">Demo only. No FP is burned and no NFT is minted.</p><div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">{TIERS.map((t,i)=><button key={t} onClick={()=>openPreview(i)} className="group text-left"><span className="frogy-float relative block" style={{animationDelay:`${i*0.35}s`}}><img alt={`${t} Frogy Pixel pack, 1 card`} src={`/packs/${t.toLowerCase()}.webp`} className="aspect-[448/694] w-full object-contain transition duration-300 group-hover:-translate-y-2 group-hover:rotate-1" style={{filter:`drop-shadow(0 18px 28px ${TIER_GLOW[i]}55)`}}/></span><span className="mt-1 block text-sm font-bold">{t} · 1 card · tap to open</span></button>)}</div></section>
+      <section className="mt-8"><h2 className="text-xl font-bold">Pack preview <span className="ml-1 rounded-full border border-amber-300 px-2 py-0.5 align-middle text-xs font-black uppercase tracking-wide text-amber-300">Preview demo</span></h2><p className="mt-1 text-sm text-neutral-400">Demo only. Each opening shows a random Frogy of that pack rarity, never repeated in this session. No FP is burned and no NFT is minted.</p><div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">{TIERS.map((t,i)=><button key={t} onClick={()=>openPreview(i)} className="group text-left"><span className="frogy-float relative block" style={{animationDelay:`${i*0.35}s`}}><img alt={`${t} Frogy Pixel pack, 1 card`} src={`/packs/${t.toLowerCase()}.webp`} className="aspect-[448/694] w-full object-contain transition duration-300 group-hover:-translate-y-2 group-hover:rotate-1" style={{filter:`drop-shadow(0 18px 28px ${TIER_GLOW[i]}55)`}}/></span><span className="mt-1 block text-sm font-bold">{t} · 1 card · tap to open</span></button>)}</div></section>
       {!wallet
         ? <button className={`${btn} mt-6`} disabled={busy} onClick={connect}>Connect wallet on Sepolia</button>
         : <p className="mt-6">Wallet {wallet}<br />Test FP: <b>{fp ?? '…'}</b></p>}
