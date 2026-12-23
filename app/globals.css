@@ -138,7 +138,7 @@ a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visib
 .division-card:hover { transform: translateY(-2px); }
 .division-card-art { position: relative; display: flex; aspect-ratio: 1 / 1.05; align-items: center; justify-content: center; overflow: hidden; background: var(--surface); }
 .division-card-art { background: radial-gradient(circle at center, color-mix(in srgb, var(--division) 22%, transparent), transparent 62%), linear-gradient(rgba(205,251,82,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(205,251,82,.08) 1px, transparent 1px), var(--surface); background-size: auto, 34px 34px, 34px 34px, auto; }
-.division-card-art svg { width: min(58%, 190px); height: auto; color: var(--division); filter: drop-shadow(0 0 22px color-mix(in srgb, var(--division) 55%, transparent)); }
+.division-card-art svg { width: 100%; height: 100%; color: var(--division); }
 .division-card-index, .division-card-supply { position: absolute; bottom: 8px; padding: 5px 6px; background: var(--background); color: var(--foreground); font: 7px var(--mono); }
 .division-card-index { left: 8px; }
 .division-card-supply { right: 8px; color: var(--division); }
@@ -1090,3 +1090,38 @@ img, video, canvas, svg { max-width: 100%; }
   .wordmark { font-size: 10px; gap: 6px; }
   .whitelist-form-panel, .allocation-panel, .status-panel { padding: 14px; }
 }
+
+/* Animated game scenes: chart only, target shooting, kart battle. No NFT characters. */
+.gp-candle,.gp-target,.gp-crosshair,.gp-impact,.gp-muzzle,.gp-kart-player,.gp-kart-rival-a,.gp-kart-rival-b,.gp-shell,.gp-chart-dot{transform-box:fill-box;transform-origin:center}
+.gp-candle{animation:gp-candle 1.35s ease-in-out infinite alternate}
+@keyframes gp-candle{from{transform:translateY(9px) scaleY(.82)}to{transform:translateY(-9px) scaleY(1.14)}}
+.gp-chart-line{stroke-dasharray:430;animation:gp-chart 2.4s ease-in-out infinite alternate}
+@keyframes gp-chart{from{stroke-dashoffset:430}to{stroke-dashoffset:0}}
+.gp-chart-dot{animation:gp-dot .7s ease-in-out infinite alternate}
+@keyframes gp-dot{from{transform:scale(.75)}to{transform:scale(1.35)}}
+.gp-target{animation:gp-target 2.2s ease-in-out infinite}
+@keyframes gp-target{0%,100%{transform:translate(-12px,5px)}45%{transform:translate(10px,-7px)}58%{transform:translate(13px,-5px) scale(.94)}70%{transform:translate(8px,-2px) scale(1.04)}}
+.gp-crosshair{animation:gp-crosshair 2.2s ease-in-out infinite}
+@keyframes gp-crosshair{0%,100%{transform:translate(-18px,9px) rotate(-4deg)}45%,70%{transform:translate(10px,-7px) rotate(3deg)}}
+.gp-tracer{stroke-dasharray:190;stroke-dashoffset:190;animation:gp-tracer 2.2s linear infinite}
+@keyframes gp-tracer{0%,42%{stroke-dashoffset:190;opacity:0}48%{opacity:1}62%,100%{stroke-dashoffset:-190;opacity:0}}
+.gp-bullet{animation:gp-bullet 2.2s linear infinite}
+@keyframes gp-bullet{0%,42%{transform:translate(0,0);opacity:0}46%{opacity:1}62%,100%{transform:translate(164px,-82px);opacity:0}}
+.gp-muzzle{opacity:0;animation:gp-muzzle 2.2s linear infinite}
+@keyframes gp-muzzle{0%,42%,58%,100%{opacity:0;transform:scale(.5)}47%,53%{opacity:1;transform:scale(1.25)}}
+.gp-impact{opacity:0;animation:gp-impact 2.2s ease-out infinite}
+@keyframes gp-impact{0%,58%{opacity:0;transform:scale(.45)}66%{opacity:1}86%,100%{opacity:0;transform:scale(2.4)}}
+.gp-road-line{animation:gp-road .55s linear infinite}
+@keyframes gp-road{to{stroke-dashoffset:-46}}
+.gp-kart-player{animation:gp-kart-player 1.5s ease-in-out infinite}
+@keyframes gp-kart-player{0%,100%{transform:translate(-16px,4px) rotate(-4deg)}50%{transform:translate(18px,-5px) rotate(4deg)}}
+.gp-kart-rival-a{animation:gp-kart-a 1.8s ease-in-out infinite}
+@keyframes gp-kart-a{0%,100%{transform:translate(10px,-5px) rotate(4deg)}50%{transform:translate(-14px,13px) rotate(-5deg)}}
+.gp-kart-rival-b{animation:gp-kart-b 1.65s ease-in-out infinite}
+@keyframes gp-kart-b{0%,100%{transform:translate(-12px,8px) rotate(-4deg)}50%{transform:translate(13px,-7px) rotate(5deg)}}
+.gp-shell{animation:gp-shell 1.5s ease-in infinite}
+@keyframes gp-shell{0%,25%{transform:translate(0,0) rotate(0);opacity:0}35%{opacity:1}78%,100%{transform:translate(55px,-88px) rotate(360deg);opacity:0}}
+.gp-speed{animation:gp-speed .55s linear infinite}
+.gp-speed-b{animation-delay:.25s}
+@keyframes gp-speed{0%{transform:translateY(-12px);opacity:0}35%{opacity:1}100%{transform:translateY(28px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.gp-candle,.gp-chart-line,.gp-target,.gp-crosshair,.gp-tracer,.gp-bullet,.gp-kart-player,.gp-kart-rival-a,.gp-kart-rival-b,.gp-shell{animation-duration:6s}}
