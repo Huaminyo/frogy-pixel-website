@@ -11,7 +11,7 @@ export function GameDashboard() {
         <div className="section-heading split-heading">
           <div>
             <h2 id="divisions-title">Games</h2>
-            <p className="section-intro">Single (1v1), Arena, and Tournament modes.</p>
+            <p className="section-intro">1v1 Online, Arena bracket, and Adventure levels.</p>
           </div>
         </div>
 

@@ -6,7 +6,7 @@ export type Division = {
   description: string
 }
 
-export const GAME_MODES = ['Single (1v1)', 'Arena', 'Tournament'] as const
+export const GAME_MODES = ['1v1 Online', 'Arena', 'Adventure'] as const
 
 
 export const divisions: Division[] = [
@@ -15,7 +15,7 @@ export const divisions: Division[] = [
     name: 'Trading',
     tint: '#E9BA68',
     tagline: 'VIRTUAL TRADING / LIVE COIN PRICES',
-    description: 'Long or short BTC, ETH, SOL, DOGE, and PEPE with a $200 virtual balance for 60 seconds.',
+    description: 'Long or short BTC, ETH, SOL, DOGE, and PEPE with a $200 FPUSD virtual balance.',
   },
   {
     id: 'aim-trainer',

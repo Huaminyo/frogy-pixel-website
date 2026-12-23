@@ -3,8 +3,8 @@ import { GameIcon } from '@/components/game-icon'
 
 const GAMES = [
   { id: 'trading', name: 'Trading', rule: 'Start with $200 FPUSD. Buy and sell coins for 60 seconds. Highest portfolio wins.' },
-  { id: 'aim', name: 'Aim Trainer', rule: 'Hit targets for 30 seconds. Combo hits score more. Misses cost 25 points.' },
-  { id: 'kart', name: 'Kart Arena', rule: 'Battle rival karts for 30 seconds. Grab coins, dodge barriers and rivals.' },
+  { id: 'aim', name: 'Aim Trainer', rule: 'Hit targets, build combos, and clear Adventure levels.' },
+  { id: 'kart', name: 'Kart Arena', rule: 'Collect coins, shell rival karts, dodge hazards. Highest score wins.' },
 ] as const
 
 export default async function PlayHub({ searchParams }: { searchParams: Promise<{ game?: string }> }) {
@@ -17,7 +17,7 @@ export default async function PlayHub({ searchParams }: { searchParams: Promise<
           <a href="/" aria-label="Back" className="grid h-11 w-11 place-items-center rounded-full border border-neutral-800 bg-neutral-900 text-xl font-black text-white transition hover:border-lime-400 hover:text-lime-300">←</a>
         </header>
         <h1 className="mt-5 text-3xl font-black sm:mt-8 sm:text-6xl">Play. Win FPUSD.</h1>
-        <p className="mt-2 max-w-2xl text-neutral-400">Pick a game. Each one opens full screen on its own. Stake FPUSD, beat the rival score, winner payout is 1.9x stake after the 5% 1v1 rake.</p>
+        <p className="mt-2 max-w-2xl text-neutral-400">Pick a game. Each one opens full screen on its own. Play 1v1 Online for 60 seconds, enter an 8, 16, or 32 seat Arena bracket, or clear Adventure levels with no timer.</p>
         <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {GAMES.map(g => (
             <a key={g.id} href={`/play/${g.id}`}

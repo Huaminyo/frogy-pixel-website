@@ -1,11 +1,12 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { adventureLevel, poolFor, ARENA_SEATS, type AdventureLevel, type ArenaSeats, type PlayMode } from '@/lib/game-modes'
 
 type GameId = 'trading' | 'aim' | 'kart'
 const GAMES: { id: GameId; name: string; rule: string }[] = [
   { id: 'trading', name: 'Trading', rule: 'Start with $200 FPUSD. Buy and sell coins for 60 seconds. Highest portfolio wins.' },
-  { id: 'aim', name: 'Aim Trainer', rule: 'Hit targets for 30 seconds. Combo hits score more. Misses cost 25 points.' },
+  { id: 'aim', name: 'Aim Trainer', rule: 'Hit targets, build combos, and clear levels. Misses cost 25 points.' },
   { id: 'kart', name: 'Kart Arena', rule: 'Collect coins, shell rival karts, dodge hazards. Highest score wins.' },
 ]
 const MENU_BACKGROUNDS: Record<GameId, string> = {
@@ -13,17 +14,21 @@ const MENU_BACKGROUNDS: Record<GameId, string> = {
   aim: '/game-assets/aim-trainer.gif',
   kart: '/game-assets/kart-arena.gif',
 }
-const STAKES = [50, 100, 250]
-type Mode = 'practice' | '1v1' | 'arena'
+const STAKES = [1, 5, 10]
+const MIN_STAKE = 1
+const MAX_STAKE = 10
+type Mode = PlayMode
+type OnlineStatus = { playerId?: string; playerToken?: string; name?: string; status: string; queuePosition?: number; roomId?: string | null; seats?: number; room?: { filled: number; seats: number; status: string } | null; myScore?: number; opponentScore?: number; result?: string | null; payout?: number; match?: { id: string; round: number; opponentName: string | null; startsAt: string; endsAt: string; pool?: { gross: number; fee: number; payout: number } } | null }
 const MODES: { id: Mode; name: string; desc: string }[] = [
-  { id: 'practice', name: 'Practice', desc: 'No stake. Learn the game.' },
-  { id: '1v1', name: '1v1', desc: 'Beat the rival. Win 1.9x stake.' },
-  { id: 'arena', name: 'Arena', desc: 'Harder rival. Win 3.6x stake.' },
+  { id: 'practice', name: 'Practice', desc: '60s simulated rival' },
+  { id: 'adventure', name: 'Adventure', desc: 'Levels · no timer' },
+  { id: '1v1', name: '1v1 Online', desc: 'Human · 60s' },
+  { id: 'arena', name: 'Arena', desc: '8/16/32 bracket' },
 ]
 const HOWTO: Record<GameId, string[]> = {
-  trading: ['$200 FPUSD, 60 seconds', 'Buy and sell BTC, ETH, SOL, DOGE, PEPE', 'Entry line and PnL stay on the chart', 'Highest final portfolio wins'],
-  aim: ['30 seconds on the range', 'Hit the target, combo hits score more', 'Miss or blocked shot costs 25 points', 'Target shrinks as your combo grows'],
-  kart: ['Goal: beat the target score in 30 seconds', 'Collect coins for +150 score', 'Press Space or SHELL to fire at a rival for +300', 'Avoid barriers, cones, oil, and rival karts: crash -200', 'Steer with arrows, WASD, or touch buttons. Boost with Up or W'],
+  trading: ['Practice and 1v1 Online run 60 seconds', 'Adventure has no timer: reach the profit target', 'Higher Adventure levels cap leverage harder', 'Arena is an elimination bracket for rank 1'],
+  aim: ['Practice and 1v1 Online run 60 seconds', 'Adventure has no timer: reach the score target', 'Higher levels shrink and speed up the target', 'Arena is an elimination bracket for rank 1'],
+  kart: ['Practice and 1v1 Online run 60 seconds', 'Adventure has no timer: reach the score target', 'Higher levels speed up rivals and hazards', 'Collect coins +150, shell hits +300, crashes -200'],
 }
 const CONTROLS: Record<GameId, string> = {
   trading: 'Mouse / touch: pick a coin, Buy, Sell',
@@ -92,7 +97,7 @@ const btn = 'rounded-lg bg-lime-400 px-4 py-2.5 font-black text-black transition
 const ghost = 'rounded-lg border border-neutral-700 bg-neutral-900 px-3 py-2 font-bold text-neutral-100 transition hover:border-lime-400 disabled:opacity-40'
 
 function opponentFor(game: GameId, mode: Mode = '1v1') {
-  const hard = mode === 'arena'
+  const hard = false
   if (game === 'trading') return hard ? 201 + Math.random() * 10 : 196 + Math.random() * 10
   if (game === 'aim') return Math.round((1500 + Math.random() * 900) * (hard ? 1.2 : 1))
   return Math.round((1100 + Math.random() * 700) * (hard ? 1.2 : 1))
@@ -114,7 +119,7 @@ function forceLandscapeFullscreen() {
 
 export function PlayGame({ gameId }: { gameId: GameId }) {
   const game = gameId
-  const [stake, setStake] = useState(50)
+  const [stake, setStake] = useState(5)
   const [mode, setMode] = useState<Mode>('1v1')
   const [sound, setSound] = useState(true)
   const [modal, setModal] = useState<'how' | 'settings' | null>(null)
@@ -124,8 +129,25 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
   const [playing, setPlaying] = useState(false)
   const [result, setResult] = useState('')
   const [count, setCount] = useState(-1) // 3,2,1 then 0=GO flash, -1 idle
+  const [seats, setSeats] = useState<ArenaSeats>(8)
+  const [level, setLevel] = useState(1)
+  const [unlocked, setUnlocked] = useState(1)
+  const [playerName, setPlayerName] = useState('')
+  const [online, setOnline] = useState<OnlineStatus | null>(null)
+  const [onlineBusy, setOnlineBusy] = useState(false)
+  const [onlineError, setOnlineError] = useState('')
+  const [myScore, setMyScore] = useState(0)
   const settledRef = useRef(0)
-  const effStake = mode === 'practice' ? 0 : stake
+  const onlineTokenRef = useRef('')
+  const onlineMatchRef = useRef('')
+  const stakePaidRef = useRef(false)
+  const creditedRef = useRef('')
+  const scoreRef = useRef(0)
+  const adventure = adventureLevel(game, level)
+  const isOnline = mode === '1v1' || mode === 'arena'
+  const effStake = isOnline ? stake : 0
+  const arenaPool = poolFor(seats, stake)
+  const duelPool = poolFor(2, stake, 0.05)
   const [fit, setFit] = useState({ scale: 0, portrait: false })
   useEffect(() => {
     const update = () => {
@@ -149,7 +171,11 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
     const raw = localStorage.getItem(FPUSD_KEY) ?? (legacyKey ? localStorage.getItem(legacyKey) : null)
     const saved = raw === null ? NaN : Number(raw)
     // New players and anyone stuck below the largest stake start topped up.
-    setBalance(Number.isFinite(saved) && saved >= 250 ? saved : START_FPUSD)
+    setBalance(Number.isFinite(saved) && saved >= 10 ? saved : START_FPUSD)
+    const savedUnlocked = Math.max(1, Math.min(50, Number(localStorage.getItem(`frogy-adventure-${game}`)) || 1))
+    setUnlocked(savedUnlocked); setLevel(savedUnlocked)
+    setPlayerName(localStorage.getItem('frogy-player-name') || `Frog-${Math.floor(1000 + Math.random() * 9000)}`)
+    onlineTokenRef.current = localStorage.getItem('frogy-player-token') || ''
     setLoaded(true)
     forceLandscapeFullscreen()
     const onGesture = () => forceLandscapeFullscreen()
@@ -168,27 +194,112 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
     return () => clearTimeout(t)
   }, [count])
 
+  const applyOnline = useCallback((next: OnlineStatus) => {
+    if (next.playerToken) { onlineTokenRef.current = next.playerToken; localStorage.setItem('frogy-player-token', next.playerToken) }
+    setOnline(next)
+    if (next.match && next.match.id !== onlineMatchRef.current && !playing && count < 0) {
+      onlineMatchRef.current = next.match.id
+      setResult(''); settledRef.current = -1; scoreRef.current = 0; setMyScore(0)
+      setMatchId(m => m + 1); setCount(3)
+    }
+    const payout = Number(next.payout || next.match?.pool?.payout || poolFor(mode === 'arena' ? seats : 2, stake, mode === 'arena' ? 0.1 : 0.05).payout)
+    const terminalWin = next.status === 'champion' || (mode === '1v1' && next.result === 'win')
+    if (terminalWin && payout > 0 && creditedRef.current !== `${next.roomId || ''}-${next.status}`) {
+      creditedRef.current = `${next.roomId || ''}-${next.status}`
+      setBalance(b => b + payout)
+    }
+    if (!playing && count < 0 && (next.status === 'champion' || next.status === 'eliminated' || next.status === 'waiting_round' || next.result)) {
+      const label = next.status === 'champion' ? `${mode === 'arena' ? 'CHAMPION · Rank 1' : 'WIN'} · +$${payout.toLocaleString('en-US')} FPUSD`
+        : next.status === 'waiting_round' ? 'WIN · Next Arena round soon'
+        : next.result === 'win' ? `WIN · +$${payout.toLocaleString('en-US')} FPUSD payout`
+        : next.result === 'draw' ? 'DRAW · Stake returned to pool rules'
+        : 'LOSS · Eliminated'
+      setResult(label)
+    }
+  }, [count, mode, playing])
+
+  const pollOnline = useCallback(async () => {
+    const token = onlineTokenRef.current
+    if (!token) return
+    try {
+      const r = await fetch(`/api/realtime?token=${encodeURIComponent(token)}`, { cache: 'no-store' })
+      const data = await r.json()
+      if (!r.ok) throw new Error(data.error || 'Online status unavailable')
+      applyOnline(data)
+    } catch (e) { setOnlineError(e instanceof Error ? e.message : 'Online status unavailable') }
+  }, [applyOnline])
+
+  useEffect(() => {
+    if (!online) return
+    const t = setInterval(pollOnline, 1000)
+    return () => clearInterval(t)
+  }, [online, pollOnline])
+
+  useEffect(() => {
+    if (!playing || !isOnline) return
+    const send = () => {
+      fetch('/api/realtime', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'score', token: onlineTokenRef.current, score: scoreRef.current }) }).catch(() => {})
+    }
+    send()
+    const t = setInterval(send, 2000)
+    return () => clearInterval(t)
+  }, [playing, isOnline, matchId])
+
   const finish = useCallback((score: number, opponent: number, label: string) => {
     if (settledRef.current === matchId) return
     settledRef.current = matchId
     setPlaying(false)
-    const win = score > opponent
+    scoreRef.current = score
+    if (isOnline) {
+      setResult('Submitting score…')
+      fetch('/api/realtime', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'finish', token: onlineTokenRef.current, score }) })
+        .then(r => r.json()).then(data => { if (data.status) applyOnline(data); pollOnline() })
+        .catch(() => setResult('Score submit failed. Keep this page open.'))
+      return
+    }
+    const win = score > opponent || (mode === 'adventure' && score >= opponent)
     if (win) sfx.win(); else sfx.lose()
-    const mult = mode === 'arena' ? 3.6 : 1.9
-    const payout = win && effStake ? Math.floor(effStake * mult) : 0
-    if (payout) setBalance(b => b + payout)
-    const reward = !effStake ? 'practice, no stake' : win ? `+$${payout.toLocaleString('en-US')} FPUSD payout` : `-$${effStake.toLocaleString('en-US')} FPUSD`
-    setResult(`${win ? 'WIN' : 'LOSS'} · You ${label} vs rival ${game === 'trading' ? '$' + opponent.toFixed(2) : Math.round(opponent).toLocaleString()} · ${reward}`)
-  }, [game, matchId, mode, effStake])
+    if (mode === 'adventure' && win) {
+      const next = Math.min(50, Math.max(unlocked, level + 1))
+      setUnlocked(next); localStorage.setItem(`frogy-adventure-${game}`, String(next))
+      setBalance(b => b + adventure.reward)
+      setResult(`LEVEL ${level} CLEAR · ${label} · +$${adventure.reward} FPUSD · Level ${next} unlocked`)
+    } else if (mode === 'adventure') {
+      setResult(`LEVEL ${level} FAILED · ${label} · Target ${game === 'trading' ? '$' + opponent.toFixed(2) : Math.round(opponent).toLocaleString()}`)
+    } else {
+      setResult(`${win ? 'WIN' : 'LOSS'} · You ${label} vs simulated rival ${game === 'trading' ? '$' + opponent.toFixed(2) : Math.round(opponent).toLocaleString()} · practice, no stake`)
+    }
+  }, [adventure.reward, applyOnline, game, isOnline, level, matchId, mode, pollOnline, unlocked])
 
-  function start() {
-    if (playing || count >= 0 || balance < effStake) return
-    forceLandscapeFullscreen()
-    setBalance(b => b - effStake)
-    setResult('')
-    settledRef.current = -1
-    setMatchId(m => m + 1)
-    sfx.click(); setCount(3)
+  async function start() {
+    if (playing || count >= 0 || balance < effStake || onlineBusy) return
+    forceLandscapeFullscreen(); sfx.click(); setOnlineError('')
+    if (!isOnline) {
+      setResult(''); settledRef.current = -1; scoreRef.current = 0; setMyScore(0)
+      setMatchId(m => m + 1); setCount(3); return
+    }
+    setOnlineBusy(true)
+    try {
+      const cleanName = playerName.trim().slice(0, 24) || 'Frog'
+      localStorage.setItem('frogy-player-name', cleanName)
+      const r = await fetch('/api/realtime', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'join', game, mode, seats: mode === 'arena' ? seats : 2, stake, name: cleanName, playerToken: onlineTokenRef.current || undefined }) })
+      const data = await r.json()
+      if (!r.ok) throw new Error(data.error || 'Matchmaking unavailable')
+      if (!stakePaidRef.current) { setBalance(b => b - effStake); stakePaidRef.current = true }
+      creditedRef.current = ''; onlineMatchRef.current = ''
+      applyOnline(data)
+    } catch (e) {
+      setOnlineError(e instanceof Error ? e.message : 'Matchmaking unavailable')
+    } finally { setOnlineBusy(false) }
+  }
+
+  async function cancelOnline() {
+    const wasQueued = online?.status === 'queued'
+    try {
+      await fetch('/api/realtime', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'leave', token: onlineTokenRef.current }) })
+    } catch { /* local exit still applies */ }
+    if (wasQueued && stakePaidRef.current) setBalance(b => b + effStake)
+    stakePaidRef.current = false; onlineMatchRef.current = ''; setOnline(null); setResult('')
   }
 
   const active = GAMES.find(g => g.id === game)!
@@ -212,12 +323,12 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
             <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(0,0,0,.34)_0%,rgba(0,0,0,.16)_52%,rgba(0,0,0,.06)_100%)]" />
             <a href="/play" aria-label="Back to games" className="relative z-10 grid h-11 w-11 place-items-center rounded-full border border-neutral-800 bg-neutral-900 text-xl font-black text-white transition hover:border-lime-400 hover:text-lime-300">←</a>
             <div className="relative z-10 my-auto max-w-[500px]">
-              <p className="text-xs font-black uppercase tracking-[.3em] text-lime-300 [text-shadow:0_1px_8px_rgba(0,0,0,.9),0_0_2px_rgba(0,0,0,.9)]">{game === 'trading' ? '60 seconds' : '30 seconds'} · {mode === 'practice' ? 'Practice' : mode === '1v1' ? '1v1 · win 1.9x' : 'Arena · win 3.6x'}</p>
+              <p className="text-xs font-black uppercase tracking-[.3em] text-lime-300 [text-shadow:0_1px_8px_rgba(0,0,0,.9),0_0_2px_rgba(0,0,0,.9)]">{mode === 'adventure' ? `Adventure Level ${level} · No timer` : mode === 'arena' ? `${seats} seats · Elimination bracket` : mode === '1v1' ? '1v1 Online · 60 seconds' : 'Practice · 60 seconds'}</p>
               <h1 className="mt-3 text-6xl font-black leading-none tracking-tight text-white [text-shadow:0_2px_14px_rgba(0,0,0,.85),0_0_3px_rgba(0,0,0,.9)]">{active.name}</h1>
               <p className="mt-4 text-lg font-semibold leading-snug text-neutral-100 [text-shadow:0_1px_10px_rgba(0,0,0,.95),0_0_3px_rgba(0,0,0,.95)]">{active.rule}</p>
             </div>
           </div>
-          <aside className="relative z-10 flex w-[372px] shrink-0 flex-col border-l border-neutral-900 bg-[#0d100d] px-7 py-6 shadow-[-24px_0_50px_rgba(0,0,0,.45)]">
+          <aside className="relative z-10 flex w-[372px] shrink-0 flex-col overflow-y-auto border-l border-neutral-900 bg-[#0d100d] px-7 py-5 shadow-[-24px_0_50px_rgba(0,0,0,.45)]">
             <div className="flex items-center gap-3">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[.22em] text-neutral-500">Balance · FPUSD</p>
@@ -228,34 +339,74 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
                 <button aria-label="Settings" title="Settings" onClick={() => setModal('settings')} className="grid h-11 w-11 place-items-center rounded-full border border-neutral-800 bg-neutral-900 text-lg font-black text-neutral-200 transition hover:border-lime-400 hover:text-lime-300">⚙</button>
               </div>
             </div>
-            <div className="mt-9">
-              <p className="mb-3 text-xs font-bold uppercase tracking-[.22em] text-neutral-500">Mode</p>
-              <div className="grid grid-cols-3 rounded-2xl bg-neutral-900 p-1.5">
+            <div className="mt-5">
+              <p className="mb-2 text-xs font-bold uppercase tracking-[.22em] text-neutral-500">Mode</p>
+              <div className="grid grid-cols-2 rounded-2xl bg-neutral-900 p-1.5">
                 {MODES.map(m => (
                   <button key={m.id} onClick={() => { sfx.click(); setMode(m.id) }} aria-pressed={mode === m.id}
-                    className={`rounded-xl px-2 py-3 text-center transition ${mode === m.id ? 'bg-lime-400 text-black' : 'text-neutral-300 hover:bg-neutral-800'}`} style={mode === m.id ? { backgroundColor: '#a3e635', color: '#000000' } : undefined}>
+                    className={`rounded-xl px-2 py-2.5 text-center transition ${mode === m.id ? 'bg-lime-400 text-black' : 'text-neutral-300 hover:bg-neutral-800'}`} style={mode === m.id ? { backgroundColor: '#a3e635', color: '#000000' } : undefined}>
                     <span className="block text-base font-black">{m.name}</span>
-                    <span className={`mt-0.5 block text-[11px] font-bold ${mode === m.id ? 'text-black/65' : 'text-neutral-500'}`} style={mode === m.id ? { color: 'rgba(0,0,0,.68)' } : undefined}>{m.id === 'practice' ? 'No stake' : m.id === '1v1' ? 'Win 1.9x' : 'Win 3.6x'}</span>
+                    <span className={`mt-0.5 block text-[11px] font-bold ${mode === m.id ? 'text-black/65' : 'text-neutral-500'}`} style={mode === m.id ? { color: 'rgba(0,0,0,.68)' } : undefined}>{m.desc}</span>
                   </button>
                 ))}
               </div>
             </div>
-            <div className="mt-7">
-              <p className="mb-3 text-xs font-bold uppercase tracking-[.22em] text-neutral-500">Stake · FPUSD</p>
+            {mode === 'adventure' && (
+              <div className="mt-4 rounded-2xl border border-lime-400/30 bg-lime-400/10 p-3">
+                <div className="flex items-center justify-between">
+                  <button className={ghost} disabled={level <= 1} onClick={() => setLevel(l => Math.max(1, l - 1))}>−</button>
+                  <strong className="text-lg">Level {level} <span className="text-neutral-400">/ unlocked {unlocked}</span></strong>
+                  <button className={ghost} disabled={level >= unlocked} onClick={() => setLevel(l => Math.min(unlocked, l + 1))}>+</button>
+                </div>
+                <p className="mt-2 font-bold text-lime-200">{adventure.targetLabel}</p>
+                <p className="mt-1 text-sm text-neutral-300">{adventure.ruleLabel} · Reward ${adventure.reward} FPUSD</p>
+              </div>
+            )}
+            {isOnline && (
+              <div className="mt-4 rounded-2xl border border-neutral-800 bg-neutral-900 p-3">
+                <label className="text-xs font-bold uppercase tracking-[.18em] text-neutral-500">Player name
+                  <input value={playerName} maxLength={24} onChange={e => setPlayerName(e.target.value)} className="mt-1.5 w-full rounded-lg border border-neutral-700 bg-black px-3 py-2 text-base font-bold normal-case tracking-normal text-white outline-none focus:border-lime-400" />
+                </label>
+                {mode === 'arena' && <>
+                  <div className="mt-3 grid grid-cols-3 gap-1.5">
+                    {ARENA_SEATS.map(v => <button key={v} onClick={() => setSeats(v)} aria-pressed={seats === v} className={`rounded-lg py-2 font-black ${seats === v ? 'bg-white text-black' : 'bg-neutral-800 text-neutral-300'}`} style={seats === v ? { backgroundColor: '#ffffff', color: '#000000' } : undefined}>{v} seats</button>)}
+                  </div>
+                  <p className="mt-2 text-sm leading-relaxed text-neutral-300">Pool ${arenaPool.gross.toLocaleString('en-US')} FPUSD · 10% service fee ${arenaPool.fee.toLocaleString('en-US')} · Rank 1 wins <strong className="text-lime-300">${arenaPool.payout.toLocaleString('en-US')} FPUSD</strong>. Win {Math.log2(seats)} elimination rounds.</p>
+                </>}
+                {mode === '1v1' && <p className="mt-2 text-sm text-neutral-300">Pool ${duelPool.gross} FPUSD · 5% service fee ${duelPool.fee} · Winner <strong className="text-lime-300">${duelPool.payout} FPUSD</strong> in 60 seconds.</p>}
+              </div>
+            )}
+            <div className="mt-4">
+              <p className="mb-2 text-xs font-bold uppercase tracking-[.22em] text-neutral-500">Stake · FPUSD</p>
               <div className="grid grid-cols-3 rounded-2xl bg-neutral-900 p-1.5">
                 {STAKES.map(v => (
-                  <button key={v} disabled={mode === 'practice'} onClick={() => setStake(v)} aria-pressed={stake === v && mode !== 'practice'}
-                    className={`rounded-xl px-2 py-3 text-lg font-black transition disabled:opacity-35 ${stake === v && mode !== 'practice' ? 'bg-white text-black' : 'text-neutral-300 hover:bg-neutral-800'}`} style={stake === v && mode !== 'practice' ? { backgroundColor: '#ffffff', color: '#000000' } : undefined}>${v}</button>
+                  <button key={v} disabled={!isOnline} onClick={() => setStake(v)} aria-pressed={stake === v && isOnline}
+                    className={`rounded-xl px-2 py-2.5 text-lg font-black transition disabled:opacity-35 ${stake === v && isOnline ? 'bg-white text-black' : 'text-neutral-300 hover:bg-neutral-800'}`} style={stake === v && isOnline ? { backgroundColor: '#ffffff', color: '#000000' } : undefined}>${v}</button>
                 ))}
               </div>
-              {balance < 250 && <button className="mt-3 text-sm font-bold text-lime-300 hover:text-lime-200" onClick={() => setBalance(START_FPUSD)}>Top up to $5,000 FPUSD</button>}
+              <label className="mt-2 flex items-center justify-between gap-3 text-sm font-bold text-neutral-400">Custom entry
+                <span className="flex items-center gap-1 rounded-lg border border-neutral-700 bg-black px-2 py-1.5 text-white">$<input aria-label="Custom stake FPUSD" type="number" min={MIN_STAKE} max={MAX_STAKE} step={1} disabled={!isOnline} value={stake}
+                  onChange={e => setStake(Math.max(MIN_STAKE, Math.min(MAX_STAKE, Math.floor(Number(e.target.value) || MIN_STAKE))))}
+                  className="w-14 bg-transparent text-right font-black outline-none disabled:opacity-40" /> FPUSD</span>
+              </label>
+              <p className="mt-1 text-xs text-neutral-500">Entry $1–$10 FPUSD per match.</p>
+              {balance < 10 && <button className="mt-3 text-sm font-bold text-lime-300 hover:text-lime-200" onClick={() => setBalance(START_FPUSD)}>Top up to $5,000 FPUSD</button>}
             </div>
             <div className="mt-auto">
-              <button className="w-full rounded-2xl bg-lime-400 py-4 text-xl font-black tracking-wide text-black shadow-[0_12px_35px_rgba(163,230,53,.22)] transition hover:bg-lime-300 disabled:cursor-not-allowed disabled:opacity-40"
-                disabled={count >= 0 || balance < effStake} onClick={start} style={{ backgroundColor: '#a3e635', color: '#000000' }}>
-                {balance < effStake ? 'NOT ENOUGH BALANCE' : effStake ? `START · $${effStake}` : 'START PRACTICE'}
+              {online && !playing ? (
+                <div className="rounded-2xl border border-lime-400/40 bg-lime-400/10 p-4 text-center">
+                  <p className="font-black text-lime-200">{online.status === 'queued' ? `Finding human players… ${online.room?.filled ?? 1}/${online.room?.seats ?? online.seats ?? (mode === 'arena' ? seats : 2)}` : online.status === 'waiting_round' ? 'Waiting for next Arena round…' : 'Online room connected'}</p>
+                  <p className="mt-1 text-sm text-neutral-300">Keep this page open. Your match starts automatically.</p>
+                  <button className={ghost + ' mt-3'} onClick={cancelOnline}>Cancel / Leave</button>
+                </div>
+              ) : <>
+              <button className="w-full rounded-2xl bg-lime-400 py-3.5 text-xl font-black tracking-wide text-black shadow-[0_12px_35px_rgba(163,230,53,.22)] transition hover:bg-lime-300 disabled:cursor-not-allowed disabled:opacity-40"
+                disabled={count >= 0 || balance < effStake || onlineBusy} onClick={start} style={{ backgroundColor: '#a3e635', color: '#000000' }}>
+                {onlineBusy ? 'CONNECTING…' : balance < effStake ? 'NOT ENOUGH BALANCE' : mode === 'adventure' ? `START LEVEL ${level}` : isOnline ? `FIND MATCH · $${effStake}` : 'START PRACTICE'}
               </button>
-              <p className="mt-3 text-center text-sm font-medium text-neutral-500">{effStake ? `Win $${Math.floor(effStake * (mode === 'arena' ? 3.6 : 1.9)).toLocaleString('en-US')} · FPUSD` : 'No stake · FPUSD'}</p>
+              <p className="mt-2 text-center text-sm font-medium text-neutral-500">{mode === 'arena' ? `Rank 1 wins $${arenaPool.payout.toLocaleString('en-US')} FPUSD` : mode === '1v1' ? `Winner gets $${duelPool.payout} FPUSD` : mode === 'adventure' ? adventure.targetLabel : 'Simulated rival · no stake'}</p>
+              {onlineError && <p role="alert" className="mt-2 rounded-lg bg-red-500/15 px-3 py-2 text-center text-sm font-bold text-red-300">{onlineError}</p>}
+              </>}
             </div>
           </aside>
           {modal && (
@@ -289,19 +440,25 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
       ) : (
         /* In game: arena fills the whole stage, nothing narrows it. */
         <section className="relative min-h-0 flex-1">
-          {game === 'trading' ? <Trading key={matchId} mode={mode} onFinish={finish} />
-          : game === 'aim' ? <Aim key={matchId} mode={mode} onFinish={finish} />
-          : <Kart key={matchId} mode={mode} onFinish={finish} />}
+          {game === 'trading' ? <Trading key={matchId} mode={mode} adventure={mode === 'adventure' ? adventure : null} onScore={v => { scoreRef.current = v; setMyScore(v) }} onFinish={finish} />
+          : game === 'aim' ? <Aim key={matchId} mode={mode} adventure={mode === 'adventure' ? adventure : null} onScore={v => { scoreRef.current = v; setMyScore(v) }} onFinish={finish} />
+          : <Kart key={matchId} mode={mode} adventure={mode === 'adventure' ? adventure : null} onScore={v => { scoreRef.current = v; setMyScore(v) }} onFinish={finish} />}
+          {isOnline && online?.match && playing && (
+            <div className="pointer-events-none absolute left-1/2 top-3 z-40 -translate-x-1/2 rounded-full bg-black/75 px-4 py-1.5 font-black text-white backdrop-blur">
+              You {game === 'trading' ? '$' + myScore.toFixed(2) : Math.round(myScore).toLocaleString()} · {online.match.opponentName} {game === 'trading' ? '$' + Number(online.opponentScore || 0).toFixed(2) : Math.round(Number(online.opponentScore || 0)).toLocaleString()}
+            </div>
+          )}
           {result && !playing && (
             <div className="absolute inset-0 z-30 grid place-items-center bg-black/55 p-6">
-              <div role="status" className={`frogy-pop relative w-[560px] max-w-full overflow-hidden rounded-2xl border px-6 py-5 text-center shadow-2xl ${result.startsWith('WIN') ? 'border-lime-400/60 bg-[#16290a]/95 text-lime-200' : 'border-red-500/40 bg-[#2a0d0d]/95 text-red-200'}`}>
-                {result.startsWith('WIN') && Array.from({ length: 24 }).map((_, i) => (
+              <div role="status" className={`frogy-pop relative w-[560px] max-w-full overflow-hidden rounded-2xl border px-6 py-5 text-center shadow-2xl ${(result.startsWith('WIN') || result.startsWith('LEVEL') && result.includes('CLEAR') || result.startsWith('CHAMPION')) ? 'border-lime-400/60 bg-[#16290a]/95 text-lime-200' : 'border-red-500/40 bg-[#2a0d0d]/95 text-red-200'}`}>
+                {(result.startsWith('WIN') || result.includes('CLEAR') || result.startsWith('CHAMPION')) && Array.from({ length: 24 }).map((_, i) => (
                   <span key={i} aria-hidden className="absolute top-0 h-2 w-1.5" style={{ left: `${(i * 41) % 100}%`, background: ['#a3e635', '#facc15', '#38bdf8', '#f472b6'][i % 4], animation: `frogy-confetti ${0.9 + (i % 5) * 0.15}s ease-in ${i * 0.04}s both` }} />
                 ))}
                 <p className="relative text-xl font-black">{result}</p>
                 <div className="relative mt-4 flex justify-center gap-2">
-                  <button className={ghost + ' px-5 py-2.5'} onClick={() => { setResult(''); setMatchId(0) }}>Menu</button>
-                  <button className={btn + ' px-5 py-2.5'} disabled={balance < effStake} onClick={start}>Rematch{effStake ? ` · $${effStake}` : ''}</button>
+                  <button className={ghost + ' px-5 py-2.5'} onClick={() => { if (isOnline) cancelOnline(); setResult(''); setMatchId(0); stakePaidRef.current = false }}>Menu</button>
+                  {!isOnline && <button className={btn + ' px-5 py-2.5'} onClick={() => { if (mode === 'adventure' && result.includes('CLEAR')) setLevel(Math.min(unlocked, level + 1)); start() }}>{mode === 'adventure' && result.includes('CLEAR') ? 'Next Level' : 'Rematch'}</button>}
+                  {isOnline && online?.status === 'waiting_round' && <span className="self-center font-bold text-lime-200">Next round starts automatically…</span>}
                 </div>
               </div>
             </div>
@@ -333,7 +490,7 @@ function CoinIcon({ sym, size = 34 }: { sym: string; size?: number }) {
   )
 }
 
-function Trading({ mode, onFinish }: { mode: Mode; onFinish: Finish }) {
+function Trading({ mode, adventure, onScore, onFinish }: { mode: Mode; adventure: AdventureLevel | null; onScore: (score: number) => void; onFinish: Finish }) {
   const [coins, setCoins] = useState([
     { sym: 'BTC', price: 97400, vol: 0.003 }, { sym: 'ETH', price: 1520, vol: 0.0045 },
     { sym: 'SOL', price: 59, vol: 0.007 }, { sym: 'DOGE', price: 0.18, vol: 0.01 },
@@ -347,12 +504,13 @@ function Trading({ mode, onFinish }: { mode: Mode; onFinish: Finish }) {
   const [left, setLeft] = useState(60)
   const [seeded, setSeeded] = useState(false)
   const done = useRef(false)
-  const opponent = useRef(opponentFor('trading', mode))
+  const opponent = useRef(adventure ? adventure.targetScore : opponentFor('trading', mode))
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const history = useRef<Record<string, number[]>>({})
   const value = cash + coins.reduce((sum, c) => { const p = positions[c.sym]; return sum + (p ? Math.max(0, p.cost + (p.side === 'long' ? p.qty * (c.price - p.entry) : p.qty * (p.entry - c.price))) : 0) }, 0)
   const totalPnl = value - 200
   const stateRef = useRef({ value }); stateRef.current = { value }
+  useEffect(() => { onScore(value); if (adventure && (value >= adventure.targetScore || value <= 200 - adventure.maxDrawdown)) end() }, [value])
   const active = coins.find(c => c.sym === sel)!
   const pos = positions[sel]
   const posPnl = pos ? (pos.side === 'long' ? pos.qty * (active.price - pos.entry) : pos.qty * (pos.entry - active.price)) : 0
@@ -396,8 +554,8 @@ function Trading({ mode, onFinish }: { mode: Mode; onFinish: Finish }) {
         return { ...c, price: next }
       }))
     }, 500)
-    const clock = setInterval(() => setLeft(l => { if (l <= 1) { clearInterval(clock); end(); return 0 } return l - 1 }), 1000)
-    return () => { clearInterval(tick); clearInterval(clock); clearTimeout(seedTimeout) }
+    const clock = adventure ? undefined : setInterval(() => setLeft(l => { if (l <= 1) { clearInterval(clock); end(); return 0 } return l - 1 }), 1000)
+    return () => { clearInterval(tick); if (clock) clearInterval(clock); clearTimeout(seedTimeout) }
   }, [end])
   useEffect(() => {
     const canvas = canvasRef.current; if (!canvas) return
@@ -465,11 +623,11 @@ function Trading({ mode, onFinish }: { mode: Mode; onFinish: Finish }) {
   return (
     <div className="flex h-full flex-col overflow-hidden bg-[#131722] text-[#d1d4dc]">
       <div className="flex h-11 shrink-0 items-center gap-4 border-b border-[#2a2e39] bg-[#1e222d] px-3 text-[13px]">
-        <span className={left <= 10 ? 'font-bold text-[#f23645]' : 'font-bold text-white'}>{mm}</span>
+        <span className={!adventure && left <= 10 ? 'font-bold text-[#f23645]' : 'font-bold text-white'}>{adventure ? `Level ${adventure.level} · Target $${adventure.targetScore.toFixed(0)}` : mm}</span>
         <span className="ml-auto text-[15px]"><strong className="text-white">${value.toFixed(2)}</strong></span>
         <span className={`font-bold ${totalPnl >= 0 ? 'text-[#089981]' : 'text-[#f23645]'}`}>{signed(totalPnl)}</span>
       </div>
-      <div className="h-1 shrink-0 bg-[#2a2e39]"><div className={`h-full transition-[width] duration-1000 ease-linear ${left <= 10 ? 'bg-[#f23645]' : 'bg-[#2962ff]'}`} style={{ width: `${left / 60 * 100}%` }} /></div>
+      <div className="h-1 shrink-0 bg-[#2a2e39]"><div className={`h-full transition-[width] duration-1000 ease-linear ${left <= 10 ? 'bg-[#f23645]' : 'bg-[#2962ff]'}`} style={{ width: `${adventure ? Math.max(0, Math.min(100, totalPnl / adventure.profitTarget * 100)) : left / 60 * 100}%` }} /></div>
       <div className="flex min-h-0 flex-1">
         <div className="relative min-w-0 flex-1">
           <canvas ref={canvasRef} width={760} height={360} className="block h-full w-full" aria-label={`${sel} price chart`} />
@@ -489,16 +647,16 @@ function Trading({ mode, onFinish }: { mode: Mode; onFinish: Finish }) {
             <div>
               <div className="mb-1.5 flex justify-between text-xs font-semibold uppercase tracking-wide text-[#787b86]"><span>Leverage</span><span className="text-white">{leverage}x · ${(50 * leverage).toLocaleString('en-US')} FPUSD exposure</span></div>
               <div className="grid grid-cols-5 gap-1">
-                {[1, 10, 50, 100, 500].map(v => (
+                {[1, 10, 50, 100, 500].filter(v => !adventure || v <= adventure.maxLeverage).map(v => (
                   <button key={v} aria-pressed={leverage === v} onClick={() => { sfx.click(); setLeverage(v) }}
                     className={`rounded py-2 text-xs font-black ${leverage === v ? 'bg-white text-black' : 'bg-[#2a2e39] text-[#b2b5be] hover:text-white'}`}
                     style={leverage === v ? { backgroundColor: '#ffffff', color: '#000000' } : undefined}>{v}x</button>
                 ))}
               </div>
             </div>
-            <button className="w-full rounded bg-[#089981] py-3 font-bold text-white hover:bg-[#067a6b] disabled:opacity-40" disabled={!seeded || cash < 50 || left === 0 || (!!pos && pos.side === 'short')} onClick={() => open('long')}>LONG / BUY $50 · {leverage}x {sel}</button>
-            <button className="w-full rounded bg-[#f23645] py-3 font-bold text-white hover:bg-[#d92c3a] disabled:opacity-40" disabled={!seeded || cash < 50 || left === 0 || (!!pos && pos.side === 'long')} onClick={() => open('short')}>SHORT / SELL $50 · {leverage}x {sel}</button>
-            <button className="w-full rounded border border-[#434651] bg-[#2a2e39] py-2.5 font-bold text-white hover:border-white disabled:opacity-40" disabled={!pos || left === 0} onClick={close}>Close {pos ? `${pos.side.toUpperCase()} · $${posValue.toFixed(2)}` : 'position'}</button>
+            <button className="w-full rounded bg-[#089981] py-3 font-bold text-white hover:bg-[#067a6b] disabled:opacity-40" disabled={!seeded || cash < 50 || (!adventure && left === 0) || (!!pos && pos.side === 'short')} onClick={() => open('long')}>LONG / BUY $50 · {leverage}x {sel}</button>
+            <button className="w-full rounded bg-[#f23645] py-3 font-bold text-white hover:bg-[#d92c3a] disabled:opacity-40" disabled={!seeded || cash < 50 || (!adventure && left === 0) || (!!pos && pos.side === 'long')} onClick={() => open('short')}>SHORT / SELL $50 · {leverage}x {sel}</button>
+            <button className="w-full rounded border border-[#434651] bg-[#2a2e39] py-2.5 font-bold text-white hover:border-white disabled:opacity-40" disabled={!pos || (!adventure && left === 0)} onClick={close}>Close {pos ? `${pos.side.toUpperCase()} · $${posValue.toFixed(2)}` : 'position'}</button>
             {pos && <p className="text-center text-xs text-[#787b86]">Close first to switch direction.</p>}
           </div>
         </aside>
@@ -528,12 +686,12 @@ function drawSprite(ctx: CanvasRenderingContext2D, im: HTMLImageElement | undefi
   ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.restore()
 }
 
-function Aim({ mode, onFinish }: { mode: Mode; onFinish: Finish }) {
+function Aim({ mode, adventure, onScore, onFinish }: { mode: Mode; adventure: AdventureLevel | null; onScore: (score: number) => void; onFinish: Finish }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const [hud, setHud] = useState({ left: 30, score: 0 })
+  const [hud, setHud] = useState({ left: 60, score: 0, misses: 0 })
   const done = useRef(false)
-  const opponent = useRef(opponentFor('aim', mode))
-  const state = useRef({ score: 0, combo: 0, tx: 480, ty: 210, size: 118, px: 480, py: 240, shotAt: -9, sx: 0, sy: 0, hit: false, popup: '', popupAt: -9, shake: 0 })
+  const opponent = useRef(adventure ? adventure.targetScore : opponentFor('aim', mode))
+  const state = useRef({ score: 0, misses: 0, combo: 0, tx: 480, ty: 210, size: adventure ? adventure.targetSize : 118, px: 480, py: 240, shotAt: -9, sx: 0, sy: 0, hit: false, popup: '', popupAt: -9, shake: 0 })
   const end = useCallback(() => {
     if (done.current) return; done.current = true
     onFinish(state.current.score, opponent.current, state.current.score.toLocaleString())
@@ -545,9 +703,9 @@ function Aim({ mode, onFinish }: { mode: Mode; onFinish: Finish }) {
     let raf = 0; const t0 = performance.now(); (state.current as unknown as { epoch: number }).epoch = t0
     const frame = (now: number) => {
       const t = (now - t0) / 1000, s = state.current
-      const left = Math.max(0, Math.ceil(30 - t))
-      setHud(h => (h.left === left && h.score === s.score ? h : { left, score: s.score }))
-      if (t >= 30 && !done.current) end()
+      const left = adventure ? 0 : Math.max(0, Math.ceil(60 - t))
+      setHud(h => (h.left === left && h.score === s.score && h.misses === s.misses ? h : { left, score: s.score, misses: s.misses }))
+      if (!adventure && t >= 60 && !done.current) end()
       ctx.save()
       if (t - s.shake < 0.18) ctx.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 8)
       // shooting-range backdrop: Kenney wood wall tiles + curtain + grass
@@ -564,7 +722,7 @@ function Aim({ mode, onFinish }: { mode: Mode; onFinish: Finish }) {
       drawSprite(ctx, img.crate, 868, 392, 150, 150); drawSprite(ctx, img.crate, 868, 262, 118, 118)
       const bx = 480 + Math.sin(t * 1.5) * 190
       drawSprite(ctx, img.crate, bx - 62, 418, 124, 124); drawSprite(ctx, img.crate, bx + 62, 418, 124, 124)
-      s.tx += Math.sin(t * 2.1) * 0.7
+      s.tx += Math.sin(t * 2.1 * (adventure?.targetSpeed || 1)) * 0.7 * (adventure?.targetSpeed || 1)
       // target on a wooden stick sprite
       drawSprite(ctx, img.stick, s.tx, s.ty + s.size / 2 + 42, 30, 112)
       drawSprite(ctx, s.combo >= 8 ? img.target_red : img.target, s.tx, s.ty + Math.sin(t * 3) * 6, s.size, s.size)
@@ -622,17 +780,17 @@ function Aim({ mode, onFinish }: { mode: Mode; onFinish: Finish }) {
       const gain = 100 + Math.min(s.combo - 1, 10) * 10
       s.score += gain; s.popup = `+${gain}`; sfx.hit(s.combo)
       s.tx = 230 + Math.random() * 500; s.ty = 140 + Math.random() * 190
-      s.size = Math.max(72, 122 - s.combo * 3)
+      s.size = Math.max(adventure ? Math.max(42, adventure.targetSize - 24) : 72, (adventure?.targetSize || 122) - s.combo * 3)
     } else {
-      s.hit = false; s.combo = 0; s.score = Math.max(0, s.score - 25)
+      s.hit = false; s.misses++; s.combo = 0; s.score = Math.max(0, s.score - 25)
       s.popup = blocked ? 'BLOCKED -25' : '-25'; s.shake = s.shotAt; sfx.miss()
     }
-    setHud({ left: hud.left, score: s.score })
+    setHud({ left: hud.left, score: s.score, misses: s.misses }); onScore(s.score); if (adventure && (s.score >= adventure.targetScore || s.misses >= adventure.missLimit)) end()
   }
   return <div className="relative h-full">
-    <TimerBar left={hud.left} />
+    {!adventure && <TimerBar left={hud.left} />}
     <div className="pointer-events-none absolute left-3 top-3 z-40 flex gap-2 font-black">
-      <span className={`rounded-lg bg-black/70 px-3 py-1.5 ${hud.left <= 5 ? 'text-red-400' : ''}`}>{hud.left}s</span>
+      <span className={`rounded-lg bg-black/70 px-3 py-1.5 ${!adventure && hud.left <= 5 ? 'text-red-400' : ''}`}>{adventure ? `Level ${adventure.level} · Target ${adventure.targetScore.toLocaleString()} · Miss ${hud.misses}/${adventure.missLimit}` : `${hud.left}s`}</span>
       <span className="rounded-lg bg-black/70 px-3 py-1.5">{hud.score.toLocaleString()}</span>
     </div>
     <canvas ref={canvasRef} width={960} height={540} className="block h-full w-full cursor-none touch-none select-none bg-black"
@@ -641,12 +799,12 @@ function Aim({ mode, onFinish }: { mode: Mode; onFinish: Finish }) {
   </div>
 }
 
-function Kart({ mode, onFinish }: { mode: Mode; onFinish: Finish }) {
+function Kart({ mode, adventure, onScore, onFinish }: { mode: Mode; adventure: AdventureLevel | null; onScore: (score: number) => void; onFinish: Finish }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const keys = useRef<Record<string, boolean>>({})
-  const [hud, setHud] = useState({ left: 30, score: 0, coins: 0, hits: 0, shellReady: true })
+  const [hud, setHud] = useState({ left: 60, score: 0, coins: 0, hits: 0, crashes: 0, shellReady: true })
   const done = useRef(false)
-  const opponent = useRef(opponentFor('kart', mode))
+  const opponent = useRef(adventure ? adventure.targetScore : opponentFor('kart', mode))
   const finalScore = useRef(0)
   const end = useCallback(() => {
     if (done.current) return; done.current = true
@@ -666,9 +824,9 @@ function Kart({ mode, onFinish }: { mode: Mode; onFinish: Finish }) {
     let puffs: Puff[] = []
     type Rival = { x: number; y: number; vx: number; pace: number; car: string; racer: string; phase: number }
     const rivals: Rival[] = [
-      { x: 350, y: 90, vx: 0, pace: 0.72, car: 'kart_blue', racer: '', phase: 0 },
-      { x: 610, y: 30, vx: 0, pace: 0.82, car: 'kart_red', racer: '', phase: 2 },
-      { x: 480, y: -110, vx: 0, pace: 0.66, car: 'kart_yellow', racer: '', phase: 4 },
+      { x: 350, y: 90, vx: 0, pace: adventure ? adventure.rivalPace : 0.72, car: 'kart_blue', racer: '', phase: 0 },
+      { x: 610, y: 30, vx: 0, pace: adventure ? Math.min(1.12, adventure.rivalPace + 0.08) : 0.82, car: 'kart_red', racer: '', phase: 2 },
+      { x: 480, y: -110, vx: 0, pace: adventure ? Math.max(0.6, adventure.rivalPace - 0.06) : 0.66, car: 'kart_yellow', racer: '', phase: 4 },
     ]
     let shell = { x: 0, y: -100, active: false, timer: 0 }
     const down = (e: KeyboardEvent) => { keys.current[e.key.toLowerCase()] = true; if (e.key === ' ') keys.current['shell'] = true; if (e.key.startsWith('Arrow') || e.key === ' ') e.preventDefault() }
@@ -689,7 +847,7 @@ function Kart({ mode, onFinish }: { mode: Mode; onFinish: Finish }) {
         puffs = puffs.filter(p => (p.life -= dt) > 0).map(p => ({ ...p, y: p.y + 190 * dt }))
         spawn -= dt
         if (spawn <= 0) {
-          spawn = 0.6
+          spawn = 0.6 / (adventure?.hazardRate || 1)
           const roll = Math.random()
           items.push({ x: 330 + Math.random() * 300, y: -50, kind: roll < 0.42 ? 'coin' : roll < 0.68 ? 'barrier' : roll < 0.86 ? 'cone' : 'oil' })
         }
@@ -721,8 +879,8 @@ function Kart({ mode, onFinish }: { mode: Mode; onFinish: Finish }) {
         }
         finalScore.current = Math.max(0, distance + coinsGot * 150 + shellHits * 300 - crashes * 200)
         popups = popups.filter(pp => (pp.life -= dt) > 0).map(pp => ({ ...pp, y: pp.y - 48 * dt }))
-        setHud({ left: Math.max(0, Math.ceil(30 - elapsed)), score: Math.round(finalScore.current), coins: coinsGot, hits: shellHits, shellReady: !shell.active && shell.timer <= 0 })
-        if (elapsed >= 30) end()
+        setHud({ left: adventure ? 0 : Math.max(0, Math.ceil(60 - elapsed)), score: Math.round(finalScore.current), coins: coinsGot, hits: shellHits, crashes, shellReady: !shell.active && shell.timer <= 0 }); onScore(finalScore.current)
+        if ((!adventure && elapsed >= 60) || (adventure && (finalScore.current >= adventure.targetScore || crashes >= adventure.crashLimit))) end()
       }
       // track: Kenney grass tiles + asphalt road tiles with curbs
       for (let x = 0; x < 960; x += 480) for (let y = -480 + (roadY % 480); y < 540; y += 480) ctx.drawImage(img.track_grass, x, y, 480, 480)
@@ -765,11 +923,11 @@ function Kart({ mode, onFinish }: { mode: Mode; onFinish: Finish }) {
 
   const press = (k: string, v: boolean) => { keys.current[k] = v }
   return <div className="relative h-full">
-    <TimerBar left={hud.left} />
+    {!adventure && <TimerBar left={hud.left} />}
     <div className="pointer-events-none absolute left-3 top-3 z-40 flex gap-2 font-black">
-      <span className={`rounded-full bg-black/70 px-3.5 py-1.5 backdrop-blur ${hud.left <= 5 ? 'text-red-400' : ''}`}>{hud.left}s</span>
+      <span className={`rounded-full bg-black/70 px-3.5 py-1.5 backdrop-blur ${!adventure && hud.left <= 5 ? 'text-red-400' : ''}`}>{adventure ? `Level ${adventure.level} · Crash ${hud.crashes}/${adventure.crashLimit}` : `${hud.left}s`}</span>
       <span className="rounded-full bg-black/70 px-3.5 py-1.5 backdrop-blur">Score {hud.score.toLocaleString()}</span>
-      <span className="rounded-full bg-black/70 px-3.5 py-1.5 text-lime-300 backdrop-blur">Target {Math.round(opponent.current).toLocaleString()}</span>
+      <span className="rounded-full bg-black/70 px-3.5 py-1.5 text-lime-300 backdrop-blur">{adventure ? 'Target' : 'Rival'} {Math.round(opponent.current).toLocaleString()}</span>
     </div>
     <div className="pointer-events-none absolute right-3 top-3 z-40 flex gap-2 font-black">
       <span className="rounded-full bg-black/70 px-3.5 py-1.5 text-yellow-300 backdrop-blur">● {hud.coins} coins</span>
