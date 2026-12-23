@@ -225,9 +225,9 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
               <div className="grid grid-cols-3 rounded-2xl bg-neutral-900 p-1.5">
                 {MODES.map(m => (
                   <button key={m.id} onClick={() => { sfx.click(); setMode(m.id) }} aria-pressed={mode === m.id}
-                    className={`rounded-xl px-2 py-3 text-center transition ${mode === m.id ? 'bg-lime-400 text-black' : 'text-neutral-300 hover:bg-neutral-800'}`}>
+                    className={`rounded-xl px-2 py-3 text-center transition ${mode === m.id ? 'bg-lime-400 text-black' : 'text-neutral-300 hover:bg-neutral-800'}`} style={mode === m.id ? { backgroundColor: '#a3e635', color: '#000000' } : undefined}>
                     <span className="block text-base font-black">{m.name}</span>
-                    <span className={`mt-0.5 block text-[11px] font-bold ${mode === m.id ? 'text-black/65' : 'text-neutral-500'}`}>{m.id === 'practice' ? 'No stake' : m.id === '1v1' ? 'Win 1.9x' : 'Win 3.6x'}</span>
+                    <span className={`mt-0.5 block text-[11px] font-bold ${mode === m.id ? 'text-black/65' : 'text-neutral-500'}`} style={mode === m.id ? { color: 'rgba(0,0,0,.68)' } : undefined}>{m.id === 'practice' ? 'No stake' : m.id === '1v1' ? 'Win 1.9x' : 'Win 3.6x'}</span>
                   </button>
                 ))}
               </div>
@@ -237,14 +237,14 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
               <div className="grid grid-cols-3 rounded-2xl bg-neutral-900 p-1.5">
                 {STAKES.map(v => (
                   <button key={v} disabled={mode === 'practice'} onClick={() => setStake(v)} aria-pressed={stake === v && mode !== 'practice'}
-                    className={`rounded-xl px-2 py-3 text-lg font-black transition disabled:opacity-35 ${stake === v && mode !== 'practice' ? 'bg-white text-black' : 'text-neutral-300 hover:bg-neutral-800'}`}>${v}</button>
+                    className={`rounded-xl px-2 py-3 text-lg font-black transition disabled:opacity-35 ${stake === v && mode !== 'practice' ? 'bg-white text-black' : 'text-neutral-300 hover:bg-neutral-800'}`} style={stake === v && mode !== 'practice' ? { backgroundColor: '#ffffff', color: '#000000' } : undefined}>${v}</button>
                 ))}
               </div>
               {balance < 250 && <button className="mt-3 text-sm font-bold text-lime-300 hover:text-lime-200" onClick={() => setBalance(START_USD)}>Top up to $5,000</button>}
             </div>
             <div className="mt-auto">
               <button className="w-full rounded-2xl bg-lime-400 py-4 text-xl font-black tracking-wide text-black shadow-[0_12px_35px_rgba(163,230,53,.22)] transition hover:bg-lime-300 disabled:cursor-not-allowed disabled:opacity-40"
-                disabled={count >= 0 || balance < effStake} onClick={start}>
+                disabled={count >= 0 || balance < effStake} onClick={start} style={{ backgroundColor: '#a3e635', color: '#000000' }}>
                 {balance < effStake ? 'NOT ENOUGH BALANCE' : effStake ? `START · $${effStake}` : 'START PRACTICE'}
               </button>
               <p className="mt-3 text-center text-sm font-medium text-neutral-500">{effStake ? `Win $${Math.floor(effStake * (mode === 'arena' ? 3.6 : 1.9)).toLocaleString('en-US')} · virtual USD` : 'No stake · virtual USD'}</p>
