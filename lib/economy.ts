@@ -1,4 +1,4 @@
-export const PRACTICE_GRANT = 5_000
+export const STARTING_GRANT_FPUSD = 100
 export const DAILY_QUEST_CAP_FPUSD = 60
 export const WEEKLY_QUEST_CAP_FPUSD = 200
 export const WEEKLY_STREAK_FPUSD = 20

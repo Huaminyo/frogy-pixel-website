@@ -57,7 +57,7 @@ export function GameDashboard() {
         <div className="economy-brief" id="packs" aria-labelledby="economy-title">
           <div className="economy-brief-copy">
             <h3 id="economy-title">Packs</h3>
-            <p>Daily quests pay up to $60 FPUSD. Weekly quests pay up to $200, plus a $20 streak bonus. Practice chips train only; earned FPUSD redeems packs. Each pack holds 1 NFT, guaranteed at least the pack rarity.</p>
+            <p>Start with $100 FPUSD. Daily quests pay up to $60 FPUSD. Weekly quests pay up to $200, plus a $20 streak bonus. Stake online, win more, redeem packs. Each pack holds 1 NFT, guaranteed at least the pack rarity.</p>
           </div>
           <PackPreview />
         </div>

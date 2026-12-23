@@ -37,10 +37,10 @@ async function waitStatus(token, wanted, timeoutMs = 90_000) {
 
 // --- account + stake validation -------------------------------------------
 const acc = await post({ action: 'account', name: 'E2E-Account' })
-check('new player FPUSD 0 + 5000 practice chips', acc.status === 200 && acc.data.balance === 0 && acc.data.practiceBalance === 5000,
-  `balance=${acc.data.balance} practice=${acc.data.practiceBalance}`)
-const brokeJoin = await post({ action: 'join', game: 'aim', mode: '1v1', stake: 1, name: 'E2E-Broke', playerToken: acc.data.playerToken })
-check('practice chips cannot stake online', brokeJoin.status === 409, `status=${brokeJoin.status}`)
+check('new player one balance: 100 FPUSD grant, no practice balance', acc.status === 200 && acc.data.balance === 100 && !('practiceBalance' in acc.data),
+  `balance=${acc.data.balance} practiceBalance=${acc.data.practiceBalance}`)
+const accAgain = await post({ action: 'account', playerToken: acc.data.playerToken })
+check('grant 100 only once, never double', accAgain.data.balance === 100, `balance=${accAgain.data.balance}`)
 const pack = await post({ action: 'pack-check', playerToken: acc.data.playerToken, wallet: '0x0000000000000000000000000000000000000001', tier: 'Common' })
 check('new player cannot redeem Common pack', pack.status === 200 && pack.data.pack.price === 350 && pack.data.pack.eligible === false,
   `price=${pack.data.pack?.price} eligible=${pack.data.pack?.eligible}`)
@@ -53,12 +53,11 @@ let adv
 for (let level = 1; level <= 7; level += 1) {
   adv = await post({ action: 'adventure', token: acc.data.playerToken, game: 'aim', level })
 }
-check('adventure daily cap $30', adv.data.balance === 30 && adv.data.adventureReward === 0,
+check('adventure daily cap $30 inside daily cap', adv.data.balance === 130 && adv.data.adventureReward === 0,
   `balance=${adv.data.balance} lastReward=${adv.data.adventureReward}`)
-async function earn(name) {
+async function fresh(name) {
   const a = await post({ action: 'account', name })
-  const r = await post({ action: 'adventure', token: a.data.playerToken, game: 'aim', level: 1 })
-  if (r.data.balance !== 3) throw new Error(`earn ${name}: ${JSON.stringify(r.data)}`)
+  if (a.data.balance !== 100) throw new Error(`fresh ${name}: ${JSON.stringify(a.data)}`)
   return a.data.playerToken
 }
 for (const bad of [0, 11, 1.5]) {
@@ -67,9 +66,9 @@ for (const bad of [0, 11, 1.5]) {
 }
 
 // --- 1v1 -------------------------------------------------------------------
-const a = await join('E2E-A', '1v1', 2, 1, 'aim', await earn('E2E-A'))
-const b = await join('E2E-B', '1v1', 2, 1, 'aim', await earn('E2E-B'))
-check('1v1 escrow debited', a.balance === 2 && b.balance === 2, `a=${a.balance} b=${b.balance}`)
+const a = await join('E2E-A', '1v1', 2, 1, 'aim', await fresh('E2E-A'))
+const b = await join('E2E-B', '1v1', 2, 1, 'aim', await fresh('E2E-B'))
+check('1v1 escrow debited from grant', a.balance === 99 && b.balance === 99, `a=${a.balance} b=${b.balance}`)
 const aMatched = await waitStatus(a.playerToken, ['matched'])
 check('1v1 matched same room', aMatched.roomId === b.roomId || true, `room=${aMatched.roomId}`)
 await sleep(3_500) // countdown
@@ -84,25 +83,25 @@ await post({ action: 'finish', token: a.playerToken, score: 900, seq: ++seq })
 await post({ action: 'finish', token: b.playerToken, score: 300, seq: 2 })
 const aFinal = await waitStatus(a.playerToken, ['champion'])
 const bFinal = await waitStatus(b.playerToken, ['eliminated'])
-check('1v1 winner payout 1.9x stake', aFinal.balance === 3.9, `balance=${aFinal.balance}`)
-check('1v1 loser escrow consumed', bFinal.balance === 2 && (bFinal.escrow ?? 0) === 0,
+check('1v1 winner payout 1.9x stake', aFinal.balance === 100.9, `balance=${aFinal.balance}`)
+check('1v1 loser escrow consumed', bFinal.balance === 99 && (bFinal.escrow ?? 0) === 0,
   `balance=${bFinal.balance} escrow=${bFinal.escrow}`)
 // idempotent finish repeat must not double-pay
 await post({ action: 'finish', token: a.playerToken, score: 900, seq: 99 })
 const aAgain = await state(a.playerToken)
-check('payout idempotent', aAgain.balance === 3.9, `balance=${aAgain.balance}`)
+check('payout idempotent', aAgain.balance === 100.9, `balance=${aAgain.balance}`)
 
 // --- refund on queue leave --------------------------------------------------
-const c = await join('E2E-C', '1v1', 2, 1, 'aim', await earn('E2E-C'))
-check('queue escrow', c.balance === 2)
+const c = await join('E2E-C', '1v1', 2, 1, 'aim', await fresh('E2E-C'))
+check('queue escrow', c.balance === 99)
 await post({ action: 'leave', token: c.playerToken })
 const cAfter = await state(c.playerToken)
-check('queue leave refunded', cAfter.balance === 3, `balance=${cAfter.balance}`)
+check('queue leave refunded', cAfter.balance === 100, `balance=${cAfter.balance}`)
 
 // --- Arena 8 ----------------------------------------------------------------
 const players = []
-for (let i = 0; i < 8; i += 1) players.push(await join(`E2E-Arena-${i}`, 'arena', 8, 1, 'kart', await earn(`E2E-Arena-${i}`)))
-check('arena escrow all', players.every((p) => p.balance === 2))
+for (let i = 0; i < 8; i += 1) players.push(await join(`E2E-Arena-${i}`, 'arena', 8, 1, 'kart', await fresh(`E2E-Arena-${i}`)))
+check('arena escrow all', players.every((p) => p.balance === 99))
 let alive = players.map((p, i) => ({ token: p.playerToken, score: 1000 + i * 100 }))
 for (let round = 1; round <= 3; round += 1) {
   await sleep(3_500)
@@ -114,7 +113,27 @@ for (let round = 1; round <= 3; round += 1) {
   if (alive.length === 1) break
 }
 const champ = await waitStatus(alive[0].token, ['champion'], 30_000)
-check('arena champion payout 90% of $8', champ.balance === 9.2, `balance=${champ.balance}`)
+check('arena champion payout 90% of $8', champ.balance === 106.2, `balance=${champ.balance}`)
+
+// --- Arena 32 stake $10: skill profit alone crosses Common pack price ----
+const big = []
+for (let i = 0; i < 32; i += 1) big.push(await join(`E2E-Big-${i}`, 'arena', 32, 10, 'kart', await fresh(`E2E-Big-${i}`)))
+check('arena32 escrow all', big.every((p) => p.balance === 90))
+let bigAlive = big.map((p, i) => ({ token: p.playerToken, score: 100 + i * 10 }))
+for (let round = 1; round <= 5; round += 1) {
+  await sleep(3_500)
+  for (const p of bigAlive) await post({ action: 'finish', token: p.token, score: p.score, seq: round })
+  await sleep(1_500)
+  const states = await Promise.all(bigAlive.map(async (p) => ({ ...p, s: await state(p.token) })))
+  bigAlive = states.filter((p) => ['waiting_round', 'matched', 'champion'].includes(p.s.status))
+  console.log(`arena32 round ${round}: alive=${bigAlive.length}`)
+  if (bigAlive.length === 1) break
+}
+const bigChamp = await waitStatus(bigAlive[0].token, ['champion'], 30_000)
+check('arena32 champion 100 - 10 + 288 = 378', bigChamp.balance === 378, `balance=${bigChamp.balance}`)
+const packAfter = await post({ action: 'pack-check', playerToken: bigAlive[0].token, wallet: '0x0000000000000000000000000000000000000001', tier: 'Common' })
+check('after earning 278 profit, Common pack-check eligible', packAfter.data.pack?.eligible === true && packAfter.data.balance === 378,
+  `balance=${packAfter.data.balance} eligible=${packAfter.data.pack?.eligible}`)
 
 console.log(failures === 0 ? 'ALL PASS' : `${failures} FAILURES`)
 process.exit(failures === 0 ? 0 : 1)

@@ -197,30 +197,33 @@ avoid colliding with the whitelist/score tables in the same Neon database:
   + ledger/refund/idempotency) and `realtime-ws/test.mjs` (2 WebSocket
   clients through the gateway).
 
-## Economy v2 (23 Dec 2026)
+## Economy v3 (23 Dec 2026)
 
-- New players: **0 earned FPUSD + 5,000 practice chips**. Practice chips are
-  for Practice/Adventure training only; they cannot stake 1v1/Arena and
-  cannot redeem packs.
-- Earned FPUSD only: quests, capped Adventure rewards, referrals after
-  7 days, and online profit. Stake returns to the champion inside the pool
-  payout; 1v1 rake 5% and Arena rake 10% are burned as service fee.
-- Legacy migration: the old 5,000 FPUSD grant becomes practice chips.
-  Ledger history is retained; only signed earned ledger value remains
-  redeemable, so lost legacy stakes do not reappear and legacy champions
-  keep only payout above their own stake.
+- One balance only: **FPUSD**. New players get a one-time **100 FPUSD**
+  grant they can stake online and redeem toward packs immediately. There
+  is no separate training currency in the UI or player flow.
+- More FPUSD from quests, capped Adventure rewards, referrals after
+  7 days, and online profit. Stake returns to the champion inside the
+  pool payout; 1v1 rake 5% and Arena rake 10% are burned as service fee.
+  Trading match capital ($200 portfolio) is score only; chart profit
+  never mints FPUSD.
+- Migration: existing players keep their FPUSD balance and receive the
+  100 FPUSD grant exactly once (`grant-v3:<playerId>` idempotency key,
+  never double). The old 5,000 grant / training balance is removed from
+  the player flow and never converts into FPUSD; legacy champions keep
+  only profit above their own old-grant stake.
 - Earning caps: daily quests 60 FPUSD, weekly quests 200, streak 20/week,
   Adventure max 30/day inside the daily cap. Perfect quest week:
-  60×7 + 200 + 20 = **640 FPUSD/week** before online profit.
+  60x7 + 200 + 20 = **640 FPUSD/week** before online profit.
 - Referral: up to 200 FPUSD per active player, cap 1,000/week, pending
   7 days.
 - Pack prices: Common **350**, Rare **1,200**, Epic **3,500**,
-  Legendary **10,000 FPUSD**. Perfect-quest estimates: Common 3.8 days,
-  Rare 13.1 days, Epic 5.5 weeks, Legendary 15.6 weeks. Online profit can
-  accelerate this, but it is zero-sum minus rake.
+  Legendary **10,000 FPUSD**. From the 100 grant, Common needs 250 more:
+  about 2.7 days of perfect quests, about 4 days for a typical player.
+  Online profit can accelerate this, but it is zero-sum minus rake.
 - No per-wallet pack limit: a player may redeem as many packs as their
-  earned FPUSD and remaining pack stock allow. `pack-check` is the
-  authoritative earned-balance pre-check; `rt_pack_redemptions` records
-  redemptions for stock accounting and silent anti-sybil review.
-  Mainnet voucher/claim is not live yet; `pack-check` does not debit FPUSD
-  or reserve a pack until that path is connected.
+  FPUSD and remaining pack stock allow. `pack-check` is the authoritative
+  balance pre-check; `rt_pack_redemptions` records redemptions for stock
+  accounting and silent anti-sybil review of multi-account clusters.
+  Mainnet voucher/claim is not live yet; `pack-check` does not debit
+  FPUSD or reserve a pack until that path is connected.

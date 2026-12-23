@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import type { PoolClient } from 'pg'
 import { adventureLevel } from './game-modes'
-import { ADVENTURE_DAILY_CAP_FPUSD, DAILY_QUEST_CAP_FPUSD, PACK_PRICES_FPUSD, PRACTICE_GRANT, type PackTier } from './economy'
+import { ADVENTURE_DAILY_CAP_FPUSD, DAILY_QUEST_CAP_FPUSD, PACK_PRICES_FPUSD, STARTING_GRANT_FPUSD, type PackTier } from './economy'
 import { getRealtimePool } from './realtime-db'
 
 // ---------------------------------------------------------------------------
@@ -14,10 +14,10 @@ import { getRealtimePool } from './realtime-db'
 // serialized per bucket with a transaction-scoped advisory lock, so two
 // concurrent joins can never be paired into the same slot twice.
 //
-// FPUSD is server-authoritative and earned-only: every player has an
-// rt_accounts row (integer cents) plus a separate practice-chip balance.
-// Practice chips can never stake online or redeem packs. Joining debits
-// earned FPUSD from balance into escrow,
+// FPUSD is server-authoritative with one balance per player: every player
+// has an rt_accounts row (integer cents) and a one-time 100 FPUSD grant
+// that can stake online and redeem packs immediately. Joining debits
+// FPUSD from balance into escrow,
 // leaving/eviction refunds it, and the champion is credited the pool payout
 // (minus the house fee) from escrow in the same transaction that decides
 // the final. Every movement is an rt_ledger row with a unique
@@ -41,10 +41,9 @@ const QUEUE_STALE_SECONDS = 15
 const FINISH_GRACE_SECONDS = 10
 const SCORE_GRACE_SECONDS = 2
 const FEE_RATE: Record<RealtimeMode, number> = { '1v1': 0.05, arena: 0.1 }
-/** One-time practice chips. Never stakeable online, never redeemable. */
-export const PRACTICE_GRANT_CENTS = PRACTICE_GRANT * 100
-/** @deprecated Legacy grant was practice value, not earned FPUSD. */
-export const STARTING_BALANCE_CENTS = 0
+/** One-time starting grant, usable for online stake and packs. */
+export const STARTING_GRANT_CENTS = STARTING_GRANT_FPUSD * 100
+export const STARTING_BALANCE_CENTS = STARTING_GRANT_CENTS
 
 // Plausible score ceilings per game, derived from the client mechanics in
 // components/play-game.tsx (trading: $200 portfolio for 60s; aim: max
@@ -116,10 +115,8 @@ export interface RealtimeState {
   opponentScore: number | null
   bracket: { rounds: { round: number; matches: BracketMatchSummary[] }[] } | null
   championName: string | null
-  /** Earned, redeemable FPUSD balance (decimal dollars). */
+  /** FPUSD balance (decimal dollars), usable for stake and packs. */
   balance: number
-  /** Practice chips for Practice/Adventure training only. */
-  practiceBalance: number
   /** FPUSD currently held in escrow for queued/active entries. */
   escrow: number
   /** Pool payout credited to this player as champion, else null. */
@@ -493,25 +490,25 @@ async function setAccount(
   playerId: string,
   balanceCents: number,
   escrowCents: number,
-  practiceCents?: number,
 ): Promise<void> {
   await client.query(
     `UPDATE rt_accounts
      SET balance_cents = $2, escrow_cents = $3,
-         practice_cents = COALESCE($4, practice_cents), economy_version = 2,
+         practice_cents = 0, economy_version = 3,
          updated_at = now()
      WHERE player_id = $1`,
-    [playerId, balanceCents, escrowCents, practiceCents ?? null],
+    [playerId, balanceCents, escrowCents],
   )
 }
 
 /**
- * Create/migrate the account. New players start at 0 earned FPUSD and get
- * 5,000 practice chips. Legacy accounts keep their full ledger history, but
- * the old 5,000 grant is converted to practice chips; only proven earned
- * value remains redeemable: Adventure/quest/streak/referral credits plus
- * online payout profit above the player's own consumed stake. Any legacy
- * escrow still held is settled/refunded back to practice by those paths.
+ * Create/migrate the account to economy v3: one FPUSD balance only.
+ * New players get a one-time 100 FPUSD grant they can stake online and
+ * redeem toward packs immediately. Existing players keep their FPUSD
+ * balance (v2 earned balance, or proven earned value for pre-v2 legacy
+ * accounts whose old 5,000 grant never becomes FPUSD) and receive the
+ * 100 FPUSD grant exactly once (idempotency key grant-v3:<playerId>).
+ * The legacy practice-chip column is zeroed and no longer shown or used.
  */
 async function ensureAccount(client: PoolClient, playerId: string): Promise<AccountState> {
   await client.query(
@@ -524,42 +521,55 @@ async function ensureAccount(client: PoolClient, playerId: string): Promise<Acco
     [playerId],
   )
   const account = toAccount(rows[0])
-  if (account.economyVersion >= 2) return account
+  if (account.economyVersion >= 3) {
+    if (account.practiceCents !== 0) {
+      await setAccount(client, playerId, account.balanceCents, account.escrowCents)
+      return { ...account, practiceCents: 0 }
+    }
+    return account
+  }
 
-  const legacyGrant = await ledgerAmount(client, `grant:${playerId}`)
-  const { rows: earnedRows } = await client.query<{ earned_cents: string }>(
-    `SELECT COALESCE(SUM(amount_cents), 0)::text AS earned_cents
-     FROM rt_ledger
-     WHERE player_id = $1 AND kind IN
-       ('adventure','quest','streak','referral','payout','escrow','refund','pack')`,
-    [playerId],
-  )
-  // Signed ledger math excludes the legacy grant: earned credits and payout
-  // add, escrow debits subtract, refunds add back. A lost stake therefore
-  // stays lost and a champion keeps only payout above their own stake.
-  const earnedCents = Math.max(0, Number(earnedRows[0]?.earned_cents ?? 0))
-  // Do not let an old balance above proven earnings survive as FPUSD. If a
-  // legacy stake is still in escrow, it is not counted as earned balance.
-  const balanceCents = legacyGrant === null ? Math.min(account.balanceCents, earnedCents) : earnedCents
-  const practiceCents = Math.max(account.practiceCents, PRACTICE_GRANT_CENTS)
-  const posted = await postLedger(client, {
-    playerId,
-    kind: legacyGrant === null ? 'practice_grant' : 'migration',
-    amountCents: practiceCents,
-    balanceAfterCents: balanceCents,
-    escrowAfterCents: account.escrowCents,
-    idempotencyKey: `economy-v2:${playerId}`,
-  })
-  if (!posted) {
-    const { rows: fresh } = await client.query<AccountRow>(
-      `SELECT balance_cents, escrow_cents, practice_cents, economy_version
-       FROM rt_accounts WHERE player_id = $1`,
+  let baseCents: number
+  if (account.economyVersion === 2) {
+    // v2 balance is already earned-only FPUSD; keep it as-is.
+    baseCents = account.balanceCents
+  } else {
+    const legacyGrant = await ledgerAmount(client, `grant:${playerId}`)
+    const { rows: earnedRows } = await client.query<{ earned_cents: string }>(
+      `SELECT COALESCE(SUM(amount_cents), 0)::text AS earned_cents
+       FROM rt_ledger
+       WHERE player_id = $1 AND kind IN
+         ('adventure','quest','streak','referral','payout','escrow','refund','pack')`,
       [playerId],
     )
-    return toAccount(fresh[0])
+    // Signed ledger math excludes the legacy 5,000 grant: earned credits
+    // and payout add, escrow debits subtract, refunds add back. A lost
+    // legacy stake stays lost; a legacy champion keeps only profit.
+    const earnedCents = Math.max(0, Number(earnedRows[0]?.earned_cents ?? 0))
+    baseCents = legacyGrant === null ? Math.min(account.balanceCents, earnedCents) : earnedCents
   }
-  await setAccount(client, playerId, balanceCents, account.escrowCents, practiceCents)
-  return { balanceCents, escrowCents: account.escrowCents, practiceCents, economyVersion: 2 }
+
+  const grantPosted = await postLedger(client, {
+    playerId,
+    kind: 'grant',
+    amountCents: STARTING_GRANT_CENTS,
+    balanceAfterCents: baseCents + STARTING_GRANT_CENTS,
+    escrowAfterCents: account.escrowCents,
+    idempotencyKey: `grant-v3:${playerId}`,
+  })
+  const balanceCents = grantPosted ? baseCents + STARTING_GRANT_CENTS : baseCents
+  if (!grantPosted) {
+    await postLedger(client, {
+      playerId,
+      kind: 'migration',
+      amountCents: 0,
+      balanceAfterCents: balanceCents,
+      escrowAfterCents: account.escrowCents,
+      idempotencyKey: `economy-v3:${playerId}`,
+    })
+  }
+  await setAccount(client, playerId, balanceCents, account.escrowCents)
+  return { balanceCents, escrowCents: account.escrowCents, practiceCents: 0, economyVersion: 3 }
 }
 
 async function accountForState(client: PoolClient, playerId: string): Promise<AccountState> {
@@ -568,7 +578,7 @@ async function accountForState(client: PoolClient, playerId: string): Promise<Ac
      FROM rt_accounts WHERE player_id = $1`,
     [playerId],
   )
-  if (rows[0] && Number(rows[0].economy_version) >= 2) return toAccount(rows[0])
+  if (rows[0] && Number(rows[0].economy_version) >= 3) return toAccount(rows[0])
   return ensureAccount(client, playerId)
 }
 
@@ -620,8 +630,9 @@ async function refundEscrow(
   }
   const amountCents = Math.abs(escrowed)
   const legacy = await isLegacyEscrow(client, playerId, entryId)
+  // Legacy escrow was funded by the old 5,000 grant, so it is never
+  // converted into FPUSD on refund; current escrow refunds in full.
   const balanceCents = account.balanceCents + (legacy ? 0 : amountCents)
-  const practiceCents = account.practiceCents + (legacy ? amountCents : 0)
   const escrowCents = account.escrowCents - Math.min(amountCents, account.escrowCents)
   const posted = await postLedger(client, {
     playerId,
@@ -633,7 +644,7 @@ async function refundEscrow(
     roomId: room,
     entryId,
   })
-  if (posted) await setAccount(client, playerId, balanceCents, escrowCents, practiceCents)
+  if (posted) await setAccount(client, playerId, balanceCents, escrowCents)
 }
 
 async function isLegacyEscrow(
@@ -643,13 +654,17 @@ async function isLegacyEscrow(
 ): Promise<boolean> {
   if (!entryId) return false
   const { rows } = await client.query<{ legacy: boolean }>(
+    // Legacy = escrow funded by the old 5,000 grant: created before the
+    // v2 migration, or before the v3 grant for players who skipped v2.
     `SELECT EXISTS (
        SELECT 1 FROM rt_ledger e
-       JOIN rt_ledger m ON m.idempotency_key = $2
-       WHERE e.idempotency_key = $1 AND e.created_at < m.created_at
+       LEFT JOIN rt_ledger m2 ON m2.idempotency_key = $2
+       LEFT JOIN rt_ledger m3 ON m3.idempotency_key = $4
+       WHERE e.idempotency_key = $1
+         AND e.created_at < COALESCE(m2.created_at, m3.created_at)
          AND EXISTS (SELECT 1 FROM rt_ledger g WHERE g.idempotency_key = $3)
      ) AS legacy`,
-    [`escrow:${entryId}`, `economy-v2:${playerId}`, `grant:${playerId}`],
+    [`escrow:${entryId}`, `economy-v2:${playerId}`, `grant:${playerId}`, `grant-v3:${playerId}`],
   )
   return Boolean(rows[0]?.legacy)
 }
@@ -713,8 +728,8 @@ async function settleRoom(
   const winner = await ensureAccount(client, winnerId)
   const winnerEntry = participants.find((row) => row.player_id === winnerId)?.entry_id ?? null
   const legacyWinner = await isLegacyEscrow(client, winnerId, winnerEntry)
+  // Legacy winner keeps only profit above the old-grant stake.
   const creditedCents = legacyWinner ? Math.max(0, payoutCents - stakeCents) : payoutCents
-  const practiceCents = winner.practiceCents + (legacyWinner ? stakeCents : 0)
   const balanceCents = winner.balanceCents + creditedCents
   const paid = await postLedger(client, {
     playerId: winnerId,
@@ -726,7 +741,7 @@ async function settleRoom(
     roomId: room.id,
     entryId: winnerEntry,
   })
-  if (paid) await setAccount(client, winnerId, balanceCents, winner.escrowCents, practiceCents)
+  if (paid) await setAccount(client, winnerId, balanceCents, winner.escrowCents)
   await postLedger(client, {
     playerId: null,
     kind: 'fee',
@@ -984,7 +999,6 @@ async function buildState(
     bracket: null,
     championName: null,
     balance: account.balanceCents / 100,
-    practiceBalance: account.practiceCents / 100,
     escrow: account.escrowCents / 100,
     payout: null,
     result: null,
@@ -1166,7 +1180,7 @@ export interface AccountInput {
   name?: unknown
 }
 
-/** Create/reuse the player, ensure earned FPUSD + practice chips, return state. */
+/** Create/reuse the player, ensure the FPUSD account + one-time grant, return state. */
 export async function accountRealtime(input: AccountInput): Promise<RealtimeState> {
   const name =
     typeof input.name === 'string' && input.name.trim().length > 0
@@ -1730,8 +1744,8 @@ export interface PackCheckInput {
 /**
  * Mainnet pack voucher path is not live yet. This is the authoritative
  * pre-check that path must call before debiting FPUSD or issuing a voucher:
- * earned balance only (practice chips never count), subject only to pack
- * stock. There is no per-wallet pack limit. It deliberately does not debit or
+ * FPUSD balance (grant + earned), subject only to pack stock. There is
+ * no per-wallet pack limit. It deliberately does not debit or
  * reserve while no mainnet voucher/claim contract is connected.
  */
 export async function packCheckRealtime(input: PackCheckInput) {
