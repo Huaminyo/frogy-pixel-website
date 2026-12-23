@@ -92,9 +92,8 @@ export function PackPreview() {
       <div role="dialog" aria-modal="true" aria-label={`${TIERS[tier]} pack`}
         className="fixed inset-0 z-[100] flex h-[100dvh] items-center justify-center overflow-hidden bg-black/95 p-3 text-center text-neutral-100 backdrop-blur-none sm:p-6">
        <div className="my-auto max-h-full w-full max-w-5xl overflow-y-auto overscroll-contain px-1 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <div className="mx-auto flex max-w-5xl items-start justify-between gap-3">
+        <div className="mx-auto flex max-w-5xl items-start justify-start gap-3">
           <button type="button" onClick={() => close()} className="rounded-full border border-neutral-600 bg-neutral-900 px-4 py-2 text-sm font-bold">← Back</button>
-          <button type="button" aria-label="Close pack" onClick={() => close()} className="rounded-full border border-neutral-600 bg-neutral-900 px-4 py-2 text-sm font-bold">Close ×</button>
         </div>
 
         {(stage === 'sealed' || stage === 'tearing') && (

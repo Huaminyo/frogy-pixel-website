@@ -225,9 +225,8 @@ export default function TestnetPage() {
 .pack-anim{will-change:transform,opacity;transform:translateZ(0);backface-visibility:hidden}
 @media (prefers-reduced-motion:reduce){.pack-anim{animation:none!important;transition:none!important}}
 `}</style>
-        <div className="mx-auto flex max-w-5xl items-start justify-between gap-3">
+        <div className="mx-auto flex max-w-5xl items-start justify-start gap-3">
           <button type="button" onClick={() => closePack()} className="rounded-full border border-neutral-600 bg-neutral-900 px-4 py-2 text-sm font-bold">← Back</button>
-          <button type="button" aria-label="Close pack" onClick={() => closePack()} className="rounded-full border border-neutral-600 bg-neutral-900 px-4 py-2 text-sm font-bold">Close ×</button>
         </div>
         {(stage==='sealed' || stage==='tearing') && <div className="mx-auto mt-4 w-[max(170px,min(92vw,430px,calc((100dvh-150px)*448/694)))]">
           <button type="button" disabled={stage==='tearing'} onClick={tearOpen} className="pack-anim block w-full touch-manipulation transition-transform duration-150 ease-out active:scale-[.96] disabled:cursor-wait">
