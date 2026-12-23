@@ -9,22 +9,32 @@ export const scoreBridgeLimits = pgTable('score_bridge_limits', {
 
 export const whitelistApplications = pgTable('whitelist_applications', {
   id: text('id').primaryKey(),
-  email: text('email').notNull().unique('whitelist_applications_email_key'),
-  xUsername: text('x_username').notNull().unique('whitelist_applications_x_username_key'),
-  walletAddress: text('wallet_address').notNull().unique('whitelist_applications_wallet_address_key'),
+  email: text('email').notNull(),
+  xUsername: text('x_username').notNull(),
+  walletAddress: text('wallet_address').notNull(),
   category: text('category').notNull(),
   referralCode: text('referral_code').notNull().unique('whitelist_applications_referral_code_key'),
   referredByCode: text('referred_by_code'),
   followClicked: boolean('follow_clicked').notNull().default(false),
   status: text('status').notNull().default('pending_review'),
+  eligibility: text('eligibility').notNull().default('eligible'),
+  ipHash: text('ip_hash').notNull(),
+  deviceHash: text('device_hash'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
   check('whitelist_applications_wallet_format_check', sql`${table.walletAddress} ~ '^0x[0-9a-f]{40}$'`),
   check('whitelist_applications_x_username_format_check', sql`${table.xUsername} ~ '^[a-z0-9_]{1,15}$'`),
-  check('whitelist_applications_category_check', sql`${table.category} IN ('basketball','kart-arena','football','io-arena','battle-arena','trading-sim','memory','aim-trainer','puzzle-versus','rhythm')`),
+  check('whitelist_applications_category_check', sql`${table.category} IN ('trading-sim','aim-trainer','kart-arena')`),
   check('whitelist_applications_status_check', sql`${table.status} IN ('pending_review','approved','rejected')`),
   check('whitelist_applications_referral_code_format_check', sql`${table.referralCode} ~ '^[a-f0-9]{24}$'`),
+  check('whitelist_applications_eligibility_check', sql`${table.eligibility} IN ('eligible','duplicate')`),
+  uniqueIndex('whitelist_applications_eligible_email_uidx').on(table.email).where(sql`${table.eligibility} = 'eligible'`),
+  uniqueIndex('whitelist_applications_eligible_x_username_uidx').on(table.xUsername).where(sql`${table.eligibility} = 'eligible'`),
+  uniqueIndex('whitelist_applications_eligible_wallet_uidx').on(table.walletAddress).where(sql`${table.eligibility} = 'eligible'`),
+  uniqueIndex('whitelist_applications_eligible_ip_uidx').on(table.ipHash).where(sql`${table.eligibility} = 'eligible'`),
+  uniqueIndex('whitelist_applications_eligible_device_uidx').on(table.deviceHash).where(sql`${table.eligibility} = 'eligible' AND ${table.deviceHash} IS NOT NULL`),
+  index('whitelist_applications_eligibility_idx').on(table.eligibility),
 ])
 
 export const whitelistReferrals = pgTable('whitelist_referrals', {

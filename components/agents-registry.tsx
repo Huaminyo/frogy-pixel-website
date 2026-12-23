@@ -113,7 +113,7 @@ export function AgentsRegistry() {
       setMyAgent(result.agent)
       setOneTimeKey(result.apiKey)
       setSubmissionKey(result.apiKey)
-      setAgentMessage('Agent registered. Save this API key now — it is shown once and only its hash is stored.')
+      setAgentMessage('Agent registered. Save this API key now. It is shown once and only its hash is stored.')
       formElement.reset()
       await globalMutate(AGENTS_KEY)
       await globalMutate(WHITELIST_STATS_KEY)

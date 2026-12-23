@@ -5,9 +5,11 @@ import {
   AgentApiError,
   apiErrorResponse,
   consumeRateLimit,
+  getClientIp,
   getIpRateLimitKey,
   getUniqueViolationConstraint,
   isRecord,
+  makeRateLimitKey,
   readJsonBody,
   requireJsonContentType,
   requireSameOrigin,
@@ -39,21 +41,6 @@ function fail(status: number, message: string, field?: string) {
   return NextResponse.json({ error: message, ...(field ? { field } : {}) }, { status, headers: noStore })
 }
 
-type ConflictField = 'email' | 'xUsername' | 'walletAddress'
-
-const conflictMessages: Record<ConflictField, string> = {
-  email: 'This email is already on the whitelist.',
-  xUsername: 'This X username is already on the whitelist.',
-  walletAddress: 'This wallet address is already on the whitelist.',
-}
-
-function conflictFromRows(rows: { email: string; xUsername: string; walletAddress: string }[], email: string, xUsername: string, walletAddress: string) {
-  if (rows.some((row) => row.email === email)) return { field: 'email' as const, message: conflictMessages.email }
-  if (rows.some((row) => row.xUsername === xUsername)) return { field: 'xUsername' as const, message: conflictMessages.xUsername }
-  if (rows.some((row) => row.walletAddress === walletAddress)) return { field: 'walletAddress' as const, message: conflictMessages.walletAddress }
-  return null
-}
-
 export async function POST(request: Request) {
   try {
     requireSameOrigin(request)
@@ -69,6 +56,11 @@ export async function POST(request: Request) {
       })
     }
 
+    const ip = getClientIp(request)
+    if (!ip) throw new AgentApiError('Whitelist applications are unavailable.', 503)
+    const ipHash = makeRateLimitKey('whitelist-ip-group', ip)
+    if (!ipHash) throw new AgentApiError('Whitelist applications are unavailable.', 503)
+
     const body = await readJsonBody(request, 4096)
     if (!isRecord(body)) throw new ApplyError(400, 'Invalid whitelist application.')
 
@@ -76,14 +68,14 @@ export async function POST(request: Request) {
     if (!email) throw new ApplyError(400, 'Enter a valid email address.', 'email')
 
     const xUsername = normalizeXUsername(body.xUsername)
-    if (!xUsername) throw new ApplyError(400, 'Enter a valid X username: 1–15 letters, numbers, or underscores.', 'xUsername')
+    if (!xUsername) throw new ApplyError(400, 'Enter a valid X username: 1-15 letters, numbers, or underscores.', 'xUsername')
 
     const walletAddress = normalizeWalletAddress(body.walletAddress)
     if (!walletAddress) {
       throw new ApplyError(400, 'Enter a valid EVM wallet address: 0x followed by 40 hex characters.', 'walletAddress')
     }
 
-    if (!isGameCategory(body.category)) throw new ApplyError(400, 'Choose a game division category.', 'category')
+    if (!isGameCategory(body.category)) throw new ApplyError(400, 'Choose a game category.', 'category')
     const category = body.category
 
     const referralInput = normalizeReferralCodeInput(body.referralCode)
@@ -94,40 +86,53 @@ export async function POST(request: Request) {
     const followClicked = body.followClicked === true
     const origin = new URL(request.url).origin
 
+    const rawDeviceSignal = typeof body.deviceSignal === 'string' ? body.deviceSignal.trim().slice(0, 1024) : ''
+    const deviceHash = rawDeviceSignal.length >= 8 ? makeRateLimitKey('whitelist-device-group', rawDeviceSignal) : null
+    if (rawDeviceSignal.length >= 8 && !deviceHash) {
+      throw new AgentApiError('Whitelist applications are unavailable.', 503)
+    }
+
     const result = await db.transaction(async (tx) => {
       await tx.execute(sql`SELECT pg_advisory_xact_lock(74201901)`)
 
-      let inviter: { id: string; walletAddress: string; email: string; xUsername: string } | null = null
+      let inviter: { id: string } | null = null
       if (referredByCode) {
-        const [found] = await tx.select({
-          id: whitelistApplications.id,
-          walletAddress: whitelistApplications.walletAddress,
-          email: whitelistApplications.email,
-          xUsername: whitelistApplications.xUsername,
-        }).from(whitelistApplications).where(eq(whitelistApplications.referralCode, referredByCode)).limit(1)
+        const [found] = await tx.select({ id: whitelistApplications.id })
+          .from(whitelistApplications)
+          .where(eq(whitelistApplications.referralCode, referredByCode))
+          .limit(1)
         if (!found) throw new ApplyError(400, 'This referral code was not found.', 'referralCode')
-        if (found.walletAddress === walletAddress || found.email === email || found.xUsername === xUsername) {
-          throw new ApplyError(400, 'You cannot use your own referral code.', 'referralCode')
-        }
         inviter = found
       }
 
-      const existing = await tx.select({
-        email: whitelistApplications.email,
-        xUsername: whitelistApplications.xUsername,
-        walletAddress: whitelistApplications.walletAddress,
-      }).from(whitelistApplications).where(or(
-        eq(whitelistApplications.email, email),
-        eq(whitelistApplications.xUsername, xUsername),
-        eq(whitelistApplications.walletAddress, walletAddress),
-      )).limit(3)
+      const [identityMatch] = await tx.select({ id: whitelistApplications.id })
+        .from(whitelistApplications)
+        .where(or(
+          eq(whitelistApplications.email, email),
+          eq(whitelistApplications.xUsername, xUsername),
+          eq(whitelistApplications.walletAddress, walletAddress),
+        ))
+        .limit(1)
+      const [ipMatch] = await tx.select({ id: whitelistApplications.id })
+        .from(whitelistApplications)
+        .where(eq(whitelistApplications.ipHash, ipHash))
+        .limit(1)
+      const deviceMatch = deviceHash
+        ? await tx.select({ id: whitelistApplications.id })
+          .from(whitelistApplications)
+          .where(eq(whitelistApplications.deviceHash, deviceHash))
+          .limit(1)
+        : []
 
-      const conflict = conflictFromRows(existing, email, xUsername, walletAddress)
-      if (conflict) throw new ApplyError(409, conflict.message, conflict.field)
+      const eligibility = identityMatch || ipMatch || deviceMatch.length > 0 ? 'duplicate' : 'eligible'
 
-      const [countRow] = await tx.select({ count: sql<number>`count(*)::int` }).from(whitelistApplications)
-      if (Number(countRow?.count ?? 0) >= WHITELIST_ALLOCATIONS.game) {
-        throw new ApplyError(409, 'The 8,150 game whitelist allocation is full.')
+      if (eligibility === 'eligible') {
+        const [countRow] = await tx.select({ count: sql<number>`count(*)::int` })
+          .from(whitelistApplications)
+          .where(eq(whitelistApplications.eligibility, 'eligible'))
+        if (Number(countRow?.count ?? 0) >= WHITELIST_ALLOCATIONS.game) {
+          throw new ApplyError(409, 'The 8,150 game whitelist allocation is full.')
+        }
       }
 
       let ownCode = ''
@@ -144,6 +149,9 @@ export async function POST(request: Request) {
             referralCode: ownCode,
             referredByCode,
             followClicked,
+            eligibility,
+            ipHash,
+            deviceHash,
           }).returning({
             id: whitelistApplications.id,
             status: whitelistApplications.status,
@@ -184,16 +192,8 @@ export async function POST(request: Request) {
     if (error instanceof AgentApiError) return apiErrorResponse(error, 'Could not save this whitelist application.')
 
     const constraint = getUniqueViolationConstraint(error)
-    if (constraint) {
-      const field = constraint === 'whitelist_applications_email_key'
-        ? 'email'
-        : constraint === 'whitelist_applications_x_username_key'
-          ? 'xUsername'
-          : constraint === 'whitelist_applications_wallet_address_key'
-            ? 'walletAddress'
-            : null
-      if (field) return fail(409, conflictMessages[field], field)
-      return fail(409, 'This whitelist application conflicts with an existing record.')
+    if (constraint === 'whitelist_applications_referral_code_key') {
+      return fail(503, 'Could not create a unique referral code. Try again.')
     }
     return apiErrorResponse(error, 'Could not save this whitelist application.')
   }

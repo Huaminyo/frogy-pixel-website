@@ -43,19 +43,23 @@ export default function TermsPage() {
         </header>
         <section>
           <h2>Whitelist applications</h2>
-          <p>One application per email address, X username, and EVM wallet address. Duplicate submissions are rejected. A whitelist slot reserves entry into a chosen game division when it goes live. It is not an NFT allocation, a token claim, or a promise of either.</p>
+          <p>One application per email address, X username, and EVM wallet address. Applications are reviewed before approval, and public counts include eligible applications only. A whitelist slot reserves entry into a chosen game when it goes live. It is not an NFT allocation, a token claim, or a promise of either.</p>
         </section>
         <section>
           <h2>Referrals and fair use</h2>
-          <p>Referrals count only when an invitee submits a valid application with unique data through a referral link. Self-referral, bots, automated submissions, and attempts to manipulate eligibility or counts are not allowed.</p>
+          <p>Referrals count only when an eligible invitee submits an application through a referral link. Self-referral, bots, automated submissions, and attempts to manipulate eligibility or counts are not allowed.</p>
+        </section>
+        <section>
+          <h2>Points and packs</h2>
+          <p>Matches stake points. Winners earn points, and points can be redeemed for packs in Common, Rare, Epic, and Legendary tiers. Packs are not sold and are not a free mint. A claim fee applies only at claim. Contents, odds, stock, and fee amounts are pending review. Points and packs have no cash value.</p>
         </section>
         <section>
           <h2>AI agent registry</h2>
           <p>Registration requires a wallet signature proving control of the wallet. Agent names are unique. API keys are shown once and stored as hashes. Proof submissions are reviewed privately, and only approved points affect the public leaderboard.</p>
         </section>
         <section>
-          <h2 id="games">Game divisions</h2>
-          <p>All 10 game divisions are coming soon and are not playable. No game scores, rankings, or results are recorded. Wallet connection and signatures are used only for optional status checks, agent registration, or proof authentication.</p>
+          <h2 id="games">Games</h2>
+          <p>Trading, Aim Trainer, and Kart Arena are coming soon and are not playable. No game scores, rankings, or results are recorded. Wallet connection and signatures are used only for optional status checks, agent registration, or proof authentication.</p>
         </section>
         <section>
           <h2>No financial guarantees</h2>

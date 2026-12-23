@@ -1,0 +1,148 @@
+'use client'
+// Frogy Pixel Sepolia staging. Test FP, simulated quest/match, real testnet mint.
+// No real funds, no seed phrase, never enter a private key here.
+import { useCallback, useState } from 'react'
+
+const CONTRACT = process.env.NEXT_PUBLIC_TESTNET_CONTRACT ||
+  '0x11fb19f6fA8602f9ADAffC3C6E50Bae626Aa6d0d'
+const TIERS = ['Common', 'Rare', 'Epic', 'Legendary']
+const COSTS = [1000, 2500, 6000, 15000] // staging test FP only, not final prices
+const GAMES = ['Trading', 'Aim Trainer', 'Kart Arena']
+
+type Eth = { request: (a: { method: string; params?: unknown[] }) => Promise<unknown> }
+const eth = () => (window as unknown as { ethereum?: Eth }).ethereum
+
+export default function TestnetPage() {
+  const [wallet, setWallet] = useState('')
+  const [sig, setSig] = useState('')
+  const [fp, setFp] = useState<number | null>(null)
+  const [log, setLog] = useState<string[]>([])
+  const [pack, setPack] = useState<{ tokenIds: number[]; rarities: string[] } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const say = (s: string) => setLog(l => [s, ...l].slice(0, 30))
+
+  const api = useCallback(async (action: string, extra: Record<string, unknown> = {}) => {
+    const res = await fetch('/api/testnet', { method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ action, wallet, signature: sig, ...extra }) })
+    return res.json()
+  }, [wallet, sig])
+
+  async function connect() {
+    const e = eth(); if (!e) { say('No wallet found. Install MetaMask or Bitget Wallet.'); return }
+    setBusy(true)
+    try {
+      const accounts = await e.request({ method: 'eth_requestAccounts' }) as string[]
+      const w = accounts[0]
+      await e.request({ method: 'wallet_switchEthereumChain', params: [{ chainId: '0xaa36a7' }] })
+        .catch(() => say('Switch your wallet to Sepolia (chain 11155111).'))
+      const day = new Date().toISOString().slice(0, 10)
+      const message = `Frogy Pixel Testnet login\nWallet: ${w.toLowerCase()}\nDay: ${day}\nStaging only. No funds move.`
+      const signature = await e.request({ method: 'personal_sign', params: [message, w] }) as string
+      setWallet(w); setSig(signature)
+      const res = await fetch('/api/testnet', { method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ action: 'state', wallet: w, signature }) })
+      const data = await res.json()
+      if (data.error) say(data.error)
+      else { setFp(data.fp); say(`Connected. Test FP balance ${data.fp}. Grant 30,000 test FP applied once.`) }
+    } catch { say('Connect or signature cancelled.') }
+    setBusy(false)
+  }
+
+  async function act(action: string, extra: Record<string, unknown> = {}) {
+    setBusy(true)
+    const data = await api(action, extra)
+    if (data.error) say(data.error)
+    else if (action === 'quest') say(`Simulated quest claimed. +${data.reward} test FP.`)
+    else if (action === 'match') say(`${data.game} simulated match stake ${data.stake}: ${data.win ? `win, payout ${data.payout}` : 'loss'}.`)
+    const state = await api('state'); if (!state.error) setFp(state.fp)
+    setBusy(false)
+    return data
+  }
+
+  async function redeemAndClaim(tier: number) {
+    setBusy(true); setPack(null)
+    const v = await api('redeem', { tier })
+    if (!v.ok) { say(v.error || 'Redeem failed.'); setBusy(false); return }
+    say(`${TIERS[tier]} pack voucher ready. Confirm claim in wallet, fee 0.001 Sepolia ETH.`)
+    try {
+      const e = eth()!
+      // claimPack(uint8,uint256,uint256,uint256,uint256[5],bytes)
+      const { encodeFunctionData } = await import('viem')
+      const data = encodeFunctionData({
+        abi: [{ type: 'function', name: 'claimPack', stateMutability: 'payable',
+          inputs: [{ type: 'uint8' }, { type: 'uint256' }, { type: 'uint256' },
+            { type: 'uint256' }, { type: 'uint256[5]' }, { type: 'bytes' }], outputs: [] }],
+        functionName: 'claimPack',
+        args: [tier, BigInt(v.fpCost), BigInt(v.nonce), BigInt(v.expiry),
+          v.tokenIds.map(BigInt), v.signature] })
+      const tx = await e.request({ method: 'eth_sendTransaction', params: [{
+        from: wallet, to: CONTRACT, value: '0x38d7ea4c68000', data }] }) as string
+      say(`Claim sent: ${tx}`)
+      say(`Explorer: https://sepolia.etherscan.io/tx/${tx}`)
+      setPack({ tokenIds: v.tokenIds, rarities: v.rarities })
+    } catch { say('Claim cancelled or failed in wallet. Voucher stays valid until expiry.') }
+    const state = await api('state'); if (!state.error) setFp(state.fp)
+    setBusy(false)
+  }
+
+  const btn = 'rounded bg-lime-400 px-4 py-2 font-bold text-black disabled:opacity-40'
+  return (
+    <main className="mx-auto max-w-3xl bg-neutral-950 p-6 text-neutral-100">
+      <h1 className="text-3xl font-black">Frogy Pixel Testnet</h1>
+      <p className="mt-2 text-neutral-400">Sepolia staging. Test FP only. Quest and match are
+        simulations. Pack claim mints real testnet NFTs. Never share your seed phrase.</p>
+      <p className="mt-2 text-sm">Contract {CONTRACT} ·{' '}
+        <a className="text-lime-400 underline" href={`https://sepolia.etherscan.io/address/${CONTRACT}`}>Etherscan</a> ·{' '}
+        <a className="text-lime-400 underline" href="https://cloud.google.com/application/web3/faucet/ethereum/sepolia">Sepolia faucet</a> ·{' '}
+        <a className="text-lime-400 underline" href={`https://testnets.opensea.io/assets/sepolia/${CONTRACT}`}>OpenSea testnet</a></p>
+
+      {!wallet
+        ? <button className={`${btn} mt-6`} disabled={busy} onClick={connect}>Connect wallet on Sepolia</button>
+        : <p className="mt-6">Wallet {wallet}<br />Test FP: <b>{fp ?? '…'}</b></p>}
+
+      {wallet && <>
+        <h2 className="mt-8 text-xl font-bold">Simulated quest</h2>
+        <button className={`${btn} mt-2`} disabled={busy} onClick={() => act('quest')}>
+          Claim simulated daily quest</button>
+
+        <h2 className="mt-8 text-xl font-bold">Simulated matches</h2>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {GAMES.map(g => [50, 100, 250].map(stake =>
+            <button key={g + stake} className={btn} disabled={busy}
+              onClick={() => act('match', { game: g, stake })}>{g} · {stake} FP</button>))}
+        </div>
+
+        <h2 className="mt-8 text-xl font-bold">Open a pack</h2>
+        <p className="text-sm text-neutral-400">5 NFTs per pack. First slot guaranteed at least
+          the pack rarity. Claim fee 0.001 Sepolia ETH. Test FP costs are staging values.</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {TIERS.map((t, i) =>
+            <button key={t} className={btn} disabled={busy} onClick={() => redeemAndClaim(i)}>
+              {t} pack · {COSTS[i]} test FP</button>)}
+        </div>
+      </>}
+
+      {pack && <div className="mt-8">
+        <h2 className="text-xl font-bold">Your pack</h2>
+        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-5">
+          {pack.tokenIds.map((id, i) => (
+            <figure key={id} className="rounded border border-neutral-800 p-2 text-center">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img alt={`Frogy Pixel #${id}`} className="aspect-square w-full object-contain"
+                src={`https://cdn.jsdelivr.net/gh/Huaminyo/frogy-pixel-assets@main/images/${id}.gif`} />
+              <figcaption className="mt-1 text-sm">#{id} · {pack.rarities[i]}<br />
+                <a className="text-lime-400 underline"
+                  href={`https://testnets.opensea.io/assets/sepolia/${CONTRACT}/${id}`}>OpenSea</a>
+              </figcaption>
+            </figure>))}
+        </div>
+      </div>}
+
+      <div className="mt-8 space-y-1 text-sm text-neutral-300">
+        {log.map((l, i) => <p key={i}>{l}</p>)}
+      </div>
+    </main>
+  )
+}

@@ -59,7 +59,7 @@ export function requireSameOrigin(request: Request) {
   }
 }
 
-function getClientIp(request: Request) {
+export function getClientIp(request: Request) {
   const trustedProxyIp = request.headers.get('x-real-ip')?.trim()
     ?? request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
   if (trustedProxyIp) return trustedProxyIp

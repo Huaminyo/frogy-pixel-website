@@ -55,9 +55,17 @@ function clearedSessionCookie() {
 }
 
 async function buildSummary(executor: SessionExecutor, application: ApplicationRow, origin: string) {
-  const [referralCount] = await executor.select({ count: sql<number>`count(*)::int` })
-    .from(whitelistReferrals)
-    .where(eq(whitelistReferrals.inviterApplicationId, application.id))
+  let referralCount = 0
+  if (application.eligibility === 'eligible') {
+    const [row] = await executor.select({ count: sql<number>`count(*)::int` })
+      .from(whitelistReferrals)
+      .innerJoin(whitelistApplications, eq(whitelistApplications.id, whitelistReferrals.inviteeApplicationId))
+      .where(and(
+        eq(whitelistReferrals.inviterApplicationId, application.id),
+        eq(whitelistApplications.eligibility, 'eligible'),
+      ))
+    referralCount = Number(row?.count ?? 0)
+  }
   return {
     status: application.status,
     email: application.email,
@@ -67,7 +75,7 @@ async function buildSummary(executor: SessionExecutor, application: ApplicationR
     categoryName: getDivisionName(application.category),
     referralCode: application.referralCode,
     referralUrl: buildReferralUrl(origin, application.referralCode),
-    referralCount: Number(referralCount?.count ?? 0),
+    referralCount,
     createdAt: application.createdAt,
   }
 }
@@ -99,6 +107,7 @@ export async function GET(request: Request) {
         isNull(whitelistSessions.revokedAt),
         gt(whitelistSessions.expiresAt, new Date()),
       ))
+      .orderBy(sql`CASE WHEN ${whitelistApplications.eligibility} = 'eligible' THEN 0 ELSE 1 END`, whitelistApplications.createdAt)
       .limit(1)
 
     if (!row) {
@@ -207,7 +216,9 @@ export async function POST(request: Request) {
       if (!consumed) throw new AgentApiError('The wallet challenge was already used. Sign in again.', 401)
 
       const [application] = await tx.select().from(whitelistApplications)
-        .where(eq(whitelistApplications.walletAddress, walletAddress)).limit(1)
+        .where(eq(whitelistApplications.walletAddress, walletAddress))
+        .orderBy(sql`CASE WHEN ${whitelistApplications.eligibility} = 'eligible' THEN 0 ELSE 1 END`, whitelistApplications.createdAt)
+        .limit(1)
       if (!application) throw new AgentApiError('No whitelist application is registered to this wallet.', 404)
 
       if (previousTokenHash) {

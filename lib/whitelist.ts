@@ -1,4 +1,4 @@
-import { divisions } from '@/lib/divisions'
+import { divisions } from '@/lib/games'
 
 export const WHITELIST_ALLOCATIONS = {
   game: 8150,

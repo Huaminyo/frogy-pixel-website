@@ -981,3 +981,40 @@ html.game-view-open #arcade-run .asset-game-exit:hover {
   .header-actions { gap: 5px; }
   .nav-shell { gap: 6px; }
 }
+
+/* Three game cards and match economy */
+.division-console .division-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 22px 0 26px; }
+.division-console .division-card { display: flex; flex-direction: column; }
+.division-console .division-card-art { aspect-ratio: 16 / 10; }
+.division-console .division-card-copy { min-height: 0; flex: 1; gap: 9px; padding: 14px; }
+.division-console .division-card-copy h3 { min-height: 0; font-size: 16px; letter-spacing: -.02em; }
+.division-console .division-card-pov { min-height: 0; color: var(--division); font-size: 8px; letter-spacing: .05em; }
+.division-card-description { margin: 0; color: rgba(244,244,239,.78); font-size: 12px; line-height: 1.55; }
+.division-modes { display: grid; gap: 0; margin: 6px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.division-modes li { display: flex; min-height: 38px; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line); }
+.division-mode-name { color: var(--foreground); font: 700 10px var(--mono); letter-spacing: -.02em; }
+.division-mode-status { display: inline-flex; min-height: 20px; align-items: center; padding: 0 6px; border: 1px solid color-mix(in srgb, var(--division) 55%, transparent); color: var(--division); font: 700 7px var(--mono); letter-spacing: .06em; white-space: nowrap; }
+.economy-brief { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; margin: 0 0 22px; padding: clamp(16px, 2.2vw, 26px); border: 1px solid var(--line-strong); background: linear-gradient(120deg, rgba(205,251,82,.06), rgba(244,244,239,.015) 55%); }
+.economy-brief-copy .eyebrow { color: var(--accent); }
+.economy-brief-copy h3 { margin: 8px 0 10px; color: var(--foreground); font: 900 clamp(24px, 3.2vw, 40px)/.96 var(--display); letter-spacing: -.05em; text-transform: uppercase; }
+.economy-brief-copy p { margin: 0 0 10px; color: rgba(244,244,239,.78); font-size: 12px; line-height: 1.6; }
+.economy-brief-copy .economy-fine { color: var(--muted); font-size: 11px; }
+.economy-brief-copy .economy-tagline { margin: 14px 0 0; color: var(--accent); font: 900 clamp(22px, 2.8vw, 34px)/1 var(--display); letter-spacing: -.04em; text-transform: uppercase; }
+.pack-tier-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; padding: 0; list-style: none; align-content: stretch; }
+.pack-tier-list li { display: flex; min-height: 92px; flex-direction: column; justify-content: space-between; gap: 6px; padding: 11px 12px; border: 1px solid color-mix(in srgb, var(--tier-color) 48%, var(--line)); border-top: 3px solid var(--tier-color); background: var(--background); }
+.pack-tier-index { color: var(--muted); font: 8px var(--mono); }
+.pack-tier-list strong { color: var(--tier-color); font: 800 15px/1.1 var(--mono); letter-spacing: -.03em; text-transform: uppercase; }
+.pack-tier-list small { color: var(--muted); font-size: 10px; line-height: 1.4; }
+@media (max-width: 950px) {
+  .division-console .division-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .economy-brief { grid-template-columns: 1fr; }
+}
+@media (max-width: 700px) {
+  .division-console .division-grid { grid-template-columns: 1fr; gap: 12px; }
+  .division-console .division-card-art { aspect-ratio: 16 / 8; }
+  .division-console .division-card-copy { padding: 12px; }
+  .division-console .division-card-copy h3 { font-size: 14px; }
+  .division-card-description { font-size: 11.5px; }
+  .economy-brief { padding: 15px; gap: 14px; }
+  .pack-tier-list li { min-height: 84px; padding: 10px; }
+}

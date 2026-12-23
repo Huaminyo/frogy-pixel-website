@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import useSWR, { mutate as globalMutate } from 'swr'
 import { shortenAddress, useWalletSession, WHITELIST_STATS_KEY } from '@/components/wallet-session-provider'
-import { divisions } from '@/lib/divisions'
-import { WHITELIST_ALLOCATIONS } from '@/lib/whitelist'
+import { getDeviceSignal } from '@/lib/device-signal'
+import { divisions } from '@/lib/games'
+import { WHITELIST_ALLOCATIONS, getDivisionName } from '@/lib/whitelist'
 
 type ApplyApplication = {
   status: string
@@ -116,9 +117,9 @@ export function WhitelistConsole() {
     const errors: Record<string, string> = {}
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) errors.email = 'Enter a valid email address.'
-    if (!/^[a-z0-9_]{1,15}$/.test(xUsername)) errors.xUsername = 'Enter a valid X username: 1–15 letters, numbers, or underscores.'
+    if (!/^[a-z0-9_]{1,15}$/.test(xUsername)) errors.xUsername = 'Enter a valid X username: 1-15 letters, numbers, or underscores.'
     if (!/^0x[a-fA-F0-9]{40}$/.test(walletAddress)) errors.walletAddress = 'Enter a valid EVM wallet address: 0x followed by 40 hex characters.'
-    if (!values.category) errors.category = 'Choose a game division category.'
+    if (!values.category) errors.category = 'Choose a game category.'
     if (referralCode && !/^[a-f0-9]{24}$/.test(referralCode)) errors.referralCode = 'Referral code must be 24 hexadecimal characters.'
 
     const firstError = Object.keys(errors)[0]
@@ -143,6 +144,7 @@ export function WhitelistConsole() {
           category: values.category,
           referralCode: referralCode || undefined,
           followClicked,
+          deviceSignal: getDeviceSignal(),
         }),
       })
       const data = await response.json().catch(() => ({})) as ApplyResponse
@@ -176,7 +178,7 @@ export function WhitelistConsole() {
           <div>
             <p className="eyebrow">APPLY FOR WHITELIST / UNDER 30 SECONDS</p>
             <h2 id="whitelist-title">Save your <span>seat.</span></h2>
-            <p className="section-intro">No wallet connection and no signature to apply. Enter your email, X username, EVM wallet address, and game division.</p>
+            <p className="section-intro">No wallet connection and no signature to apply. Enter your email, X username, EVM wallet address, and game.</p>
           </div>
           <span className="stamp-chip">OPEN / NO WALLET GATE</span>
         </div>
@@ -189,10 +191,10 @@ export function WhitelistConsole() {
                 <h3>Your seat is <span>pending review.</span></h3>
                 <div className="whitelist-success-status">
                   <span className="status-badge" data-status={result.status}>{statusLabel}</span>
-                  <span className="mono">DIVISION / {result.category.replace(/-/g, ' ').toUpperCase()}</span>
+                  <span className="mono">GAME / {getDivisionName(result.category).toUpperCase()}</span>
                 </div>
                 <p className="whitelist-success-copy">
-                  We review whitelist applications before the game divisions go live. A whitelist slot reserves entry to your chosen game division when it launches; it is not an NFT allocation or a promise of one.
+                  We review whitelist applications before the games go live. A whitelist slot reserves entry to your chosen game when it launches. It is not an NFT allocation or a promise of one.
                 </p>
                 {referralRecorded ? <p className="form-feedback" role="status">Referral recorded for the wallet that invited you.</p> : null}
                 <div className="whitelist-referral">
@@ -203,7 +205,7 @@ export function WhitelistConsole() {
                       {copiedKey === 'success' ? 'COPIED' : 'COPY'}
                     </button>
                   </div>
-                  <p>Referrals are counted when a new invitee applies with unique valid data using your link.</p>
+                  <p>Referrals count when an eligible invitee applies through your link.</p>
                   {copiedKey === 'unavailable' ? <p className="form-feedback" role="status">Clipboard is unavailable. Select and copy the link manually.</p> : null}
                 </div>
                 <button type="button" className="outline-button" onClick={resetForm}>APPLY ANOTHER APPLICATION</button>
@@ -270,7 +272,7 @@ export function WhitelistConsole() {
                 </div>
 
                 <div className="form-field">
-                  <label htmlFor="whitelist-category">GAME DIVISION CATEGORY <span className="field-required">REQUIRED</span></label>
+                  <label htmlFor="whitelist-category">GAME CATEGORY <span className="field-required">REQUIRED</span></label>
                   <select
                     id="whitelist-category"
                     name="category"
@@ -280,7 +282,7 @@ export function WhitelistConsole() {
                     aria-invalid={Boolean(fieldErrors.category)}
                     aria-describedby={fieldErrors.category ? 'whitelist-category-error' : undefined}
                   >
-                    <option value="">Select a game division</option>
+                    <option value="">Select a game</option>
                     {divisions.map((division) => <option key={division.id} value={division.id}>{division.name}</option>)}
                   </select>
                   {fieldErrors.category ? <p className="field-error" id="whitelist-category-error">{fieldErrors.category}</p> : null}
@@ -315,7 +317,7 @@ export function WhitelistConsole() {
                   >
                     {followClicked ? 'FOLLOW @frogypixel OPENED' : 'FOLLOW @frogypixel (OPTIONAL)'} <span aria-hidden="true">↗</span>
                   </a>
-                  <p>Optional — following @frogypixel improves your chances. It is never required to apply.</p>
+                  <p>Optional. Following @frogypixel improves your chances. It is never required to apply.</p>
                 </div>
 
                 {formError ? <p className="form-error" role="alert">{formError}</p> : null}
@@ -323,7 +325,7 @@ export function WhitelistConsole() {
                 <button type="submit" className="lime-button whitelist-submit" disabled={submitting}>
                   {submitting ? 'SUBMITTING APPLICATION…' : 'APPLY FOR WHITELIST'} <span aria-hidden="true">↗</span>
                 </button>
-                <p className="whitelist-form-note">Status becomes pending review after submission. Duplicate email, X username, or wallet addresses are rejected.</p>
+                <p className="whitelist-form-note">Status becomes pending review after submission. Every application receives its own referral link.</p>
               </form>
             )}
           </div>
@@ -372,7 +374,7 @@ export function WhitelistConsole() {
                   <dl className="status-facts">
                     <div><dt>EMAIL</dt><dd>{session.email}</dd></div>
                     <div><dt>X USERNAME</dt><dd>@{session.xUsername}</dd></div>
-                    <div><dt>DIVISION</dt><dd>{session.categoryName}</dd></div>
+                    <div><dt>GAME</dt><dd>{session.categoryName}</dd></div>
                     <div><dt>REFERRALS</dt><dd>{session.referralCount}</dd></div>
                   </dl>
                   <div className="whitelist-referral compact">
@@ -391,7 +393,7 @@ export function WhitelistConsole() {
                 </div>
               ) : (
                 <div className="status-intro">
-                  <p>Already applied? Connect your wallet and sign a free message to check your own application status. This is optional — applying never needs a wallet connection or signature.</p>
+                  <p>Already applied? Connect your wallet and sign a free message to check your own application status. This is optional. Applying never needs a wallet connection or signature.</p>
                   <button type="button" className="outline-button" onClick={() => void connectAndSignIn()} disabled={sessionBusy}>
                     {sessionBusy ? 'WAITING FOR WALLET…' : 'CONNECT WALLET & CHECK STATUS'} <span aria-hidden="true">↗</span>
                   </button>

@@ -3,12 +3,12 @@
 import useSWR from 'swr'
 import { AgentsRegistry } from '@/components/agents-registry'
 import { CollectionExplorer } from '@/components/collection-explorer'
-import { GameDashboard } from '@/components/division-switcher'
+import { GameDashboard } from '@/components/game-dashboard'
 import { RulesAndAllocations } from '@/components/economy-sections'
 import { SiteHeader } from '@/components/site-header'
 import { WHITELIST_STATS_KEY } from '@/components/wallet-session-provider'
 import { WhitelistConsole } from '@/components/whitelist-console'
-import { divisions } from '@/lib/divisions'
+import { divisions } from '@/lib/games'
 import { COLLECTION_INDEX_TOTAL } from '@/lib/frogy-collection'
 import { WHITELIST_ALLOCATIONS } from '@/lib/whitelist'
 
@@ -36,7 +36,7 @@ function Hero() {
         <p className="eyebrow"><span className="signal-dot" /> FROGY PIXEL / OFFICIAL COLLECTION &amp; WHITELIST</p>
         <h1 id="hero-title">10,000 INDEXED<br />FROGY PIXELS.</h1>
         <p className="hero-supporting">The collection is open to everyone. No wallet. No gate.</p>
-        <p className="hero-manifesto">Game divisions are coming soon. <strong>Whitelist is open.</strong></p>
+        <p className="hero-manifesto">Three games are coming soon. <strong>Whitelist is open.</strong></p>
         <p className="hero-description">Apply in under 30 seconds with your email, X username, and EVM wallet address. No wallet connection and no signature needed to apply.</p>
         <div className="hero-actions">
           <a className="lime-button" href="#whitelist">APPLY FOR WHITELIST <span aria-hidden="true">↗</span></a>
@@ -62,7 +62,7 @@ function ProofStrip() {
     <div className="proof-strip" aria-label="Live site facts">
       <div><span>01 / OFFICIAL INDEX</span><strong className="mono">{COLLECTION_INDEX_TOTAL.toLocaleString('en-US')}</strong><small>ARTWORK RECORDS</small></div>
       <div className="proof-feed"><span>02 / WHITELIST APPLICATIONS</span><strong>{applications}</strong><small>OF {WHITELIST_ALLOCATIONS.game.toLocaleString('en-US')} GAME SLOTS</small></div>
-      <div><span>03 / GAME DIVISIONS</span><strong className="mono">{String(divisions.length).padStart(2, '0')}</strong><small>ALL COMING SOON</small></div>
+      <div><span>03 / GAMES</span><strong className="mono">{String(divisions.length).padStart(2, '0')}</strong><small>ALL COMING SOON</small></div>
       <div><span>04 / AI AGENTS</span><strong className="mono">{agents} / {WHITELIST_ALLOCATIONS.agents}</strong><small>REGISTERED / 600 SLOTS · {referrals} REFERRAL SIGNUPS</small></div>
     </div>
   )
@@ -72,7 +72,7 @@ function Footer() {
   return (
     <footer className="site-footer">
       <a className="wordmark footer-wordmark" href="#top"><span className="wordmark-mark" aria-hidden="true">F</span><span>FROGY PIXEL</span></a>
-      <span className="footer-statement">10,000 FROGY PIXEL GIFS / 10 GAME DIVISIONS COMING SOON / WHITELIST 8,150 GAME SLOTS</span>
+      <span className="footer-statement">10,000 FROGY PIXEL GIFS / 3 GAMES COMING SOON / WHITELIST 8,150 GAME SLOTS</span>
       <a className="back-top" href="#top">BACK TO TOP ↑</a>
       <nav className="footer-links" aria-label="Official links">
         <a href="https://x.com/frogypixel" target="_blank" rel="noopener noreferrer">X @frogypixel</a>
