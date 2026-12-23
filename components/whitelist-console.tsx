@@ -1,10 +1,7 @@
 'use client'
 
 import { useRef, useState, type FormEvent } from 'react'
-import useSWR, { mutate as globalMutate } from 'swr'
-import { shortenAddress, useWalletSession, WHITELIST_STATS_KEY } from '@/components/wallet-session-provider'
 import { getDeviceSignal } from '@/lib/device-signal'
-import { WHITELIST_ALLOCATIONS } from '@/lib/whitelist'
 
 type ApplyApplication = {
   status: string
@@ -15,19 +12,6 @@ type ApplyResponse = {
   error?: string
   field?: string
   application?: ApplyApplication
-}
-
-type Stats = {
-  whitelistApplications: number
-  referralSignups: number
-  agentsRegistered: number
-  allocations: typeof WHITELIST_ALLOCATIONS
-}
-
-const statsFetcher = async (url: string): Promise<Stats> => {
-  const response = await fetch(url, { cache: 'no-store' })
-  if (!response.ok) throw new Error('Stats unavailable')
-  return response.json()
 }
 
 const statusLabels: Record<string, string> = {
@@ -64,8 +48,6 @@ export function WhitelistConsole() {
   const [submitting, setSubmitting] = useState(false)
   const [result, setResult] = useState<ApplyApplication | null>(null)
   const [tasks, setTasks] = useState<Record<XTaskId, boolean>>({ follow: false, like: false, repost: false, reply: false })
-  const { data: stats } = useSWR<Stats>(WHITELIST_STATS_KEY, statsFetcher, { refreshInterval: 15000 })
-  const { session, sessionLoading, sessionError, sessionBusy, connectAndSignIn, disconnect } = useWalletSession()
 
 
   function updateValue(field: keyof typeof initialValues, value: string) {
@@ -138,7 +120,6 @@ export function WhitelistConsole() {
         return
       }
       setResult(data.application)
-      await globalMutate(WHITELIST_STATS_KEY)
     } catch {
       setFormError('Could not submit this whitelist application. Check your connection and try again.')
     } finally {
@@ -261,59 +242,6 @@ export function WhitelistConsole() {
             )}
           </div>
 
-          <aside className="whitelist-side" aria-label="Whitelist allocations and application status">
-            <div className="allocation-panel">
-              <div className="side-panel-head">
-                <p className="eyebrow">ALLOCATION</p>
-                <span className="allocation-stamp mono">10,000</span>
-              </div>
-              <div className="allocation-row">
-                <span>GAME WHITELIST</span>
-                <strong className="mono">{WHITELIST_ALLOCATIONS.game.toLocaleString('en-US')}</strong>
-                <small>{stats ? `${stats.whitelistApplications.toLocaleString('en-US')} applications` : '…'}</small>
-              </div>
-              <div className="allocation-row">
-                <span>AI AGENTS ONLY</span>
-                <strong className="mono">{WHITELIST_ALLOCATIONS.agents.toLocaleString('en-US')}</strong>
-                <small>{stats ? `${stats.agentsRegistered.toLocaleString('en-US')} agents registered` : '…'}</small>
-              </div>
-              <div className="allocation-row">
-                <span>TEAM</span>
-                <strong className="mono">{WHITELIST_ALLOCATIONS.team.toLocaleString('en-US')}</strong>
-              </div>
-            </div>
-
-            <div className="status-panel" id="whitelist-status">
-              <div className="side-panel-head">
-                <p className="eyebrow">MY APPLICATION</p>
-              </div>
-              {sessionLoading ? (
-                <p className="status-message" role="status">Checking your saved session…</p>
-              ) : session ? (
-                <div className="status-card">
-                  <div className="status-card-top">
-                    <span className="status-badge" data-status={session.status}>{statusLabels[session.status] ?? session.status}</span>
-                    <span className="mono" title={session.walletAddress}>{shortenAddress(session.walletAddress)}</span>
-                  </div>
-                  <dl className="status-facts">
-                    <div><dt>EMAIL</dt><dd>{session.email}</dd></div>
-                    <div><dt>X USERNAME</dt><dd>@{session.xUsername}</dd></div>
-                  </dl>
-                  <button type="button" className="outline-button" onClick={() => void disconnect()} disabled={sessionBusy}>
-                    {sessionBusy ? 'DISCONNECTING…' : 'DISCONNECT & CLEAR SESSION'}
-                  </button>
-                </div>
-              ) : (
-                <div className="status-intro">
-                  <p>Already applied? Sign with your wallet to check status.</p>
-                  <button type="button" className="outline-button" onClick={() => void connectAndSignIn()} disabled={sessionBusy}>
-                    {sessionBusy ? 'WAITING FOR WALLET…' : 'CONNECT WALLET & CHECK STATUS'} <span aria-hidden="true">↗</span>
-                  </button>
-                  {sessionError ? <p className="form-error" role="alert">{sessionError}</p> : null}
-                </div>
-              )}
-            </div>
-          </aside>
         </div>
       </div>
     </section>

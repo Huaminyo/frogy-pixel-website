@@ -32,14 +32,6 @@ export default function ApplyPage() {
       <main className="apply-page">
         <div className="content-wrap">
           <WhitelistConsole />
-          <footer className="site-footer apply-footer">
-            <a className="wordmark footer-wordmark" href="/"><span className="wordmark-mark" aria-hidden="true">F</span><span>FROGY PIXEL</span></a>
-            <nav className="footer-links" aria-label="Links">
-              <a href="https://x.com/frogypixel" target="_blank" rel="noopener noreferrer">X @frogypixel</a>
-              <a href="/privacy">Privacy</a>
-              <a href="/terms">Terms</a>
-            </nav>
-          </footer>
         </div>
       </main>
     </>
