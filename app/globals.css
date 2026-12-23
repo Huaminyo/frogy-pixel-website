@@ -997,7 +997,7 @@ html.game-view-open #arcade-run .asset-game-exit:hover {
 .division-modes li { display: flex; min-height: 38px; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line); }
 .division-mode-name { color: var(--foreground); font: 700 10px var(--mono); letter-spacing: -.02em; }
 .division-mode-status { display: inline-flex; min-height: 20px; align-items: center; padding: 0 6px; border: 1px solid color-mix(in srgb, var(--division) 55%, transparent); color: var(--division); font: 700 7px var(--mono); letter-spacing: .06em; white-space: nowrap; }
-.economy-brief { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; margin: 0 0 22px; padding: clamp(16px, 2.2vw, 26px); border: 1px solid var(--line-strong); background: linear-gradient(120deg, rgba(205,251,82,.06), rgba(244,244,239,.015) 55%); }
+.economy-brief { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; margin: 0 0 22px; padding: clamp(16px, 2.2vw, 26px); border: 1px solid var(--line-strong); background: linear-gradient(120deg, rgba(205,251,82,.06), rgba(244,244,239,.015) 55%); }
 .economy-brief-copy .eyebrow { color: var(--accent); }
 .economy-brief-copy h3 { margin: 8px 0 10px; color: var(--foreground); font: 900 clamp(24px, 3.2vw, 40px)/.96 var(--display); letter-spacing: -.05em; text-transform: uppercase; }
 .economy-brief-copy p { margin: 0 0 10px; color: rgba(244,244,239,.78); font-size: 12px; line-height: 1.6; }

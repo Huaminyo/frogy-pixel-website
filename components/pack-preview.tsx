@@ -71,13 +71,14 @@ export function PackPreview() {
         <span className="mr-2 rounded-full border border-amber-300 px-2 py-0.5 text-[11px] font-black uppercase tracking-wide text-amber-300">Preview demo</span>
         Random demo opening. No mint, no points spent.
       </p>
-      <div className="grid grid-cols-2 gap-3 min-[1100px]:grid-cols-4">
+      <div className="mx-auto grid w-full max-w-5xl grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-5">
         {TIERS.map((t, i) => (
           <button key={t} type="button" onClick={() => openPreview(i)} className="group text-center" aria-label={`Open ${t} pack preview demo`}>
             <span className="frogy-float relative block" style={{ animationDelay: `${i * 0.35}s` }}>
               <img alt={`${t} Frogy Pixel pack, 1 card`} src={`/packs/${t.toLowerCase()}.webp`} loading="lazy" decoding="async"
                 className="aspect-[448/694] w-full object-contain transition duration-300 group-hover:-translate-y-2 group-hover:rotate-1"
                 style={{ filter: `drop-shadow(0 18px 28px ${TIER_GLOW[i]}55)` }} />
+              <span className="absolute right-2 top-2 rounded-full border bg-black/85 px-2.5 py-1 text-[11px] font-black tracking-widest text-white shadow-lg" style={{ borderColor: TIER_GLOW[i] }}>1 CARD</span>
             </span>
             <span className="mt-2 block text-center leading-tight">
               <span className="block text-[15px] font-extrabold tracking-wide" style={{ color: TIER_GLOW[i] }}>{t}</span>
@@ -91,7 +92,7 @@ export function PackPreview() {
     {stage !== 'idle' && createPortal(
       <div role="dialog" aria-modal="true" aria-label={`${TIERS[tier]} pack preview demo`}
         className="fixed inset-0 z-[100] flex h-[100dvh] items-center justify-center overflow-hidden bg-black/95 p-3 text-center text-neutral-100 backdrop-blur-none sm:p-6">
-       <div className="max-h-full w-full max-w-5xl overflow-y-auto overscroll-contain px-1 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+       <div className="my-auto max-h-full w-full max-w-5xl overflow-y-auto overscroll-contain px-1 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <div className="mx-auto flex max-w-5xl items-start justify-between gap-3">
           <button type="button" onClick={() => close()} className="rounded-full border border-neutral-600 bg-neutral-900 px-4 py-2 text-sm font-bold">← Back</button>
           <div className="min-w-0 flex-1 px-1 pt-1">
@@ -116,6 +117,7 @@ export function PackPreview() {
                         className={`pack-anim absolute inset-0 h-full w-full object-contain transition-opacity duration-300 ${packLoaded ? 'opacity-100' : 'opacity-0'}`} />
                     : <img key={`open-${tier}`} alt={`${TIERS[tier]} pack tearing open`} src={`/packs/${TIERS[tier].toLowerCase()}-open.webp`}
                         className="pack-anim absolute inset-0 h-full w-full object-contain" />}
+                  {stage === 'sealed' && <span className="absolute right-3 top-3 z-10 rounded-full border bg-black/85 px-3 py-1 text-xs font-black tracking-widest text-white shadow-lg" style={{ borderColor: TIER_GLOW[tier] }}>1 CARD</span>}
                   {stage === 'sealed' && <img aria-hidden alt="" src={`/packs/${TIERS[tier].toLowerCase()}-open.webp`} className="hidden" />}
                   {stage === 'sealed' && <span aria-hidden className="pack-anim pointer-events-none absolute inset-y-0 w-1/3 bg-white/15 blur-md"
                     style={{ animation: 'shine 2.8s ease-in-out infinite',

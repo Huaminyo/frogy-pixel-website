@@ -14,12 +14,12 @@ const rules = [
   {
     label: 'REFERRALS',
     title: 'Counted on eligible applications',
-    detail: 'A referral counts when an invited application is eligible and applies through a referral link. Public counts show eligible applications and eligible referrals only.',
+    detail: 'A referral counts when an invited application is eligible and applies through a referral link. Referral FP pays up to 200 FP per active player, capped at 1,000 FP per week, pending 7 days before it can be used. Public counts show eligible applications and eligible referrals only.',
   },
   {
     label: 'MATCH ECONOMY',
     title: 'Points for matches, packs for points',
-    detail: 'Matches stake points and winners earn points. Points are redeemed for packs in Common, Rare, Epic, and Legendary tiers. Each pack holds 1 NFT, guaranteed at least the pack rarity. Packs are not sold and not a free mint. A claim fee applies only at claim. Prices, odds, stock, and fee amounts are being recalculated for single-NFT packs and are pending review.',
+    detail: 'Matches stake points and winners earn points. Points are redeemed for packs in Common, Rare, Epic, and Legendary tiers. Each pack holds 1 NFT, guaranteed at least the pack rarity. Packs are not sold and not a free mint. A claim fee applies only at claim. Prices, odds, stock, and fee amounts are being recalculated for single-NFT packs and are pending review. Mythic release is pending final decision and Mythic is not sold as a pack tier.',
   },
   {
     label: 'AI AGENTS',

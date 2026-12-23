@@ -160,8 +160,8 @@ export default function TestnetPage() {
   const btn = 'rounded bg-lime-400 px-4 py-2 font-bold text-black disabled:opacity-40'
   return (
     <main className="mx-auto max-w-3xl bg-neutral-950 p-6 text-neutral-100"><style>{`@keyframes frogyFloat{0%,100%{transform:translate3d(0,0,0) rotate(-.4deg)}50%{transform:translate3d(0,-8px,0) rotate(.4deg)}}.frogy-float{animation:frogyFloat 3.2s ease-in-out infinite;will-change:transform}@media (prefers-reduced-motion:reduce){.frogy-float{animation:none}}`}</style>
-      <h1 className="text-3xl font-black">Frogy Pixel Testnet</h1>
-      <p className="mt-2 text-neutral-400">Sepolia staging. Test FP only. Quest and match are
+      <h1 className="text-3xl font-black">Frogy Pixel Testnet</h1><p role="status" className="mt-3 rounded-lg border-2 border-amber-300 bg-amber-300 px-4 py-3 text-center text-base font-black uppercase tracking-wide text-black">Redeem paused · contract redeploy pending</p>
+      <p className="mt-2 text-neutral-400">Ethereum Sepolia staging, chain 11155111. Not Base Sepolia. Test FP only. Quest and match are
         simulations. Pack claim mints real testnet NFTs. Never share your seed phrase.</p>
       <p className="mt-2 text-sm">Contract {CONTRACT} ·{' '}
         <a className="text-lime-400 underline" href={`https://sepolia.etherscan.io/address/${CONTRACT}`}>Etherscan</a> ·{' '}
@@ -177,7 +177,7 @@ export default function TestnetPage() {
           being recalculated for single-NFT packs; the old staging costs are not final.
           Pack redeem and claim are paused until the Sepolia contract is redeployed for
           1 NFT per pack, because the live staging contract still mints 5. Preview opening
-          below is a demo only. Claim fee was 0.001 Sepolia ETH plus gas in staging.
+          below is a demo only. Mythic release is pending final decision and Mythic is not sold as a pack tier. Claim fee was 0.001 Sepolia ETH plus gas in staging.
           Test FP has no value and cannot be withdrawn.</p>
         <p>Example reveal: token 11 metadata and GIF are public at{' '}
           <a className="text-lime-400 underline" href="https://cdn.jsdelivr.net/gh/Huaminyo/frogy-pixel-website@main/public/testnet-metadata/11.json">metadata JSON</a>.</p>
@@ -186,7 +186,7 @@ export default function TestnetPage() {
           src="https://cdn.jsdelivr.net/gh/Huaminyo/frogy-pixel-assets@main/images/11.gif" />
       </section>
 
-      <section className="mt-8"><h2 className="text-xl font-bold">Pack preview <span className="ml-1 rounded-full border border-amber-300 px-2 py-0.5 align-middle text-xs font-black uppercase tracking-wide text-amber-300">Preview demo</span></h2><p className="mt-1 text-sm text-neutral-400">Demo only. Each opening shows a random Frogy of that pack rarity, never repeated in this session. No FP is burned and no NFT is minted.</p><div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">{TIERS.map((t,i)=><button key={t} onClick={()=>openPreview(i)} className="group text-center"><span className="frogy-float relative block" style={{animationDelay:`${i*0.35}s`}}><img alt={`${t} Frogy Pixel pack, 1 card`} src={`/packs/${t.toLowerCase()}.webp`} className="aspect-[448/694] w-full object-contain transition duration-300 group-hover:-translate-y-2 group-hover:rotate-1" style={{filter:`drop-shadow(0 18px 28px ${TIER_GLOW[i]}55)`}}/></span><span className="mt-2 block text-center leading-tight"><span className="block text-[15px] font-extrabold tracking-wide" style={{color:TIER_GLOW[i]}}>{t}</span><span className="mt-0.5 block text-[13px] font-semibold text-neutral-300">1 card · tap to open</span></span></button>)}</div></section>
+      <section className="mt-8"><h2 className="text-xl font-bold">Pack preview <span className="ml-1 rounded-full border border-amber-300 px-2 py-0.5 align-middle text-xs font-black uppercase tracking-wide text-amber-300">Preview demo</span></h2><p className="mt-1 text-sm text-neutral-400">Demo only. Each opening shows a random Frogy of that pack rarity, never repeated in this session. No FP is burned and no NFT is minted.</p><div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">{TIERS.map((t,i)=><button key={t} onClick={()=>openPreview(i)} className="group text-center"><span className="frogy-float relative block" style={{animationDelay:`${i*0.35}s`}}><img alt={`${t} Frogy Pixel pack, 1 card`} src={`/packs/${t.toLowerCase()}.webp`} className="aspect-[448/694] w-full object-contain transition duration-300 group-hover:-translate-y-2 group-hover:rotate-1" style={{filter:`drop-shadow(0 18px 28px ${TIER_GLOW[i]}55)`}}/><span className="absolute right-2 top-2 rounded-full border bg-black/85 px-2.5 py-1 text-[11px] font-black tracking-widest text-white shadow-lg" style={{borderColor:TIER_GLOW[i]}}>1 CARD</span></span><span className="mt-2 block text-center leading-tight"><span className="block text-[15px] font-extrabold tracking-wide" style={{color:TIER_GLOW[i]}}>{t}</span><span className="mt-0.5 block text-[13px] font-semibold text-neutral-300">1 card · tap to open</span></span></button>)}</div></section>
       {!wallet
         ? <button className={`${btn} mt-6`} disabled={busy} onClick={connect}>Connect wallet on Sepolia</button>
         : <p className="mt-6">Wallet {wallet}<br />Test FP: <b>{fp ?? '…'}</b></p>}
