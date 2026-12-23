@@ -95,15 +95,11 @@ export function PackPreview() {
        <div className="my-auto max-h-full w-full max-w-5xl overflow-y-auto overscroll-contain px-1 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <div className="mx-auto flex max-w-5xl items-start justify-between gap-3">
           <button type="button" onClick={() => close()} className="rounded-full border border-neutral-600 bg-neutral-900 px-4 py-2 text-sm font-bold">← Back</button>
-          <div className="min-w-0 flex-1 px-1 pt-1">
-            <h2 className="break-words text-2xl font-black leading-tight sm:text-3xl" style={{ color: TIER_GLOW[tier] }}>{TIERS[tier]} Pack</h2>
-            <p className="mx-auto mt-2 w-fit rounded-full border border-amber-300 px-3 py-1 text-xs font-black uppercase tracking-wide text-amber-300">Preview demo · no mint</p>
-          </div>
           <button type="button" aria-label="Close pack" onClick={() => close()} className="rounded-full border border-neutral-600 bg-neutral-900 px-4 py-2 text-sm font-bold">Close ×</button>
         </div>
 
         {(stage === 'sealed' || stage === 'tearing') && (
-          <div className="mx-auto mt-4 w-[max(170px,min(92vw,430px,calc((100dvh-205px)*448/694)))]">
+          <div className="mx-auto mt-4 w-[max(170px,min(92vw,430px,calc((100dvh-150px)*448/694)))]">
             <button type="button" disabled={stage === 'tearing'} onClick={tearOpen}
               className="pack-anim block w-full touch-manipulation transition-transform duration-150 ease-out active:scale-[.96] disabled:cursor-wait">
               <span className="pack-anim relative block aspect-[448/694] w-full" style={{ animation: stage === 'sealed' ? 'packFloat 3.2s ease-in-out infinite' : undefined }}>
@@ -131,7 +127,7 @@ export function PackPreview() {
         )}
 
         {stage === 'revealing' && (
-          <div className="mx-auto mt-4 grid w-[max(200px,min(92vw,384px,calc(100dvh-235px)))] grid-cols-1 gap-3">
+          <div className="mx-auto mt-4 grid w-[max(200px,min(92vw,384px,calc(100dvh-180px)))] grid-cols-1 gap-3">
             <figure className="pack-anim bg-transparent p-0 text-center" style={{ animation: 'flipIn .8s cubic-bezier(.16,1,.3,1) both' }}>
               <span className="relative block aspect-square w-full overflow-hidden rounded-2xl bg-transparent">
                 {!imgLoaded && <span className="absolute inset-0 grid animate-pulse place-items-center px-2 text-xs font-bold text-neutral-400">Loading #{tokenId}…</span>}
