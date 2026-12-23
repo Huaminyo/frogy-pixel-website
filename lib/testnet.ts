@@ -149,7 +149,7 @@ export async function redeemPack(walletRaw: string, tier: number) {
     const account = privateKeyToAccount(key as Hex)
     const signature = await account.signMessage({ message: { raw: hash } })
     await db.execute(sql`INSERT INTO testnet_vouchers (nonce, wallet, tier, fp_cost, token_ids, expiry)
-      VALUES (${nonce.toString()}, ${wallet}, ${tier}, ${cost}, ${tokenIds}, ${expiry.toString()})`)
+      VALUES (${nonce.toString()}, ${wallet}, ${tier}, ${cost}, ARRAY[${sql.join(tokenIds.map(id => sql`${id}`), sql`, `)}]::integer[], ${expiry.toString()})`)
     await logEvent(wallet, 'redeem', -cost, `${TIER_NAMES[tier]} pack voucher tokens ${tokenIds.join(',')}`)
     return { ok: true, tier, fpCost: cost, nonce: nonce.toString(), expiry: expiry.toString(),
       tokenIds, rarities: chosen.map(c => c.tier), signature, contract: TESTNET_CONTRACT,
