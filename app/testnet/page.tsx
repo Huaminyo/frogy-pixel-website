@@ -20,6 +20,9 @@ export default function TestnetPage() {
   const [pack, setPack] = useState<{ tokenIds: number[]; rarities: string[] } | null>(null)
   const [busy, setBusy] = useState(false)
   const [questDone, setQuestDone] = useState(false)
+  const [stage, setStage] = useState<'idle'|'sealed'|'tearing'|'revealing'>('idle')
+  const [packTier, setPackTier] = useState(0)
+  const [shown, setShown] = useState(0)
   const busyRef = useRef(false)
   const [imgRetry, setImgRetry] = useState<Record<number, number>>({})
   const say = (s: string) => setLog(l => [s, ...l].slice(0, 30))
@@ -87,7 +90,7 @@ export default function TestnetPage() {
         from: wallet, to: CONTRACT, value: '0x38d7ea4c68000', data }] }) as string
       say(`Claim sent: ${tx}`)
       say(`Explorer: https://sepolia.etherscan.io/tx/${tx}`)
-      setPack({ tokenIds: v.tokenIds, rarities: v.rarities })
+      setPack({ tokenIds: v.tokenIds, rarities: v.rarities }); setPackTier(tier); setStage('sealed'); setShown(0)
     } catch { say('Claim cancelled or failed in wallet. Voucher stays valid until expiry.') }
     const state = await api('state'); if (!state.error) setFp(state.fp)
     busyRef.current = false
@@ -121,6 +124,7 @@ export default function TestnetPage() {
           src="https://cdn.jsdelivr.net/gh/Huaminyo/frogy-pixel-assets@main/images/11.gif" />
       </section>
 
+      <section className="mt-8"><h2 className="text-xl font-bold">Pack preview</h2><div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">{TIERS.map((t,i)=><button key={t} onClick={()=>{setPackTier(i);setPack({tokenIds:[11,13,14,15,17],rarities:['Rare','Common','Common','Common','Common']});setStage('sealed');setShown(0)}} className="group"><img alt={`${t} Frogy Pixel pack`} src={`/packs/${t.toLowerCase()}.webp`} className="aspect-[4/7] w-full rounded-xl object-cover shadow-[0_0_35px_rgba(163,230,53,.25)] transition duration-300 group-hover:-translate-y-2 group-hover:rotate-1"/><span className="mt-1 block text-sm font-bold">{t} · tap to open</span></button>)}</div></section>
       {!wallet
         ? <button className={`${btn} mt-6`} disabled={busy} onClick={connect}>Connect wallet on Sepolia</button>
         : <p className="mt-6">Wallet {wallet}<br />Test FP: <b>{fp ?? '…'}</b></p>}
@@ -147,11 +151,11 @@ export default function TestnetPage() {
         </div>
       </>}
 
-      {pack && <div className="mt-8">
-        <h2 className="text-xl font-bold">Your pack</h2>
-        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-5">
+      {pack && stage!=='idle' && <div className="fixed inset-0 z-50 overflow-y-auto bg-black/95 p-4 text-center"><style>{`@keyframes tear{0%{transform:scale(1) rotate(0)}35%{transform:scale(1.04) rotate(-2deg)}70%{clip-path:inset(0 0 45% 0);transform:translateY(-35px) rotate(4deg);opacity:1}100%{clip-path:inset(0 0 100% 0);transform:translateY(-90px) rotate(8deg);opacity:0}}@keyframes pop{from{opacity:0;transform:translateY(50px) scale(.7) rotateY(90deg)}to{opacity:1;transform:none}}@keyframes glow{0%,100%{filter:drop-shadow(0 0 18px #a3e635)}50%{filter:drop-shadow(0 0 55px #facc15)}}`}</style>
+        <h2 className="text-2xl font-black">{TIERS[packTier]} Pack</h2>{stage==='sealed'&&<button onClick={()=>{setStage('tearing');setTimeout(()=>{setStage('revealing');let n=0;const iv=setInterval(()=>{n++;setShown(n);if(n>=5)clearInterval(iv)},450)},1100)}} className="mx-auto mt-4 block"><img alt="Sealed pack" src={`/packs/${TIERS[packTier].toLowerCase()}.webp`} className="mx-auto aspect-[4/7] max-h-[68vh] rounded-2xl object-cover" style={{animation:'glow 1.6s infinite'}}/><span className="mt-3 block font-black text-lime-300">TAP TO TEAR OPEN</span></button>}{stage==='tearing'&&<img alt="Tearing pack" src={`/packs/${TIERS[packTier].toLowerCase()}.webp`} className="mx-auto mt-4 aspect-[4/7] max-h-[68vh] rounded-2xl object-cover" style={{animation:'tear 1.1s forwards'}}/>}
+        <div className={`mx-auto mt-6 grid max-w-5xl grid-cols-2 gap-3 sm:grid-cols-5 ${stage==='revealing'?'':'hidden'}`}>
           {pack.tokenIds.map((id, i) => (
-            <figure key={id} className="rounded border border-neutral-800 p-2 text-center">
+            <figure key={id} className="rounded-xl border border-lime-400/50 bg-neutral-900 p-2 text-center shadow-[0_0_30px_rgba(163,230,53,.35)]" style={{animation:'pop .55s both',display:i<shown?'block':'none'}}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <span className="relative block aspect-square w-full bg-neutral-900">
                 <span className="absolute inset-0 grid place-items-center text-xs text-neutral-500">Loading #{id}…</span>
@@ -166,7 +170,7 @@ export default function TestnetPage() {
               </figcaption>
             </figure>))}
         </div>
-      </div>}
+      {shown>=5&&<button className={`${btn} mt-6`} onClick={()=>setStage('idle')}>Collect all 5</button>}</div>}
 
       <div className="mt-8 space-y-1 text-sm text-neutral-300">
         {log.map((l, i) => <p key={i}>{l}</p>)}
