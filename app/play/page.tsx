@@ -13,9 +13,8 @@ export default async function PlayHub({ searchParams }: { searchParams: Promise<
   return (
     <main className="min-h-dvh bg-[radial-gradient(ellipse_at_top,#1a2e05_0%,#0a0a0a_55%)] text-neutral-100">
       <div className="mx-auto max-w-6xl px-3 py-4 sm:px-6 sm:py-6">
-        <header className="flex items-center justify-between gap-3">
-          <a href="/" className="font-black tracking-wide">← FROGY PIXEL</a>
-          <span className="text-xs font-black tracking-[.25em] text-lime-300">FULL SCREEN · LANDSCAPE ON PHONE</span>
+        <header>
+          <a href="/" aria-label="Back" className="grid h-11 w-11 place-items-center rounded-full border border-neutral-800 bg-neutral-900 text-xl font-black text-white transition hover:border-lime-400 hover:text-lime-300">←</a>
         </header>
         <h1 className="mt-5 text-3xl font-black sm:mt-8 sm:text-6xl">Play. Win FPUSD.</h1>
         <p className="mt-2 max-w-2xl text-neutral-400">Pick a game. Each one opens full screen on its own. Stake FPUSD, beat the rival score, winner payout is 1.9x stake after the 5% 1v1 rake.</p>
