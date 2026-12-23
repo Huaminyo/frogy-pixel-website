@@ -192,20 +192,45 @@ export default function PlayPage() {
 
 type Finish = (score: number, opponent: number, label: string) => void
 
+const COIN_STYLE: Record<string, { color: string; glyph: string }> = {
+  BTC: { color: '#f7931a', glyph: '₿' }, ETH: { color: '#627eea', glyph: 'Ξ' },
+  SOL: { color: '#14f195', glyph: '◎' }, DOGE: { color: '#c2a633', glyph: 'Ð' },
+  PEPE: { color: '#3d8130', glyph: 'P' },
+}
+function CoinIcon({ sym, size = 34 }: { sym: string; size?: number }) {
+  const s = COIN_STYLE[sym]
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" shapeRendering="crispEdges" aria-hidden className="shrink-0 drop-shadow-[2px_2px_0_rgba(0,0,0,.6)]">
+      <rect x="4" y="1" width="8" height="2" fill={s.color} /><rect x="2" y="3" width="12" height="2" fill={s.color} />
+      <rect x="1" y="5" width="14" height="6" fill={s.color} /><rect x="2" y="11" width="12" height="2" fill={s.color} />
+      <rect x="4" y="13" width="8" height="2" fill={s.color} />
+      <rect x="3" y="4" width="3" height="2" fill="#ffffff" opacity=".55" />
+      <text x="8" y="11.5" textAnchor="middle" fontSize="8" fontWeight="900" fill="#0a0a0a" fontFamily="monospace">{s.glyph}</text>
+    </svg>
+  )
+}
+
 function Trading({ onFinish }: { onFinish: Finish }) {
   const [coins, setCoins] = useState([
     { sym: 'BTC', price: 97400, vol: 0.004 }, { sym: 'ETH', price: 1520, vol: 0.006 },
     { sym: 'SOL', price: 59, vol: 0.009 }, { sym: 'DOGE', price: 0.18, vol: 0.014 },
     { sym: 'PEPE', price: 0.000012, vol: 0.02 },
   ])
+  const [sel, setSel] = useState('ETH')
   const [cash, setCash] = useState(200)
   const [hold, setHold] = useState<Record<string, number>>({})
   const [left, setLeft] = useState(30)
   const [seeded, setSeeded] = useState(false)
+  const [flash, setFlash] = useState('')
   const done = useRef(false)
   const opponent = useRef(opponentFor('trading'))
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const history = useRef<Record<string, number[]>>({})
   const value = cash + coins.reduce((sum, c) => sum + (hold[c.sym] || 0) * c.price, 0)
   const stateRef = useRef({ value }); stateRef.current = { value }
+  const active = coins.find(c => c.sym === sel)!
+  const activePos = (hold[sel] || 0) * active.price
+  const pct = (value / 200 - 1) * 100
 
   const end = useCallback(() => {
     if (done.current) return; done.current = true
@@ -213,7 +238,6 @@ function Trading({ onFinish }: { onFinish: Finish }) {
   }, [onFinish])
 
   useEffect(() => {
-    // Seed with live market prices; ticks simulate movement during the match.
     fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana,dogecoin,pepe&vs_currencies=usd')
       .then(r => r.json())
       .then((d: Record<string, { usd: number }>) => {
@@ -222,41 +246,101 @@ function Trading({ onFinish }: { onFinish: Finish }) {
       }).catch(() => {}).finally(() => setSeeded(true))
     const seedTimeout = setTimeout(() => setSeeded(true), 2500)
     const tick = setInterval(() => {
-      setCoins(cs => cs.map(c => ({ ...c, price: Math.max(c.price * (1 + (Math.random() - 0.48) * c.vol * 2), c.price * 0.5) })))
-    }, 600)
+      setCoins(cs => cs.map(c => {
+        const next = Math.max(c.price * (1 + (Math.random() - 0.48) * c.vol * 2), c.price * 0.5)
+        const h = history.current[c.sym] ?? (history.current[c.sym] = [])
+        h.push(next); if (h.length > 60) h.shift()
+        return { ...c, price: next }
+      }))
+    }, 450)
     const clock = setInterval(() => setLeft(l => { if (l <= 1) { clearInterval(clock); end(); return 0 } return l - 1 }), 1000)
     return () => { clearInterval(tick); clearInterval(clock); clearTimeout(seedTimeout) }
   }, [end])
 
-  function buy(sym: string, price: number) {
+  // Pixel arena chart: stepped candles, grid, glow line, frog marker at last price.
+  useEffect(() => {
+    const canvas = canvasRef.current; if (!canvas) return
+    const ctx = canvas.getContext('2d')!; const W = canvas.width, H = canvas.height
+    const data = history.current[sel]?.length > 1 ? history.current[sel] : [active.price, active.price]
+    const min = Math.min(...data), max = Math.max(...data), span = (max - min) || max * 0.01
+    const y = (v: number) => H - 26 - ((v - min) / span) * (H - 56)
+    ctx.imageSmoothingEnabled = false
+    const sky = ctx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#122b06'); sky.addColorStop(0.65, '#0a1403'); sky.addColorStop(1, '#050805')
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H)
+    // pixel stars / grid
+    ctx.fillStyle = 'rgba(163,230,53,.14)'
+    for (let gx = 0; gx < W; gx += 24) ctx.fillRect(gx, 0, 2, H)
+    for (let gy = 0; gy < H; gy += 24) ctx.fillRect(0, gy, W, 2)
+    ctx.fillStyle = 'rgba(255,255,255,.5)'
+    for (let i = 0; i < 40; i++) ctx.fillRect((i * 137) % W, (i * 53) % 90, 3, 3)
+    // ground blocks
+    for (let gx = 0; gx < W; gx += 24) { ctx.fillStyle = (gx / 24) % 2 ? '#1a3a08' : '#224a0b'; ctx.fillRect(gx, H - 18, 24, 18) }
+    ctx.fillStyle = '#a3e635'; ctx.fillRect(0, H - 20, W, 3)
+    // candles
+    const step = W / 60, cw = Math.max(6, step - 3)
+    data.forEach((v, i) => {
+      const prev = i ? data[i - 1] : v, up = v >= prev
+      const top = Math.min(y(v), y(prev)), bot = Math.max(y(v), y(prev))
+      ctx.fillStyle = up ? '#a3e635' : '#ef4444'
+      ctx.fillRect(i * step + 1, top, cw, Math.max(6, bot - top))
+      ctx.fillRect(i * step + cw / 2, top - 6, 2, Math.max(6, bot - top) + 12)
+    })
+    // glow line over candles
+    ctx.strokeStyle = '#ecfccb'; ctx.lineWidth = 3; ctx.shadowColor = '#a3e635'; ctx.shadowBlur = 10
+    ctx.beginPath(); data.forEach((v, i) => { const px = i * step + step / 2; i ? ctx.lineTo(px, y(v)) : ctx.moveTo(px, y(v)) }); ctx.stroke(); ctx.shadowBlur = 0
+    // last price marker + coin
+    const lx = (data.length - 1) * step + step / 2, ly = y(data[data.length - 1])
+    ctx.fillStyle = COIN_STYLE[sel].color; ctx.beginPath(); ctx.arc(lx, ly, 13, 0, 7); ctx.fill()
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke()
+    ctx.fillStyle = '#0a0a0a'; ctx.font = '900 15px monospace'; ctx.textAlign = 'center'; ctx.fillText(COIN_STYLE[sel].glyph, lx, ly + 5)
+    // price tag
+    ctx.fillStyle = 'rgba(0,0,0,.75)'; ctx.fillRect(10, 10, 210, 34)
+    ctx.fillStyle = '#a3e635'; ctx.font = '900 20px monospace'; ctx.textAlign = 'left'
+    ctx.fillText(`${sel} $${active.price < 0.01 ? active.price.toFixed(8) : active.price.toFixed(2)}`, 18, 34)
+  }, [coins, sel, active.price])
+
+  function buy() {
     if (done.current || cash < 50) return
-    sfx.buy(); setCash(c => c - 50); setHold(h => ({ ...h, [sym]: (h[sym] || 0) + 50 / price }))
+    sfx.buy(); setCash(c => c - 50); setHold(h => ({ ...h, [sel]: (h[sel] || 0) + 50 / active.price }))
+    setFlash(`BOUGHT $50 ${sel}`); setTimeout(() => setFlash(''), 900)
   }
-  function sell(sym: string, price: number) {
-    const qty = hold[sym] || 0; if (done.current || !qty) return
-    sfx.sell(); setCash(c => c + qty * price); setHold(h => ({ ...h, [sym]: 0 }))
+  function sell() {
+    const qty = hold[sel] || 0; if (done.current || !qty) return
+    sfx.sell(); setCash(c => c + qty * active.price); setHold(h => ({ ...h, [sel]: 0 }))
+    setFlash(`SOLD ${sel}`); setTimeout(() => setFlash(''), 900)
   }
-  return <div>
-    <div className="flex flex-wrap gap-3 font-black">
-      <span className="rounded-lg bg-black px-3 py-2">Time {left}s</span>
-      <span className="rounded-lg bg-black px-3 py-2">Cash ${cash.toFixed(2)}</span>
-      <span className={`rounded-lg px-3 py-2 ${value >= 200 ? 'bg-lime-400 text-black' : 'bg-red-500/20 text-red-200'}`}>Portfolio ${value.toFixed(2)} ({value >= 200 ? '+' : ''}{((value / 200 - 1) * 100).toFixed(2)}%)</span>
-      <button className={ghost} onClick={end}>Finish now</button>
+  return (
+    <div className="overflow-hidden rounded-xl border-2 border-lime-500/40 bg-black shadow-[0_0_40px_rgba(163,230,53,.15)]">
+      <div className="flex items-center justify-between gap-2 bg-[#0d1f04] px-3 py-2 font-black">
+        <span className={`rounded px-2 py-1 text-sm ${left <= 5 ? 'bg-red-500 text-white' : 'bg-lime-400 text-black'}`}>⏱ {left}s</span>
+        <span className="text-sm text-neutral-300">CASH <span className="text-white">${cash.toFixed(2)}</span></span>
+        <span className={`text-sm sm:text-base ${pct >= 0 ? 'text-lime-300' : 'text-red-400'}`}>${value.toFixed(2)} ({pct >= 0 ? '+' : ''}{pct.toFixed(2)}%)</span>
+        <button className="rounded border border-neutral-700 px-2 py-1 text-xs font-bold hover:border-lime-400" onClick={end}>FINISH</button>
+      </div>
+      <div className="h-1.5 bg-neutral-800"><div className={`h-full transition-[width] duration-1000 ease-linear ${left <= 5 ? 'bg-red-500' : 'bg-lime-400'}`} style={{ width: `${Math.max(0, left / 30 * 100)}%` }} /></div>
+      <div className="relative">
+        <canvas ref={canvasRef} width={720} height={300} className="block aspect-[720/300] w-full [image-rendering:pixelated]" aria-label={`${sel} live price chart`} />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/division-art/06-trading-sim-transparent.gif" alt="" className="frogy-float pointer-events-none absolute bottom-4 right-2 aspect-square w-16 object-contain [image-rendering:pixelated] sm:w-20" />
+        {flash && <span className="frogy-pop absolute left-1/2 top-3 -translate-x-1/2 rounded bg-lime-400 px-3 py-1 font-black text-black">{flash}</span>}
+        {!seeded && <span className="absolute inset-0 grid place-items-center bg-black/60 font-black tracking-widest text-lime-300" style={{ animation: 'frogy-blink 1s infinite' }}>LOADING PRICES…</span>}
+      </div>
+      <div className="grid grid-cols-5 border-t-2 border-lime-500/30 bg-[#0a1403]">
+        {coins.map(c => { const pos = (hold[c.sym] || 0) * c.price; return (
+          <button key={c.sym} onClick={() => { sfx.click(); setSel(c.sym) }} aria-pressed={sel === c.sym}
+            className={`flex flex-col items-center gap-0.5 px-1 py-2 transition ${sel === c.sym ? 'bg-lime-400/20 shadow-[inset_0_3px_0_#a3e635]' : 'hover:bg-white/5'}`}>
+            <CoinIcon sym={c.sym} size={30} />
+            <span className="text-xs font-black">{c.sym}</span>
+            <span className="font-mono text-[10px] leading-none text-lime-300">${c.price < 0.01 ? c.price.toFixed(6) : c.price < 1 ? c.price.toFixed(3) : c.price.toFixed(0)}</span>
+            <span className={`text-[10px] font-bold leading-none ${pos > 0 ? 'text-lime-300' : 'text-neutral-600'}`}>{pos > 0 ? `$${pos.toFixed(0)} in` : '—'}</span>
+          </button>) })}
+      </div>
+      <div className="grid grid-cols-2 gap-2 bg-black p-2.5">
+        <button className="rounded-lg bg-lime-400 py-3.5 text-base font-black text-black shadow-[0_4px_0_#4d7c0f] transition active:translate-y-1 active:shadow-none disabled:opacity-40" disabled={!seeded || cash < 50 || left === 0} onClick={buy}>▲ BUY $50 {sel}</button>
+        <button className="rounded-lg bg-red-500 py-3.5 text-base font-black text-white shadow-[0_4px_0_#7f1d1d] transition active:translate-y-1 active:shadow-none disabled:opacity-40" disabled={!activePos || left === 0} onClick={sell}>▼ SELL {activePos ? `$${activePos.toFixed(2)}` : sel}</button>
+      </div>
     </div>
-    <TimerBar left={left} />
-    <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-      {coins.map(c => { const pos = (hold[c.sym] || 0) * c.price; return (
-        <article key={c.sym} className={`rounded-xl bg-black/60 p-4 transition ${pos > 0 ? 'ring-1 ring-lime-400/60' : ''}`}>
-          <h3 className="text-xl font-black">{c.sym}</h3>
-          <p key={c.price} className="mono frogy-pop mt-1 text-lime-300">${c.price < 0.01 ? c.price.toFixed(8) : c.price.toFixed(2)}</p>
-          <p className="mt-2 text-sm text-neutral-400">Position ${pos.toFixed(2)}</p>
-          <div className="mt-3 flex gap-2">
-            <button className={btn + ' flex-1 px-2'} disabled={!seeded || cash < 50 || left === 0} onClick={() => buy(c.sym, c.price)}>Buy $50</button>
-            <button className={ghost + ' flex-1 px-2'} disabled={!pos || left === 0} onClick={() => sell(c.sym, c.price)}>Sell</button>
-          </div>
-        </article>) })}
-    </div>
-  </div>
+  )
 }
 
 function Aim({ onFinish }: { onFinish: Finish }) {
