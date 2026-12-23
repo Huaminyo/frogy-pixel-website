@@ -208,10 +208,10 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
         <div className="relative flex min-h-0 flex-1 bg-[#070907]">
           <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden p-10">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={MENU_BACKGROUNDS[game]} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[.28]" />
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(0,0,0,.88)_0%,rgba(0,0,0,.72)_52%,rgba(0,0,0,.58)_100%)]" />
+            <img src={MENU_BACKGROUNDS[game]} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-[.78] brightness-110 saturate-125" />
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgba(0,0,0,.34)_0%,rgba(0,0,0,.16)_52%,rgba(0,0,0,.06)_100%)]" />
             <a href="/play" aria-label="Back to games" className="relative z-10 grid h-11 w-11 place-items-center rounded-full border border-neutral-800 bg-neutral-900 text-xl font-black text-white transition hover:border-lime-400 hover:text-lime-300">←</a>
-            <div className="relative z-10 my-auto max-w-[500px] rounded-3xl bg-black/85 p-7 shadow-2xl">
+            <div className="relative z-10 my-auto max-w-[500px] rounded-3xl bg-black/90 p-7 shadow-2xl">
               <p className="text-xs font-black uppercase tracking-[.3em] text-lime-300">{game === 'trading' ? '60 seconds' : '30 seconds'} · {mode === 'practice' ? 'Practice' : mode === '1v1' ? '1v1 · win 1.9x' : 'Arena · win 3.6x'}</p>
               <h1 className="mt-3 text-6xl font-black leading-none tracking-tight text-white">{active.name}</h1>
               <p className="mt-4 text-lg font-medium leading-snug text-neutral-300">{active.rule}</p>
