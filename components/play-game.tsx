@@ -69,9 +69,10 @@ const KEYFRAMES = `
 @keyframes frogy-impact{from{transform:translate(-50%,-50%) scale(.35);opacity:1}to{transform:translate(-50%,-50%) scale(2.2);opacity:0}}
 @keyframes frogy-target-in{from{transform:translate(-50%,-50%) scale(.35) rotate(-18deg)}to{transform:translate(-50%,-50%) scale(1) rotate(0)}}
 .frogy-target-in{animation:frogy-target-in .18s ease-out both}
-@keyframes frogy-rotate-phone{0%,18%{transform:rotate(0)}45%,82%{transform:rotate(-90deg)}100%{transform:rotate(-90deg)}}
-.frogy-rotate{display:none}
-@media (orientation:portrait) and (max-width:900px){.frogy-rotate{display:grid}}
+/* Phone portrait: force the whole game sideways into landscape, no prompt. */
+@media (orientation:portrait) and (max-width:900px){
+  .frogy-game-shell{inset:auto!important;top:50%!important;left:50%!important;width:100dvh!important;height:100dvw!important;transform:translate(-50%,-50%) rotate(90deg);transform-origin:center}
+}
 `
 function TimerBar({ left }: { left: number }) {
   return <div className="mt-2 h-2 shrink-0 overflow-hidden rounded-full bg-neutral-800" aria-hidden>
@@ -172,7 +173,6 @@ function LoadingScreen({ active }: { active: typeof GAMES[number] }) {
               <span key={i} className={`h-4 border border-black/60 transition-all duration-150 sm:h-5 ${progress >= (i + 1) * 5 ? 'bg-lime-300 shadow-[0_0_10px_rgba(163,230,53,.8)]' : 'bg-neutral-800'}`} style={{ clipPath: 'polygon(18% 0,100% 0,82% 100%,0 100%)' }} />
             ))}
           </div>
-          <div className="mt-3 text-center text-[10px] font-bold tracking-[.2em] text-neutral-400">ROTATE TO LANDSCAPE ON PHONE</div>
         </div>
       </div>
     </div>
@@ -186,6 +186,20 @@ function opponentFor(game: GameId) {
   if (game === 'trading') return 198 + Math.random() * 6
   if (game === 'aim') return Math.round(1500 + Math.random() * 900)
   return Math.round(1100 + Math.random() * 700)
+}
+
+
+function forceLandscapeFullscreen() {
+  // Best effort: browsers only grant this after a user gesture, so this is
+  // retried on the first tap. The CSS rotation covers portrait regardless.
+  try {
+    const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => Promise<void> }
+    const fs = document.fullscreenElement ? Promise.resolve() : (el.requestFullscreen?.() ?? el.webkitRequestFullscreen?.())
+    Promise.resolve(fs).then(() => {
+      const orientation = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }
+      return orientation.lock?.('landscape')
+    }).catch(() => {})
+  } catch { /* CSS forced landscape still applies */ }
 }
 
 export function PlayGame({ gameId }: { gameId: GameId }) {
@@ -206,8 +220,12 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
     // New players and anyone stuck below the largest stake start topped up.
     setBalance(Number.isFinite(saved) && saved >= 250 ? saved : START_FP)
     setLoaded(true)
+    forceLandscapeFullscreen()
+    const onGesture = () => forceLandscapeFullscreen()
+    window.addEventListener('pointerdown', onGesture, { once: true })
+    window.addEventListener('keydown', onGesture, { once: true })
     const bootTimer = setTimeout(() => setBoot(false), 2150)
-    return () => clearTimeout(bootTimer)
+    return () => { clearTimeout(bootTimer); window.removeEventListener('pointerdown', onGesture); window.removeEventListener('keydown', onGesture) }
   }, [])
   useEffect(() => { if (loaded) localStorage.setItem(FP_KEY, String(balance)) }, [balance, loaded])
   useEffect(() => {
@@ -233,10 +251,7 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
 
   function start() {
     if (playing || count >= 0 || balance < stake) return
-    // Full screen + landscape on phones so the arena gets the whole display.
-    document.documentElement.requestFullscreen?.().catch(() => {})
-    const orientation = screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }
-    orientation.lock?.('landscape').catch(() => {})
+    forceLandscapeFullscreen()
     setBalance(b => b - stake)
     setResult('')
     settledRef.current = -1
@@ -246,7 +261,7 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
 
   const active = GAMES.find(g => g.id === game)!
   return (
-    <main className="fixed inset-0 flex h-dvh w-full flex-col overflow-hidden bg-[radial-gradient(ellipse_at_top,#1a2e05_0%,#0a0a0a_55%)] text-neutral-100">
+    <main className="frogy-game-shell fixed inset-0 flex h-dvh w-full flex-col overflow-hidden bg-[radial-gradient(ellipse_at_top,#1a2e05_0%,#0a0a0a_55%)] text-neutral-100">
       <style>{KEYFRAMES}</style>
       {boot && <LoadingScreen active={active} />}
       {count >= 0 && (
@@ -254,18 +269,6 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
           <span key={count} className={`frogy-pop text-8xl font-black drop-shadow-[0_0_30px_#a3e635] sm:text-9xl ${count === 0 ? 'text-lime-300' : 'text-white'}`}>{count === 0 ? 'GO!' : count}</span>
         </div>
       )}
-      {/* Portrait phones: this game is landscape only */}
-      <div className="frogy-rotate fixed inset-0 z-[60] place-items-center bg-[#050805] px-6 text-center" role="alert">
-        <div>
-          <svg aria-hidden viewBox="0 0 24 24" className="mx-auto h-24 w-24 text-lime-300" style={{ animation: 'frogy-rotate-phone 1.6s ease-in-out infinite alternate' }}>
-            <rect x="7" y="2" width="10" height="20" rx="2" fill="none" stroke="currentColor" strokeWidth="1.8" />
-            <line x1="10.5" y1="19" x2="13.5" y2="19" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-          </svg>
-          <p className="mt-5 text-2xl font-black tracking-wide">ROTATE TO LANDSCAPE</p>
-          <p className="mt-2 font-bold text-neutral-400">{active.name} plays full screen sideways.</p>
-        </div>
-      </div>
-
       <header className="flex shrink-0 items-center gap-2 px-3 py-2 sm:gap-3 sm:px-4">
         <a href="/play" aria-label="Back to games" className="rounded-lg border border-neutral-700 bg-neutral-900 px-2.5 py-1.5 font-black hover:border-lime-400">←</a>
         <h1 className="min-w-0 truncate text-lg font-black sm:text-2xl">{active.name}</h1>
@@ -472,6 +475,11 @@ function Aim({ onFinish }: { onFinish: Finish }) {
   function coords(e: React.MouseEvent) {
     const r = arenaRef.current?.getBoundingClientRect()
     if (!r) return { x: 50, y: 50 }
+    // Portrait phones render the shell rotated 90deg (forced landscape):
+    // local +x runs down the screen, local +y runs right-to-left.
+    if (window.matchMedia('(orientation: portrait) and (max-width: 900px)').matches) {
+      return { x: Math.min(100, Math.max(0, (e.clientY - r.top) / r.height * 100)), y: Math.min(100, Math.max(0, (r.right - e.clientX) / r.width * 100)) }
+    }
     return { x: Math.min(100, Math.max(0, (e.clientX - r.left) / r.width * 100)), y: Math.min(100, Math.max(0, (e.clientY - r.top) / r.height * 100)) }
   }
   function fire(e: React.MouseEvent, hitShot: boolean) {
