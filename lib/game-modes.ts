@@ -9,8 +9,8 @@ export const ONE_V_ONE_SERVICE_FEE_RATE = 0.05
 
 export function poolFor(seats: number, stake: number, feeRate = ARENA_SERVICE_FEE_RATE) {
   const gross = seats * stake
-  const fee = Math.round(gross * feeRate)
-  return { gross, fee, payout: gross - fee }
+  const fee = Math.round(gross * feeRate * 100) / 100
+  return { gross, fee, payout: Math.round((gross - fee) * 100) / 100 }
 }
 
 /**

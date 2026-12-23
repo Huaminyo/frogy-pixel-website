@@ -88,10 +88,11 @@ const KEYFRAMES = `
 `
 function TimerBar({ left }: { left: number }) {
   return <div className="absolute inset-x-0 top-0 z-40 h-1 overflow-hidden bg-neutral-800/70" aria-hidden>
-    <div className={`h-full rounded-full transition-[width] duration-1000 ease-linear ${left <= 5 ? 'bg-red-500' : 'bg-lime-400'}`} style={{ width: `${Math.max(0, left / 30 * 100)}%` }} />
+    <div className={`h-full rounded-full transition-[width] duration-1000 ease-linear ${left <= 5 ? 'bg-red-500' : 'bg-lime-400'}`} style={{ width: `${Math.max(0, left / 60 * 100)}%` }} />
   </div>
 }
 const btn = 'rounded-lg bg-lime-400 px-4 py-2.5 font-black text-black transition hover:bg-lime-300 disabled:cursor-not-allowed disabled:opacity-40'
+const fmtMoney = (v: number) => v.toLocaleString('en-US', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 })
 const ghost = 'rounded-lg border border-neutral-700 bg-neutral-900 px-3 py-2 font-bold text-neutral-100 transition hover:border-lime-400 disabled:opacity-40'
 
 function opponentFor(game: GameId, mode: Mode = '1v1') {
@@ -162,7 +163,8 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
   const [matchId, setMatchId] = useState(0)
   const [playing, setPlaying] = useState(false)
   const [result, setResult] = useState('')
-  const [count, setCount] = useState(-1) // 3,2,1 then 0=GO flash, -1 idle
+  const [count, setCount] = useState(-1) // 3,2,1 then -1 idle; GO flashes over the game
+  const [goFlash, setGoFlash] = useState(false)
   const [seats, setSeats] = useState<ArenaSeats>(8)
   const [level, setLevel] = useState(1)
   const [unlocked, setUnlocked] = useState(1)
@@ -217,7 +219,7 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
     if (count <= 0) return
     sfx.count()
     const t = setTimeout(() => {
-      if (count === 1) { setCount(0); sfx.go(); setPlaying(true); setTimeout(() => setCount(-1), 450) }
+      if (count === 1) { setCount(-1); setGoFlash(true); sfx.go(); setPlaying(true); setTimeout(() => setGoFlash(false), 450) }
       else setCount(count - 1)
     }, 650)
     return () => clearTimeout(t)
@@ -234,9 +236,9 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
     const payout = Number(next.payout || next.match?.pool?.payout || poolFor(mode === 'arena' ? seats : 2, stake, mode === 'arena' ? 0.1 : 0.05).payout)
     if (typeof next.balance === 'number') setBalance(next.balance)
     if (!playing && count < 0 && (next.status === 'champion' || next.status === 'eliminated' || next.status === 'waiting_round' || next.result)) {
-      const label = next.status === 'champion' ? `${mode === 'arena' ? 'CHAMPION · Rank 1' : 'WIN'} · +$${payout.toLocaleString('en-US')} FPUSD`
+      const label = next.status === 'champion' ? `${mode === 'arena' ? 'CHAMPION · Rank 1' : 'WIN'} · +$${fmtMoney(payout)} FPUSD`
         : next.status === 'waiting_round' ? 'WIN · Next Arena round soon'
-        : next.result === 'win' ? `WIN · +$${payout.toLocaleString('en-US')} FPUSD payout`
+        : next.result === 'win' ? `WIN · +$${fmtMoney(payout)} FPUSD payout`
         : next.result === 'draw' ? 'DRAW · Stake returned to pool rules'
         : 'LOSS · Eliminated'
       setResult(label)
@@ -345,15 +347,15 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
   }
 
   const active = GAMES.find(g => g.id === game)!
-  const inMenu = matchId === 0 || count >= 0
+  const inMenu = matchId === 0 || count > 0
   return (
     <main className="fixed inset-0 overflow-hidden bg-black text-neutral-100">
       <style>{KEYFRAMES}</style>
       <div className="frogy-game-stage flex flex-col overflow-hidden bg-[radial-gradient(ellipse_at_top,#1a2e05_0%,#0a0a0a_55%)]"
         style={{ transform: `translate(-50%,-50%) rotate(${fit.portrait ? 90 : 0}deg) scale(${fit.scale})` }}>
-      {count >= 0 && (
+      {(count > 0 || goFlash) && (
         <div className="pointer-events-none absolute inset-0 z-40 grid place-items-center bg-black/45">
-          <span key={count} className={`frogy-pop text-9xl font-black drop-shadow-[0_0_30px_#a3e635] ${count === 0 ? 'text-lime-300' : 'text-white'}`}>{count === 0 ? 'GO!' : count}</span>
+          <span key={goFlash ? 'go' : count} className={`frogy-pop text-9xl font-black drop-shadow-[0_0_30px_#a3e635] ${goFlash ? 'text-lime-300' : 'text-white'}`}>{goFlash ? 'GO!' : count}</span>
         </div>
       )}
       {inMenu ? (
@@ -415,9 +417,9 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
                   <div className="mt-3 grid grid-cols-3 gap-1.5">
                     {ARENA_SEATS.map(v => <button key={v} onClick={() => setSeats(v)} aria-pressed={seats === v} className={`rounded-lg py-2 font-black ${seats === v ? 'bg-white text-black' : 'bg-neutral-800 text-neutral-300'}`} style={seats === v ? { backgroundColor: '#ffffff', color: '#000000' } : undefined}>{v} seats</button>)}
                   </div>
-                  <p className="mt-2 text-sm leading-relaxed text-neutral-300">Pool ${arenaPool.gross.toLocaleString('en-US')} FPUSD · 10% service fee ${arenaPool.fee.toLocaleString('en-US')} · Rank 1 wins <strong className="text-lime-300">${arenaPool.payout.toLocaleString('en-US')} FPUSD</strong>. Win {Math.log2(seats)} elimination rounds.</p>
+                  <p className="mt-2 text-sm leading-relaxed text-neutral-300">Pool ${fmtMoney(arenaPool.gross)} FPUSD · 10% service fee ${fmtMoney(arenaPool.fee)} · Rank 1 wins <strong className="text-lime-300">${fmtMoney(arenaPool.payout)} FPUSD</strong>. Win {Math.log2(seats)} elimination rounds.</p>
                 </>}
-                {mode === '1v1' && <p className="mt-2 text-sm text-neutral-300">Pool ${duelPool.gross} FPUSD · 5% service fee ${duelPool.fee} · Winner <strong className="text-lime-300">${duelPool.payout} FPUSD</strong> in 60 seconds.</p>}
+                {mode === '1v1' && <p className="mt-2 text-sm text-neutral-300">Pool ${fmtMoney(duelPool.gross)} FPUSD · 5% service fee ${fmtMoney(duelPool.fee)} · Winner <strong className="text-lime-300">${fmtMoney(duelPool.payout)} FPUSD</strong> in 60 seconds.</p>}
               </div>
             )}
             <div className="mt-4">
@@ -448,7 +450,7 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
                 disabled={count >= 0 || balance < effStake || onlineBusy} onClick={start} style={{ backgroundColor: '#a3e635', color: '#000000' }}>
                 {onlineBusy ? 'CONNECTING…' : balance < effStake ? 'NOT ENOUGH FPUSD' : mode === 'adventure' ? `START LEVEL ${level}` : isOnline ? `FIND MATCH · $${effStake}` : 'START PRACTICE'}
               </button>
-              <p className="mt-2 text-center text-sm font-medium text-neutral-500">{mode === 'arena' ? `Rank 1 wins $${arenaPool.payout.toLocaleString('en-US')} FPUSD` : mode === '1v1' ? `Winner gets $${duelPool.payout} FPUSD` : mode === 'adventure' ? adventure.targetLabel : 'Simulated rival · no stake'}</p>
+              <p className="mt-2 text-center text-sm font-medium text-neutral-500">{mode === 'arena' ? `Rank 1 wins $${fmtMoney(arenaPool.payout)} FPUSD` : mode === '1v1' ? `Winner gets $${fmtMoney(duelPool.payout)} FPUSD` : mode === 'adventure' ? adventure.targetLabel : 'Simulated rival · no stake'}</p>
               {onlineError && <p role="alert" className="mt-2 rounded-lg bg-red-500/15 px-3 py-2 text-center text-sm font-bold text-red-300">{onlineError}</p>}
               </>}
             </div>
@@ -668,7 +670,9 @@ function Trading({ onlineHud, mode, adventure, onScore, onFinish }: { onlineHud:
     <div className="flex h-full flex-col overflow-hidden bg-[#131722] text-[#d1d4dc]">
       <div className="flex h-11 shrink-0 items-center gap-4 border-b border-[#2a2e39] bg-[#1e222d] px-3 text-[13px]">
         {!onlineHud && <span className={!adventure && left <= 10 ? 'font-bold text-[#f23645]' : 'font-bold text-white'}>{adventure ? `Level ${adventure.level} · Target $${adventure.targetScore.toFixed(0)}` : mm}</span>}
-        {!onlineHud && <><span className="ml-auto text-[13px] font-bold uppercase tracking-wide text-[#787b86]">Match PnL</span>
+        {!onlineHud && <><span className="ml-auto text-[13px] font-bold uppercase tracking-wide text-[#787b86]">Equity</span>
+        <span className="text-[15px] font-black text-white">${value.toFixed(2)}</span>
+        <span className="text-[13px] font-bold uppercase tracking-wide text-[#787b86]">PnL</span>
         <span className={`text-[15px] font-black ${totalPnl >= 0 ? 'text-[#089981]' : 'text-[#f23645]'}`}>{signed(totalPnl)}</span></>}
       </div>
       <div className="h-1 shrink-0 bg-[#2a2e39]"><div className={`h-full transition-[width] duration-1000 ease-linear ${left <= 10 ? 'bg-[#f23645]' : 'bg-[#2962ff]'}`} style={{ width: `${adventure ? Math.max(0, Math.min(100, totalPnl / adventure.profitTarget * 100)) : left / 60 * 100}%` }} /></div>
@@ -678,7 +682,8 @@ function Trading({ onlineHud, mode, adventure, onScore, onFinish }: { onlineHud:
           {!seeded && <span className="absolute inset-0 grid place-items-center bg-[#131722]/80 text-sm font-semibold">Loading prices…</span>}
         </div>
         <aside className="flex w-[238px] shrink-0 flex-col border-l border-[#2a2e39] bg-[#1e222d] p-3 text-[13px]">
-          <div className="text-xs font-semibold uppercase tracking-wide text-[#787b86]">Position</div>
+          <div className="flex justify-between text-xs font-semibold uppercase tracking-wide text-[#787b86]"><span>Equity</span><span className="text-white">${value.toFixed(2)}</span></div>
+          <div className="mt-3 text-xs font-semibold uppercase tracking-wide text-[#787b86]">Position</div>
           {pos ? <dl className="mt-2 space-y-2">
             <div className="flex justify-between"><dt className="text-[#787b86]">Side</dt><dd className={`font-bold ${pos.side === 'long' ? 'text-[#089981]' : 'text-[#f23645]'}`}>{pos.side.toUpperCase()} ${pos.cost.toFixed(0)} · {Math.round(posLeverage)}x</dd></div>
             <div className="flex justify-between"><dt className="text-[#787b86]">Exposure · FPUSD</dt><dd className="font-semibold text-white">${pos.exposure.toLocaleString('en-US')}</dd></div>
@@ -738,6 +743,7 @@ function Aim({ onlineHud, mode, adventure, onScore, onFinish }: { onlineHud: boo
   const state = useRef({ score: 0, misses: 0, combo: 0, lastShotAt: -Infinity, tx: 480, ty: 210, size: adventure ? adventure.targetSize : 118, px: 480, py: 240, shotAt: -9, sx: 0, sy: 0, hit: false, popup: '', popupAt: -9, shake: 0 })
   const end = useCallback(() => {
     if (done.current) return; done.current = true
+    setHud({ left: 0, score: state.current.score, misses: state.current.misses })
     onFinish(state.current.score, opponent.current, state.current.score.toLocaleString())
   }, [onFinish])
 
@@ -856,6 +862,7 @@ function Kart({ onlineHud, mode, adventure, onScore, onFinish }: { onlineHud: bo
   const finalScore = useRef(0)
   const end = useCallback(() => {
     if (done.current) return; done.current = true
+    setHud(h => ({ ...h, left: 0, score: Math.round(finalScore.current) }))
     onFinish(finalScore.current, opponent.current, Math.round(finalScore.current).toLocaleString())
   }, [onFinish])
 
@@ -975,7 +982,7 @@ function Kart({ onlineHud, mode, adventure, onScore, onFinish }: { onlineHud: bo
     {!onlineHud && <div className="pointer-events-none absolute left-3 top-3 z-40 flex gap-2 font-black">
       <span className={`rounded-full bg-black/70 px-3.5 py-1.5 backdrop-blur ${!adventure && hud.left <= 5 ? 'text-red-400' : ''}`}>{adventure ? `Level ${adventure.level} · Crash ${hud.crashes}/${adventure.crashLimit}` : `${hud.left}s`}</span>
       <span className="rounded-full bg-black/70 px-3.5 py-1.5 backdrop-blur">Score {hud.score.toLocaleString()}</span>
-      <span className="rounded-full bg-black/70 px-3.5 py-1.5 text-lime-300 backdrop-blur">{adventure ? 'Target' : 'Rival'} {Math.round(opponent.current).toLocaleString()}</span>
+      {adventure && <span className="rounded-full bg-black/70 px-3.5 py-1.5 text-lime-300 backdrop-blur">Target {Math.round(opponent.current).toLocaleString()}</span>}
     </div>}
     <div className={`pointer-events-none absolute right-3 z-40 flex gap-2 font-black ${onlineHud ? 'top-[104px]' : 'top-3'}`}>
       <span className="rounded-full bg-black/70 px-3.5 py-1.5 text-yellow-300 backdrop-blur">● {hud.coins} coins</span>
