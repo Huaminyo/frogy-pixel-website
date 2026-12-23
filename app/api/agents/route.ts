@@ -83,6 +83,7 @@ async function createStatusSummary(tx: Parameters<Parameters<typeof db.transacti
 }
 
 export async function GET() {
+  return NextResponse.json({ error: 'Registration is closed.' }, { status: 410, headers: noStore })
   try {
     const [rows, countRows] = await Promise.all([
       db.select({
@@ -108,6 +109,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  void request
+  return NextResponse.json({ error: 'Registration is closed.' }, { status: 410, headers: noStore })
   try {
     requireSameOrigin(request)
     requireJsonContentType(request)

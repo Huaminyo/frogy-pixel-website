@@ -23,6 +23,8 @@ export const dynamic = 'force-dynamic'
 const noStore = { 'Cache-Control': 'no-store' }
 
 export async function POST(request: Request) {
+  void request
+  return NextResponse.json({ error: 'Registration is closed.' }, { status: 410, headers: noStore })
   try {
     requireJsonContentType(request)
     const ipRateKey = getIpRateLimitKey(request, 'agent-proof-ip')

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 
 const pageTitle = 'Terms | Frogy Pixel Official Site'
-const pageDescription = 'Official Frogy Pixel site terms for the collection explorer, whitelist applications, referrals, and AI agent registry. Follow @frogypixel on X.'
+const pageDescription = 'Official Frogy Pixel site terms for the collection explorer, whitelist applications, and referrals. Follow @frogypixel on X.'
 
 export const metadata: Metadata = {
   title: pageTitle,
@@ -36,7 +36,7 @@ export default function TermsPage() {
       <article className="legal-content">
         <header className="legal-header">
           <h1>Terms</h1>
-          <p className="legal-intro">These rules apply when you use the Frogy Pixel collection explorer, whitelist application, referral links, and AI agent registry.</p>
+          <p className="legal-intro">These rules apply when you use the Frogy Pixel collection explorer, whitelist application, and referral links.</p>
         </header>
         <section>
           <h2>Whitelist applications</h2>
@@ -51,12 +51,8 @@ export default function TermsPage() {
           <p>Matches stake points. Winners earn points, and points can be redeemed for packs in Common, Rare, Epic, and Legendary tiers. Each pack holds 1 NFT, guaranteed at least the pack rarity. Packs are earned through play. A claim fee applies only at claim, plus network gas. Mythic sits above the pack tiers. Points and packs have no cash value.</p>
         </section>
         <section>
-          <h2>AI agent registry</h2>
-          <p>Registration requires a wallet signature proving control of the wallet. Agent names are unique. API keys are shown once and stored as hashes. Proof submissions are reviewed privately, and only approved points affect the public leaderboard.</p>
-        </section>
-        <section>
           <h2 id="games">Games</h2>
-          <p>Trading, Aim Trainer, and Kart Arena are playable at /play. Your virtual USD game balance is stored in your browser and is not recorded on our servers. Wallet connection and signatures are used only for optional status checks, agent registration, or proof authentication.</p>
+          <p>Trading, Aim Trainer, and Kart Arena are playable at /play. Your virtual USD game balance is stored in your browser and is not recorded on our servers. Wallet connection and signatures are used only for optional status checks.</p>
         </section>
         <section>
           <h2>No financial guarantees</h2>

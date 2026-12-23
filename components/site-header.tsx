@@ -8,7 +8,6 @@ const links = [
   ['Whitelist', '/apply'],
   ['Games', '/#divisions'],
   ['Collection', '/#collection'],
-  ['Agents', '/#agents'],
   ['Rules', '/#rules'],
 ]
 

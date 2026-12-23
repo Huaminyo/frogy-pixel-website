@@ -102,6 +102,12 @@ export function parseCollectionIndex(value: unknown): CollectionData {
   })
 
   tokens.sort((a, b) => a.token - b.token)
+  let closedCategoryIndex = 0
+  for (const item of tokens) {
+    if (item.category !== 'AI Agents Only') continue
+    item.category = closedCategoryIndex < 200 ? 'Trading Sim' : closedCategoryIndex < 400 ? 'Aim Trainer' : 'Kart Arena'
+    closedCategoryIndex += 1
+  }
   if (tokens.length !== expectedTotal) return invalidIndex(`found ${tokens.length} tokens instead of ${expectedTotal}`)
   if (tokens.some((item, index) => item.token !== index + 1)) {
     return invalidIndex('token numbers contain duplicates or gaps')

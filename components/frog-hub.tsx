@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect } from 'react'
-import { AgentsRegistry } from '@/components/agents-registry'
 import { CollectionExplorer } from '@/components/collection-explorer'
 import { GameDashboard } from '@/components/game-dashboard'
 import { RulesAndAllocations } from '@/components/economy-sections'
@@ -40,7 +39,7 @@ function Footer() {
 
 export default function FrogHub() {
   useEffect(() => {
-    const ids = ['top', 'divisions', 'packs', 'collection', 'agents', 'rules']
+    const ids = ['top', 'divisions', 'packs', 'collection', 'rules']
     let userScrolled = false
     const markScrolled = () => { userScrolled = true }
     window.addEventListener('wheel', markScrolled, { passive: true })
@@ -49,7 +48,7 @@ export default function FrogHub() {
       const hash = window.location.hash.slice(1)
       if (ids.includes(hash)) document.getElementById(hash)?.scrollIntoView({ block: 'start' })
     }
-    // Direct links to lower sections (#agents, #rules) must survive async
+    // Direct links to lower sections (#rules) must survive async
     // content (collection index, stats) expanding the page after first paint.
     scrollToHash()
     const timers = [100, 400, 1000, 2000].map((ms) =>
@@ -77,7 +76,6 @@ export default function FrogHub() {
         <div className="content-wrap">
           <GameDashboard />
           <CollectionExplorer />
-          <AgentsRegistry />
           <RulesAndAllocations />
           <Footer />
         </div>

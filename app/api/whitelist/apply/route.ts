@@ -133,7 +133,7 @@ export async function POST(request: Request) {
           .from(whitelistApplications)
           .where(eq(whitelistApplications.eligibility, 'eligible'))
         if (Number(countRow?.count ?? 0) >= WHITELIST_ALLOCATIONS.game) {
-          throw new ApplyError(409, 'The 8,150 game whitelist allocation is full.')
+          throw new ApplyError(409, 'The 8,750 game whitelist allocation is full.')
         }
       }
 

@@ -1,9 +1,8 @@
 import { divisions } from '@/lib/games'
 
 export const WHITELIST_ALLOCATIONS = {
-  game: 8150,
+  game: 8750,
   referral: 750,
-  agents: 600,
   team: 500,
 } as const
 

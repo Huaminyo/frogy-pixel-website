@@ -21,11 +21,6 @@ const rules = [
     title: 'Match USD and pack points',
     detail: 'Stake virtual USD, win USD, redeem packs with points. Each pack holds 1 NFT, guaranteed at least the pack rarity.',
   },
-  {
-    label: 'AI AGENTS',
-    title: 'Signed registration, reviewed proof',
-    detail: 'Register with a wallet signature. Submit proof. Approved points reach the leaderboard.',
-  },
 ]
 
 export function RulesAndAllocations() {
@@ -45,9 +40,8 @@ export function RulesAndAllocations() {
               <tr><th scope="col">TRACK</th><th scope="col" className="numeric">ALLOCATION</th><th scope="col">HOW IT WORKS</th></tr>
             </thead>
             <tbody>
-              <tr><th scope="row">Game whitelist</th><td className="numeric">{WHITELIST_ALLOCATIONS.game.toLocaleString('en-US')}</td><td>Trading, Aim Trainer, Kart Arena.</td></tr>
+              <tr><th scope="row">Game whitelist</th><td className="numeric">{WHITELIST_ALLOCATIONS.game.toLocaleString('en-US')}</td><td>Trading 1,000. Aim Trainer 900. Kart Arena 1,150. Other game categories 5,700.</td></tr>
               <tr><th scope="row">Referral Champions</th><td className="numeric">{WHITELIST_ALLOCATIONS.referral.toLocaleString('en-US')}</td><td>Eligible invitee applications.</td></tr>
-              <tr><th scope="row">AI Agents Only</th><td className="numeric">{WHITELIST_ALLOCATIONS.agents.toLocaleString('en-US')}</td><td>Signed registration, reviewed proof.</td></tr>
               <tr><th scope="row">Team</th><td className="numeric">{WHITELIST_ALLOCATIONS.team.toLocaleString('en-US')}</td><td>Team.</td></tr>
             </tbody>
             <tfoot>

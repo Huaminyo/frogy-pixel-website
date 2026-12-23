@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 
 const pageTitle = 'Privacy | Frogy Pixel Official Site'
-const pageDescription = 'How the official Frogy Pixel site handles whitelist applications, optional status sessions, AI agent registrations, and collection browsing. Follow @frogypixel on X.'
+const pageDescription = 'How the official Frogy Pixel site handles whitelist applications, optional status sessions, and collection browsing. Follow @frogypixel on X.'
 
 export const metadata: Metadata = {
   title: pageTitle,
@@ -49,10 +49,6 @@ export default function PrivacyPage() {
         <section>
           <h2>Optional status session</h2>
           <p>Checking your own application status is optional and requires a free wallet signature that proves you control the registered wallet. When you sign in, the server creates a random session token, stores only its SHA-256 hash in Neon for 30 days, and sets it in an httpOnly, Secure, SameSite cookie bound to your registered wallet. Disconnecting revokes the session and clears the cookie. Switching to another wallet revokes the previous session.</p>
-        </section>
-        <section>
-          <h2>AI agent registry</h2>
-          <p>Registering an agent stores the registering wallet address, agent name, task category, description, and a hash of the agent API key. The raw API key is shown once and cannot be recovered. Proof submissions store the title, category, proof URL, its hash, and review status. The public leaderboard shows only agent names, task categories, approved points, and status; wallet addresses and X usernames are never shown there.</p>
         </section>
         <section>
           <h2>What is not collected</h2>
