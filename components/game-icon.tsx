@@ -1,21 +1,5 @@
 export type GameIconId = 'trading' | 'aim' | 'kart' | 'trading-sim' | 'aim-trainer' | 'kart-arena'
 
-function KartShape({ x, y, color, className = '', scale = 1 }: { x: number; y: number; color: string; className?: string; scale?: number }) {
-  return (
-    <g transform={`translate(${x} ${y}) scale(${scale})`}><g className={className}>
-      <rect x="-30" y="-34" width="14" height="24" rx="4" fill="#111827" />
-      <rect x="16" y="-34" width="14" height="24" rx="4" fill="#111827" />
-      <rect x="-32" y="18" width="15" height="27" rx="4" fill="#111827" />
-      <rect x="17" y="18" width="15" height="27" rx="4" fill="#111827" />
-      <path d="M-18 42 L-13 -18 L0 -48 L13 -18 L18 42 L8 50 L-8 50 Z" fill={color} stroke="#050505" strokeWidth="4" />
-      <path d="M-13 -14 L13 -14 L9 18 L-9 18 Z" fill="#111827" />
-      <rect x="-4" y="-44" width="8" height="88" fill="#f8fafc" opacity=".85" />
-      <rect x="-24" y="38" width="48" height="10" rx="3" fill="#111827" />
-      <circle cx="-10" cy="-34" r="4" fill="#fef08a" /><circle cx="10" cy="-34" r="4" fill="#fef08a" />
-    </g></g>
-  )
-}
-
 export function GameIcon({ id, className = '' }: { id: GameIconId; className?: string }) {
   if (id === 'trading' || id === 'trading-sim') {
     const candles = [
@@ -44,47 +28,43 @@ export function GameIcon({ id, className = '' }: { id: GameIconId; className?: s
 
   if (id === 'aim' || id === 'aim-trainer') {
     return (
-      <svg viewBox="0 0 320 200" className={className} role="img" aria-label="Animated target shooting range" preserveAspectRatio="xMidYMid slice">
-        <rect width="320" height="200" fill="#090b06" />
-        <path d="M0 168 L320 168 L320 200 L0 200 Z" fill="#1a2e05" />
-        {Array.from({ length: 7 }).map((_, i) => <line key={i} x1={i * 53} y1="0" x2={i * 53 - 35} y2="200" stroke="#a3e635" strokeOpacity=".1" />)}
-        <g className="gp-target">
-          <circle cx="226" cy="72" r="48" fill="#111827" stroke="#f8fafc" strokeWidth="7" />
-          <circle cx="226" cy="72" r="34" fill="#ef4444" />
-          <circle cx="226" cy="72" r="20" fill="#f8fafc" />
-          <circle cx="226" cy="72" r="8" fill="#ef4444" />
-          <circle className="gp-impact" cx="226" cy="72" r="13" fill="none" stroke="#facc15" strokeWidth="5" />
-        </g>
-        <line className="gp-tracer" x1="62" y1="154" x2="226" y2="72" stroke="#fde047" strokeWidth="5" strokeLinecap="round" />
-        <circle className="gp-bullet" cx="62" cy="154" r="6" fill="#fef08a" />
-        <g className="gp-crosshair" stroke="#a3e635" strokeWidth="5" fill="none">
-          <circle cx="226" cy="72" r="58" strokeOpacity=".75" />
-          <path d="M226 2 V34 M226 110 V142 M156 72 H188 M264 72 H296" />
-        </g>
-        <g transform="translate(18 142) rotate(-24)">
-          <rect x="0" y="0" width="58" height="15" rx="4" fill="#111827" stroke="#a3e635" strokeWidth="3" />
-          <rect x="48" y="-5" width="22" height="8" fill="#374151" />
-          <path d="M12 14 L28 14 L22 42 L6 38 Z" fill="#111827" stroke="#a3e635" strokeWidth="3" />
-          <path className="gp-muzzle" d="M74 2 L96 -8 L88 4 L104 6 L88 13 L94 24 L74 12 Z" fill="#facc15" />
-        </g>
-      </svg>
+      <div className={`relative overflow-hidden bg-black ${className}`} role="img" aria-label="First person shooting range with target and handheld shotgun">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/game-assets/bg_wood.png" alt="" className="absolute inset-0 h-full w-full object-cover opacity-70" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/game-assets/curtain.png" alt="" className="absolute inset-x-0 top-0 h-10 w-full object-cover" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/game-assets/crate.png" alt="" className="absolute bottom-2 left-2 w-16" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/game-assets/target.png" alt="" className="absolute right-[18%] top-[16%] w-24" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/game-assets/crosshair.png" alt="" className="absolute right-[24%] top-[24%] w-10" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/game-assets/gun1.png" alt="" className="absolute -bottom-3 right-0 w-[72%] [image-rendering:pixelated]" />
+      </div>
     )
   }
 
   return (
-    <svg viewBox="0 0 320 200" className={className} role="img" aria-label="Animated kart battle race" preserveAspectRatio="xMidYMid slice">
-      <rect width="320" height="200" fill="#14532d" />
-      <path d="M92 0 H228 L292 200 H28 Z" fill="#262626" />
-      <path d="M92 0 L28 200 M228 0 L292 200" stroke="#facc15" strokeWidth="7" />
-      <path className="gp-road-line" d="M160 0 L160 200" stroke="#f8fafc" strokeWidth="7" strokeDasharray="24 22" />
-      <path className="gp-road-line" d="M126 0 L94 200 M194 0 L226 200" stroke="#f8fafc" strokeOpacity=".55" strokeWidth="5" strokeDasharray="20 24" />
-      <KartShape x={104} y={58} color="#38bdf8" className="gp-kart-rival-a" scale={0.62} />
-      <KartShape x={218} y={48} color="#f472b6" className="gp-kart-rival-b" scale={0.58} />
-      <circle className="gp-shell" cx="160" cy="132" r="11" fill="#22c55e" stroke="#ecfccb" strokeWidth="4" />
-      <KartShape x={160} y={142} color="#a3e635" className="gp-kart-player" scale={0.82} />
-      <g stroke="#fef08a" strokeWidth="5" strokeLinecap="round">
-        <path className="gp-speed" d="M58 150 H92" /><path className="gp-speed gp-speed-b" d="M228 158 H266" />
-      </g>
-    </svg>
+    <div className={`relative overflow-hidden bg-green-900 ${className}`} role="img" aria-label="Kart battle race with rival karts">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/game-assets/grass_tile.png" alt="" className="absolute inset-0 h-full w-full object-cover" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/game-assets/road_vertical.png" alt="" className="absolute left-1/2 top-0 h-full w-[52%] -translate-x-1/2 object-cover" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/game-assets/tree.png" alt="" className="absolute -left-4 top-2 w-24" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/game-assets/tree.png" alt="" className="absolute -right-4 bottom-2 w-24" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/game-assets/car_blue.png" alt="" className="absolute left-[30%] top-3 w-12 -rotate-6" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/game-assets/car_red.png" alt="" className="absolute right-[30%] top-6 w-12 rotate-6" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/game-assets/shell.png" alt="" className="absolute left-1/2 top-[46%] w-9 -translate-x-1/2" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/game-assets/car_green.png" alt="" className="absolute bottom-1 left-1/2 w-16 -translate-x-1/2" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/game-assets/racer_green.png" alt="" className="absolute bottom-9 left-1/2 w-9 -translate-x-1/2" />
+    </div>
   )
 }

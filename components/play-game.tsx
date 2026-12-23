@@ -304,21 +304,21 @@ function Trading({ mode, onFinish }: { mode: Mode; onFinish: Finish }) {
   ])
   const [sel, setSel] = useState('ETH')
   const [cash, setCash] = useState(200)
-  const [positions, setPositions] = useState<Record<string, { qty: number; entry: number; cost: number }>>({})
+  const [positions, setPositions] = useState<Record<string, { side: 'long' | 'short'; qty: number; entry: number; cost: number }>>({})
   const [left, setLeft] = useState(60)
   const [seeded, setSeeded] = useState(false)
   const done = useRef(false)
   const opponent = useRef(opponentFor('trading', mode))
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const history = useRef<Record<string, number[]>>({})
-  const value = cash + coins.reduce((sum, c) => sum + (positions[c.sym]?.qty || 0) * c.price, 0)
+  const value = cash + coins.reduce((sum, c) => { const p = positions[c.sym]; return sum + (p ? p.cost + (p.side === 'long' ? p.qty * (c.price - p.entry) : p.qty * (p.entry - c.price)) : 0) }, 0)
   const totalPnl = value - 200
   const stateRef = useRef({ value }); stateRef.current = { value }
   const active = coins.find(c => c.sym === sel)!
   const pos = positions[sel]
-  const posValue = pos ? pos.qty * active.price : 0
-  const posPnl = pos ? posValue - pos.cost : 0
-  const posPct = pos ? (active.price / pos.entry - 1) * 100 : 0
+  const posPnl = pos ? (pos.side === 'long' ? pos.qty * (active.price - pos.entry) : pos.qty * (pos.entry - active.price)) : 0
+  const posValue = pos ? pos.cost + posPnl : 0
+  const posPct = pos ? (pos.side === 'long' ? active.price / pos.entry - 1 : 1 - active.price / pos.entry) * 100 : 0
   const fmt = (v: number) => v < 0.001 ? v.toFixed(8) : v < 1 ? v.toFixed(4) : v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   const signed = (v: number) => `${v >= 0 ? '+' : '-'}$${Math.abs(v).toFixed(2)}`
   const end = useCallback(() => {
@@ -378,9 +378,9 @@ function Trading({ mode, onFinish }: { mode: Mode; onFinish: Finish }) {
       const yy = y(entry)
       ctx.strokeStyle = '#2962ff'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 4])
       ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(plotW, yy); ctx.stroke(); ctx.setLineDash([])
-      ctx.fillStyle = '#2962ff'; ctx.fillRect(8, yy - 22, 178, 19)
+      ctx.fillStyle = positions[sel]?.side === 'short' ? '#f23645' : '#089981'; ctx.fillRect(8, yy - 22, 218, 19)
       ctx.fillStyle = '#fff'; ctx.font = 'bold 12px Inter, Arial, sans-serif'
-      ctx.fillText(`ENTRY ${fmt(entry)}`, 14, yy - 8)
+      ctx.fillText(`${positions[sel]?.side === 'short' ? 'SHORT' : 'LONG'} ENTRY ${fmt(entry)}`, 14, yy - 8)
     }
     const ly = y(active.price)
     ctx.strokeStyle = 'rgba(209,212,220,.45)'; ctx.setLineDash([3, 4])
@@ -389,16 +389,17 @@ function Trading({ mode, onFinish }: { mode: Mode; onFinish: Finish }) {
     ctx.fillRect(plotW + 2, ly - 11, 88, 22)
     ctx.fillStyle = '#fff'; ctx.font = 'bold 12px Inter, Arial, sans-serif'; ctx.fillText(fmt(active.price), plotW + 8, ly + 4)
   }, [coins, sel, active.price, positions])
-  function buy() {
-    if (done.current || cash < 50) return
-    sfx.buy(); setCash(c => c - 50)
+  function open(side: 'long' | 'short') {
+    if (done.current || cash < 50 || (pos && pos.side !== side)) return
+    if (side === 'long') sfx.buy(); else sfx.sell()
+    setCash(c => c - 50)
     setPositions(p => {
       const old = p[sel], qty = 50 / active.price
       const totalQty = (old?.qty || 0) + qty, cost = (old?.cost || 0) + 50
-      return { ...p, [sel]: { qty: totalQty, cost, entry: cost / totalQty } }
+      return { ...p, [sel]: { side, qty: totalQty, cost, entry: cost / totalQty } }
     })
   }
-  function sell() {
+  function close() {
     if (done.current || !pos) return
     sfx.sell(); setCash(c => c + posValue)
     setPositions(p => { const next = { ...p }; delete next[sel]; return next })
@@ -420,12 +421,15 @@ function Trading({ mode, onFinish }: { mode: Mode; onFinish: Finish }) {
         <aside className="flex w-[238px] shrink-0 flex-col border-l border-[#2a2e39] bg-[#1e222d] p-3 text-[13px]">
           <div className="text-xs font-semibold uppercase tracking-wide text-[#787b86]">Position</div>
           {pos ? <dl className="mt-2 space-y-2">
+            <div className="flex justify-between"><dt className="text-[#787b86]">Side</dt><dd className={`font-bold ${pos.side === 'long' ? 'text-[#089981]' : 'text-[#f23645]'}`}>{pos.side.toUpperCase()} ${pos.cost.toFixed(0)}</dd></div>
             <div className="flex justify-between"><dt className="text-[#787b86]">Entry</dt><dd className="font-semibold text-white">${fmt(pos.entry)}</dd></div>
             <div className="flex justify-between border-t border-[#2a2e39] pt-2"><dt className="text-[#787b86]">PnL</dt><dd className={`font-bold ${posPnl >= 0 ? 'text-[#089981]' : 'text-[#f23645]'}`}>{signed(posPnl)} ({posPct >= 0 ? '+' : ''}{posPct.toFixed(2)}%)</dd></div>
           </dl> : null}
           <div className="mt-auto space-y-2">
-            <button className="w-full rounded bg-[#2962ff] py-3 font-bold text-white hover:bg-[#1e53e5] disabled:opacity-40" disabled={!seeded || cash < 50 || left === 0} onClick={buy}>Buy $50 {sel}</button>
-            <button className="w-full rounded bg-[#f23645] py-3 font-bold text-white hover:bg-[#d92c3a] disabled:opacity-40" disabled={!pos || left === 0} onClick={sell}>Sell {pos ? `$${posValue.toFixed(2)}` : sel}</button>
+            <button className="w-full rounded bg-[#089981] py-3 font-bold text-white hover:bg-[#067a6b] disabled:opacity-40" disabled={!seeded || cash < 50 || left === 0 || (!!pos && pos.side === 'short')} onClick={() => open('long')}>LONG / BUY $50 {sel}</button>
+            <button className="w-full rounded bg-[#f23645] py-3 font-bold text-white hover:bg-[#d92c3a] disabled:opacity-40" disabled={!seeded || cash < 50 || left === 0 || (!!pos && pos.side === 'long')} onClick={() => open('short')}>SHORT / SELL $50 {sel}</button>
+            <button className="w-full rounded border border-[#434651] bg-[#2a2e39] py-2.5 font-bold text-white hover:border-white disabled:opacity-40" disabled={!pos || left === 0} onClick={close}>Close {pos ? `${pos.side.toUpperCase()} · $${posValue.toFixed(2)}` : 'position'}</button>
+            {pos && <p className="text-center text-xs text-[#787b86]">Close first to switch direction.</p>}
           </div>
         </aside>
       </div>
@@ -435,115 +439,135 @@ function Trading({ mode, onFinish }: { mode: Mode; onFinish: Finish }) {
             className={`flex items-center justify-center gap-1.5 border-r border-[#2a2e39] px-1 ${sel === c.sym ? 'bg-[#2a2e39] shadow-[inset_0_2px_0_#2962ff]' : 'hover:bg-[#252a36]'}`}>
             <span className="text-[13px] font-bold text-white">{c.sym}</span>
             <span className="text-[13px] text-[#b2b5be]">${fmt(c.price)}</span>
-            {positions[c.sym] && <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-[#2962ff]" />}
+            {positions[c.sym] && <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${positions[c.sym].side === 'long' ? 'bg-[#089981]' : 'bg-[#f23645]'}`} />}
           </button>))}
       </div>
     </div>
   )
 }
 
+const ASSET = (n: string) => `/game-assets/${n}.png`
+function loadSprites(names: string[]) {
+  const imgs: Record<string, HTMLImageElement> = {}
+  for (const n of names) { const im = new Image(); im.src = ASSET(n); imgs[n] = im }
+  return imgs
+}
+function drawSprite(ctx: CanvasRenderingContext2D, im: HTMLImageElement | undefined, x: number, y: number, w: number, h: number, rot = 0, alpha = 1) {
+  if (!im || !im.complete || !im.naturalWidth) return
+  ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y); if (rot) ctx.rotate(rot)
+  ctx.drawImage(im, -w / 2, -h / 2, w, h); ctx.restore()
+}
+
 function Aim({ mode, onFinish }: { mode: Mode; onFinish: Finish }) {
-  const [left, setLeft] = useState(30)
-  const [score, setScore] = useState(0)
-  const [combo, setCombo] = useState(0)
-  const [target, setTarget] = useState({ x: 50, y: 42, size: 82 })
-  const [popup, setPopup] = useState<{ id: number; x: number; y: number; text: string; bad?: boolean } | null>(null)
-  const [shot, setShot] = useState<{ id: number; x: number; y: number; hit: boolean } | null>(null)
-  const [shake, setShake] = useState(0)
-  const arenaRef = useRef<HTMLDivElement>(null)
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const [hud, setHud] = useState({ left: 30, score: 0 })
   const done = useRef(false)
   const opponent = useRef(opponentFor('aim', mode))
-  const scoreRef = useRef(0)
+  const state = useRef({ score: 0, combo: 0, tx: 480, ty: 210, size: 118, px: 480, py: 240, shotAt: -9, sx: 0, sy: 0, hit: false, popup: '', popupAt: -9, shake: 0 })
   const end = useCallback(() => {
     if (done.current) return; done.current = true
-    onFinish(scoreRef.current, opponent.current, scoreRef.current.toLocaleString())
+    onFinish(state.current.score, opponent.current, state.current.score.toLocaleString())
   }, [onFinish])
+
   useEffect(() => {
-    const clock = setInterval(() => setLeft(l => { if (l <= 1) { clearInterval(clock); end(); return 0 } return l - 1 }), 1000)
-    return () => clearInterval(clock)
-  }, [end])
-  function coords(e: React.MouseEvent) {
-    const r = arenaRef.current?.getBoundingClientRect()
-    if (!r) return { x: 50, y: 50 }
-    // Portrait phones render the shell rotated 90deg (forced landscape):
-    // local +x runs down the screen, local +y runs right-to-left.
-    if (window.innerHeight > window.innerWidth) {
-      return { x: Math.min(100, Math.max(0, (e.clientY - r.top) / r.height * 100)), y: Math.min(100, Math.max(0, (r.right - e.clientX) / r.width * 100)) }
+    const canvas = canvasRef.current!, ctx = canvas.getContext('2d')!
+    const img = loadSprites(['bg_wood', 'curtain', 'grass_stall', 'crate', 'barrier', 'target', 'target_red', 'stick', 'crosshair', 'burst', 'flame', 'gun1', 'gun2', 'gun3', 'gun4', 'gun5'])
+    let raf = 0; const t0 = performance.now(); (state.current as unknown as { epoch: number }).epoch = t0
+    const frame = (now: number) => {
+      const t = (now - t0) / 1000, s = state.current
+      const left = Math.max(0, Math.ceil(30 - t))
+      setHud(h => (h.left === left && h.score === s.score ? h : { left, score: s.score }))
+      if (t >= 30 && !done.current) end()
+      ctx.save()
+      if (t - s.shake < 0.18) ctx.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 8)
+      // shooting-range backdrop: Kenney wood wall tiles + curtain + grass
+      for (let x = 0; x < 960; x += 256) for (let y = 0; y < 430; y += 256) ctx.drawImage(img.bg_wood, x, y, 256, 256)
+      ctx.fillStyle = 'rgba(8,18,6,.55)'; ctx.fillRect(0, 0, 960, 540)
+      for (let x = 0; x < 960; x += 256) ctx.drawImage(img.curtain, x, 0, 256, 80)
+      for (let x = 0; x < 960; x += 132) ctx.drawImage(img.grass_stall, x, 400, 132, 200)
+      ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(0, 428, 960, 112)
+      // distance boards
+      ctx.font = '900 22px Arial'; ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(236,252,203,.75)'
+      ctx.fillText('10M', 180, 112); ctx.fillText('25M', 480, 112); ctx.fillText('50M', 780, 112)
+      // obstacles: crate sprites + sliding race barrier sprite
+      drawSprite(ctx, img.crate, 92, 392, 150, 150); drawSprite(ctx, img.crate, 92, 262, 118, 118)
+      drawSprite(ctx, img.crate, 868, 392, 150, 150); drawSprite(ctx, img.crate, 868, 262, 118, 118)
+      const bx = 480 + Math.sin(t * 1.5) * 190
+      drawSprite(ctx, img.crate, bx - 62, 418, 124, 124); drawSprite(ctx, img.crate, bx + 62, 418, 124, 124)
+      s.tx += Math.sin(t * 2.1) * 0.7
+      // target on a wooden stick sprite
+      drawSprite(ctx, img.stick, s.tx, s.ty + s.size / 2 + 42, 30, 112)
+      drawSprite(ctx, s.combo >= 8 ? img.target_red : img.target, s.tx, s.ty + Math.sin(t * 3) * 6, s.size, s.size)
+      // tracer + impact burst sprite
+      const sinceShot = t - s.shotAt
+      if (sinceShot < 0.22) {
+        ctx.strokeStyle = s.hit ? '#fde047' : '#fca5a5'; ctx.lineWidth = 4; ctx.lineCap = 'round'
+        ctx.beginPath(); ctx.moveTo(575, 235); ctx.lineTo(s.sx, s.sy); ctx.stroke()
+        drawSprite(ctx, img.burst, s.sx, s.sy, 92 + sinceShot * 160, 94 + sinceShot * 160, sinceShot * 4, 1 - sinceShot * 3.5)
+        drawSprite(ctx, img.flame, 575, 232, 128, 122, 0, 1 - sinceShot * 3)
+      }
+      // first-person hands + shotgun sprite, recoil frames after a shot
+      const recoil = sinceShot < 0.09 ? 2 : sinceShot < 0.18 ? 3 : sinceShot < 0.3 ? 4 : sinceShot < 0.42 ? 5 : 1
+      const bobY = Math.sin(t * 2.2) * 5, swayX = (s.px - 480) * 0.035
+      ctx.imageSmoothingEnabled = false
+      ctx.drawImage(img[`gun${recoil}`], swayX, bobY + (recoil > 1 ? 18 : 0), 960, 540)
+      ctx.imageSmoothingEnabled = true
+      // crosshair sprite follows pointer
+      drawSprite(ctx, img.crosshair, s.px, s.py, 64, 64)
+      if (t - s.popupAt < 0.75 && s.popup) {
+        ctx.font = '900 34px Arial'; ctx.fillStyle = s.popup.startsWith('+') ? '#a3e635' : '#f87171'
+        ctx.strokeStyle = '#000'; ctx.lineWidth = 5
+        const py = s.sy - 44 - (t - s.popupAt) * 55
+        ctx.strokeText(s.popup, s.sx, py); ctx.fillText(s.popup, s.sx, py)
+      }
+      ctx.restore()
+      if (!done.current) raf = requestAnimationFrame(frame)
     }
-    return { x: Math.min(100, Math.max(0, (e.clientX - r.left) / r.width * 100)), y: Math.min(100, Math.max(0, (e.clientY - r.top) / r.height * 100)) }
+    raf = requestAnimationFrame(frame)
+    return () => cancelAnimationFrame(raf)
+  }, [end])
+
+  function coords(e: React.PointerEvent) {
+    const r = canvasRef.current!.getBoundingClientRect()
+    if (window.innerHeight > window.innerWidth) {
+      return { x: Math.min(960, Math.max(0, (e.clientY - r.top) / r.height * 960)), y: Math.min(540, Math.max(0, (r.right - e.clientX) / r.width * 540)) }
+    }
+    return { x: Math.min(960, Math.max(0, (e.clientX - r.left) / r.width * 960)), y: Math.min(540, Math.max(0, (e.clientY - r.top) / r.height * 540)) }
   }
-  function fire(e: React.MouseEvent, hitShot: boolean) {
-    const c = coords(e); setShot({ id: Date.now() + Math.random(), x: c.x, y: c.y, hit: hitShot }); return c
-  }
-  function hit(e: React.MouseEvent) {
-    e.stopPropagation(); if (done.current) return
-    const c = fire(e, true)
-    const nextCombo = combo + 1
-    const gain = 100 + Math.min(nextCombo - 1, 10) * 10
-    sfx.hit(nextCombo); scoreRef.current += gain; setScore(scoreRef.current); setCombo(nextCombo)
-    setPopup({ id: Date.now(), x: c.x, y: c.y, text: `+${gain}` })
-    // spawn clear of the crate/barrier obstacles at the arena edges and floor
-    setTarget({ x: 20 + Math.random() * 60, y: 16 + Math.random() * 46, size: Math.max(48, 86 - nextCombo * 2) })
-  }
-  function penalize(e: React.MouseEvent, label: string) {
+  function shoot(e: React.PointerEvent) {
     if (done.current) return
-    const c = fire(e, false)
-    sfx.miss(); setShake(s => s + 1); scoreRef.current = Math.max(0, scoreRef.current - 25); setScore(scoreRef.current)
-    setCombo(0)
-    setPopup({ id: Date.now(), x: c.x, y: c.y, text: label, bad: true })
+    const c = coords(e), s = state.current
+    s.px = c.x; s.py = c.y; s.sx = c.x; s.sy = c.y
+    s.shotAt = performance.now() / 1000 - 0 // relative set below via popup timing fallback
+    // shot timing uses rAF clock offset stored on first shot
+    const now = performance.now()
+    if (!(s as unknown as { epoch?: number }).epoch) (s as unknown as { epoch: number }).epoch = now
+    s.shotAt = (now - ((s as unknown as { epoch: number }).epoch)) / 1000
+    s.popupAt = s.shotAt
+    const bx = 480 + Math.sin(s.shotAt * 1.5) * 190
+    const blocked = (c.x < 167 && c.y > 200) || (c.x > 793 && c.y > 200) || (Math.abs(c.x - bx) < 126 && Math.abs(c.y - 418) < 40)
+    const dist = Math.hypot(c.x - s.tx, c.y - s.ty)
+    if (!blocked && dist <= s.size / 2) {
+      s.hit = true; s.combo++
+      const gain = 100 + Math.min(s.combo - 1, 10) * 10
+      s.score += gain; s.popup = `+${gain}`; sfx.hit(s.combo)
+      s.tx = 230 + Math.random() * 500; s.ty = 140 + Math.random() * 190
+      s.size = Math.max(72, 122 - s.combo * 3)
+    } else {
+      s.hit = false; s.combo = 0; s.score = Math.max(0, s.score - 25)
+      s.popup = blocked ? 'BLOCKED -25' : '-25'; s.shake = s.shotAt; sfx.miss()
+    }
+    setHud({ left: hud.left, score: s.score })
   }
-  function miss(e: React.MouseEvent) { penalize(e, '-25') }
-  function blocked(e: React.MouseEvent) { e.stopPropagation(); penalize(e, 'BLOCKED -25') }
-  const crate = "absolute bottom-[13%] z-20 flex items-center justify-center border-4 border-[#3f2d12] bg-[repeating-linear-gradient(45deg,#92600f_0_10px,#7c4a03_10px_20px)] font-black text-[#fde68a] shadow-[0_10px_0_rgba(0,0,0,.45)]"
   return <div className="relative h-full">
-    <TimerBar left={left} />
+    <TimerBar left={hud.left} />
     <div className="pointer-events-none absolute left-3 top-3 z-40 flex gap-2 font-black">
-      <span className={`rounded-lg bg-black/70 px-3 py-1.5 ${left <= 5 ? 'text-red-400' : ''}`}>{left}s</span>
-      <span className="rounded-lg bg-black/70 px-3 py-1.5">{score.toLocaleString()}</span>
+      <span className={`rounded-lg bg-black/70 px-3 py-1.5 ${hud.left <= 5 ? 'text-red-400' : ''}`}>{hud.left}s</span>
+      <span className="rounded-lg bg-black/70 px-3 py-1.5">{hud.score.toLocaleString()}</span>
     </div>
-    <div ref={arenaRef} onClick={miss} className={`${shake ? 'frogy-shake' : ''} relative h-full cursor-crosshair overflow-hidden bg-[#0a1206] touch-manipulation select-none`}>
-      {/* range wall: panels, lights, distance markers */}
-      <div aria-hidden className="absolute inset-x-0 top-0 h-[72%] bg-[linear-gradient(180deg,#16240c,#0d1707)]" />
-      <div aria-hidden className="absolute inset-x-0 top-0 h-[72%] bg-[repeating-linear-gradient(90deg,transparent_0_54px,rgba(163,230,53,.14)_54px_56px),repeating-linear-gradient(0deg,transparent_0_44px,rgba(163,230,53,.1)_44px_46px)]" />
-      {[8, 30, 50, 70, 92].map(x => <span key={x} aria-hidden className="absolute top-2 h-2.5 w-8 -translate-x-1/2 bg-lime-300 shadow-[0_0_18px_#a3e635]" style={{ left: `${x}%` }} />)}
-      {['10M', '25M', '50M'].map((d, i) => <span key={d} aria-hidden className="absolute top-6 font-black tracking-widest text-lime-200/50" style={{ left: `${18 + i * 32}%` }}>{d}</span>)}
-      {/* floor lanes rushing toward the shooter */}
-      <div aria-hidden className="absolute inset-x-0 bottom-0 h-[28%] bg-[#1c2b0e]" style={{ backgroundImage: 'repeating-linear-gradient(0deg,rgba(163,230,53,.35) 0 3px,transparent 3px 44px),repeating-linear-gradient(90deg,transparent 0 70px,rgba(163,230,53,.25) 70px 74px)', animation: 'frogy-lane .5s linear infinite' }} />
-      <div aria-hidden className="absolute inset-x-0 bottom-[28%] h-1 bg-lime-400/70 shadow-[0_0_14px_#a3e635]" />
-      {/* obstacles: crates + sliding barrier block shots */}
-      <div aria-hidden onClick={blocked} className={`${crate} left-[3%] h-20 w-20 text-xs sm:h-24 sm:w-24`}>✕</div>
-      <div aria-hidden onClick={blocked} className={`${crate} right-[3%] h-20 w-20 text-xs sm:h-24 sm:w-24`}>✕</div>
-      <div aria-hidden onClick={blocked} className="absolute bottom-[30%] left-1/2 z-20 flex h-12 w-36 -translate-x-1/2 items-center justify-center border-4 border-neutral-900 bg-[repeating-linear-gradient(45deg,#facc15_0_14px,#171717_14px_28px)] shadow-[0_8px_0_rgba(0,0,0,.5)]" style={{ animation: 'frogy-obstacle-slide 2.6s ease-in-out infinite' }}>
-        <span className="bg-black px-2 py-0.5 text-[10px] font-black tracking-widest text-yellow-300">BARRIER</span>
-      </div>
-      {/* bullseye target on a stand */}
-      <button aria-label="Target" onClick={hit}
-        className="absolute z-10 -translate-x-1/2 -translate-y-1/2 touch-manipulation"
-        style={{ left: `${target.x}%`, top: `${target.y}%`, width: target.size, height: target.size, animation: 'frogy-target-bob 1.1s ease-in-out infinite' }}>
-        <span className="absolute left-1/2 top-full h-14 w-2 -translate-x-1/2 bg-neutral-700" />
-        <span className="absolute inset-0 rounded-full border-4 border-neutral-100 bg-neutral-100 shadow-[0_0_28px_rgba(239,68,68,.65)]" />
-        <span className="absolute inset-[13%] rounded-full bg-red-600" />
-        <span className="absolute inset-[27%] rounded-full bg-neutral-100" />
-        <span className="absolute inset-[40%] rounded-full bg-red-600" />
-        <span className="absolute inset-[47%] rounded-full bg-yellow-300 shadow-[0_0_10px_#facc15]" />
-        <span className="absolute left-1/2 top-[-9px] h-3 w-1 -translate-x-1/2 bg-lime-300" />
-        <span className="absolute left-1/2 bottom-[-9px] h-3 w-1 -translate-x-1/2 bg-lime-300" />
-        <span className="absolute top-1/2 left-[-9px] h-1 w-3 -translate-y-1/2 bg-lime-300" />
-        <span className="absolute top-1/2 right-[-9px] h-1 w-3 -translate-y-1/2 bg-lime-300" />
-      </button>
-      {/* tracer + impact burst + muzzle */}
-      {shot && <svg key={shot.id} aria-hidden className="pointer-events-none absolute inset-0 z-30 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-        <line x1="50" y1="99" x2={shot.x} y2={shot.y} stroke={shot.hit ? '#fde047' : '#fca5a5'} strokeWidth="0.7" strokeDasharray="120" style={{ animation: 'frogy-shot .28s ease-out both' }} />
-      </svg>}
-      {shot && <span key={`i${shot.id}`} aria-hidden className="pointer-events-none absolute z-30 text-3xl font-black text-yellow-300" style={{ left: `${shot.x}%`, top: `${shot.y}%`, animation: 'frogy-impact .35s ease-out both' }}>✦</span>}
-      <div aria-hidden className="pointer-events-none absolute bottom-0 left-1/2 z-30 -translate-x-1/2">
-        {shot && <span key={`m${shot.id}`} className="absolute -top-7 left-1/2 text-3xl text-yellow-300" style={{ animation: 'frogy-muzzle .22s ease-out both' }}>✹</span>}
-        <div className="mx-auto h-9 w-3 bg-neutral-800" />
-        <div className="h-5 w-24 border-2 border-neutral-950 bg-neutral-700 shadow-[0_4px_0_#000]" />
-        <div className="mx-auto h-6 w-10 bg-neutral-900" />
-      </div>
-      {popup && <span key={popup.id} aria-hidden className={`pointer-events-none absolute z-40 font-black ${popup.bad ? 'text-red-400' : 'text-lime-300'}`} style={{ left: `${popup.x}%`, top: `${popup.y}%`, animation: 'frogy-gain .7s ease-out both' }}>{popup.text}</span>}
-    </div>
+    <canvas ref={canvasRef} width={960} height={540} className="block h-full w-full cursor-none touch-none select-none bg-black"
+      onPointerMove={e => { const c = coords(e); state.current.px = c.x; state.current.py = c.y }}
+      onPointerDown={shoot} aria-label="Aim Trainer first person shooting range" />
   </div>
 }
 
@@ -561,17 +585,18 @@ function Kart({ mode, onFinish }: { mode: Mode; onFinish: Finish }) {
 
   useEffect(() => {
     const canvas = canvasRef.current!, ctx = canvas.getContext('2d')!
-    let raf = 0, last = performance.now(), elapsed = 0, road = 0, distance = 0, coinsGot = 0, crashes = 0, invuln = 0
-    const kart = { x: 360, y: 340, vx: 0 }
-    type Item = { x: number; y: number; kind: 'coin' | 'barrier' }
-    let items: Item[] = [], spawn = 0
-    type Particle = { x: number; y: number; vx: number; vy: number; life: number; color: string }
-    let particles: Particle[] = []
-    type Rival = { x: number; y: number; vx: number; pace: number; color: string; phase: number }
-    let rivals: Rival[] = [
-      { x: 220, y: 70, vx: 0, pace: 0.72, color: '#38bdf8', phase: 0 },
-      { x: 500, y: 20, vx: 0, pace: 0.82, color: '#f472b6', phase: 2 },
-      { x: 360, y: -90, vx: 0, pace: 0.66, color: '#facc15', phase: 4 },
+    const img = loadSprites(['grass_tile', 'road_vertical', 'tree', 'tires_red', 'tires_white', 'car_green', 'car_red', 'car_blue', 'car_yellow', 'racer_green', 'racer_red', 'racer_blue', 'racer_yellow', 'coin', 'coin_side', 'barrier', 'cone', 'oil', 'shell', 'flame', 'smoke', 'burst'])
+    let raf = 0, last = performance.now(), elapsed = 0, roadY = 0, distance = 0, coinsGot = 0, crashes = 0, invuln = 0, spawn = 0
+    const kart = { x: 480, y: 420, vx: 0 }
+    type Item = { x: number; y: number; kind: 'coin' | 'barrier' | 'cone' | 'oil' }
+    let items: Item[] = []
+    type Puff = { x: number; y: number; life: number; big: boolean }
+    let puffs: Puff[] = []
+    type Rival = { x: number; y: number; vx: number; pace: number; car: string; racer: string; phase: number }
+    const rivals: Rival[] = [
+      { x: 350, y: 90, vx: 0, pace: 0.72, car: 'car_blue', racer: 'racer_blue', phase: 0 },
+      { x: 610, y: 30, vx: 0, pace: 0.82, car: 'car_red', racer: 'racer_red', phase: 2 },
+      { x: 480, y: -110, vx: 0, pace: 0.66, car: 'car_yellow', racer: 'racer_yellow', phase: 4 },
     ]
     let shell = { x: 0, y: -100, active: false, timer: 2.2 }
     const down = (e: KeyboardEvent) => { keys.current[e.key.toLowerCase()] = true; if (e.key.startsWith('Arrow')) e.preventDefault() }
@@ -579,83 +604,84 @@ function Kart({ mode, onFinish }: { mode: Mode; onFinish: Finish }) {
     addEventListener('keydown', down); addEventListener('keyup', up)
     const frame = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000); last = now
+      const boost = !!(keys.current['arrowup'] || keys.current['w'] || keys.current['boost'])
       if (!done.current) {
         elapsed += dt; invuln = Math.max(0, invuln - dt)
-        const boost = keys.current['arrowup'] || keys.current['w'] || keys.current['boost']
         const brake = keys.current['arrowdown'] || keys.current['s']
-        const speed = brake ? 180 : boost ? 520 : 340
-        if (keys.current['arrowleft'] || keys.current['a'] || keys.current['left']) kart.vx -= 1400 * dt
-        if (keys.current['arrowright'] || keys.current['d'] || keys.current['right']) kart.vx += 1400 * dt
-        kart.vx *= Math.pow(0.001, dt); kart.x = Math.max(150, Math.min(570, kart.x + kart.vx * dt))
-        road = (road + speed * dt) % 80; distance += speed * dt / 12
-        particles.push({ x: kart.x + (Math.random() - 0.5) * 18, y: kart.y + 42, vx: (Math.random() - 0.5) * 30, vy: 90 + Math.random() * 60, life: 0.45, color: boost ? '#f97316' : '#a3a3a3' })
-        particles = particles.filter(pt => (pt.life -= dt) > 0).map(pt => ({ ...pt, x: pt.x + pt.vx * dt, y: pt.y + pt.vy * dt }))
+        const speed = brake ? 210 : boost ? 620 : 410
+        if (keys.current['arrowleft'] || keys.current['a'] || keys.current['left']) kart.vx -= 1650 * dt
+        if (keys.current['arrowright'] || keys.current['d'] || keys.current['right']) kart.vx += 1650 * dt
+        kart.vx *= Math.pow(0.001, dt); kart.x = Math.max(310, Math.min(650, kart.x + kart.vx * dt))
+        roadY = (roadY + speed * dt) % 480; distance += speed * dt / 12
+        if (Math.random() < 0.65) puffs.push({ x: kart.x + (Math.random() - 0.5) * 44, y: kart.y + 82, life: 0.5, big: boost })
+        puffs = puffs.filter(p => (p.life -= dt) > 0).map(p => ({ ...p, y: p.y + 190 * dt }))
         spawn -= dt
-        if (spawn <= 0) { spawn = 0.55; items.push({ x: 170 + Math.random() * 380, y: -40, kind: Math.random() < 0.45 ? 'coin' : 'barrier' }) }
+        if (spawn <= 0) {
+          spawn = 0.6
+          const roll = Math.random()
+          items.push({ x: 330 + Math.random() * 300, y: -50, kind: roll < 0.42 ? 'coin' : roll < 0.68 ? 'barrier' : roll < 0.86 ? 'cone' : 'oil' })
+        }
         items = items.filter(it => {
           it.y += speed * dt
-          if (Math.abs(it.x - kart.x) < 42 && Math.abs(it.y - kart.y) < 42) {
+          if (Math.abs(it.x - kart.x) < 52 && Math.abs(it.y - kart.y) < 72) {
             if (it.kind === 'coin') { coinsGot++; sfx.coin() }
-            else if (!invuln) { crashes++; invuln = 1; sfx.crash() }
+            else if (!invuln) { crashes++; invuln = 1; sfx.crash(); if (it.kind === 'oil') kart.vx += (Math.random() < 0.5 ? -1 : 1) * 380 }
             return false
           }
-          return it.y < 480
+          return it.y < 600
         })
-        // Rival battle karts weave, overtake, and bump the player.
         for (const r of rivals) {
-          r.y += speed * (1 - r.pace) * dt + 42 * dt
-          r.vx += Math.sin(elapsed * 1.7 + r.phase) * 260 * dt
-          r.vx *= Math.pow(0.02, dt); r.x = Math.max(165, Math.min(555, r.x + r.vx * dt))
-          if (r.y > 500) { r.y = -90 - Math.random() * 80; r.x = 180 + Math.random() * 360; r.pace = 0.62 + Math.random() * 0.28 }
-          if (!invuln && Math.abs(r.x - kart.x) < 52 && Math.abs(r.y - kart.y) < 66) {
-            crashes++; invuln = 1; kart.vx += kart.x < r.x ? -260 : 260; sfx.crash()
-            for (let i = 0; i < 14; i++) particles.push({ x: kart.x, y: kart.y - 20, vx: (Math.random() - 0.5) * 260, vy: (Math.random() - 0.5) * 220, life: 0.4, color: '#facc15' })
+          r.y += speed * (1 - r.pace) * dt + 52 * dt
+          r.vx += Math.sin(elapsed * 1.7 + r.phase) * 300 * dt
+          r.vx *= Math.pow(0.02, dt); r.x = Math.max(325, Math.min(635, r.x + r.vx * dt))
+          if (r.y > 620) { r.y = -110 - Math.random() * 90; r.x = 340 + Math.random() * 280; r.pace = 0.62 + Math.random() * 0.28 }
+          if (!invuln && Math.abs(r.x - kart.x) < 68 && Math.abs(r.y - kart.y) < 120) {
+            crashes++; invuln = 1; kart.vx += kart.x < r.x ? -320 : 320; sfx.crash()
           }
         }
         shell.timer -= dt
-        if (!shell.active && shell.timer <= 0) { shell = { x: kart.x, y: kart.y - 52, active: true, timer: 3.2 } }
+        if (!shell.active && shell.timer <= 0) shell = { x: kart.x, y: kart.y - 92, active: true, timer: 3.2 }
         if (shell.active) {
-          shell.y -= 560 * dt
-          const hitRival = rivals.find(r => Math.abs(r.x - shell.x) < 42 && Math.abs(r.y - shell.y) < 52)
-          if (hitRival) {
-            hitRival.y -= 150; hitRival.vx += hitRival.x < 360 ? -240 : 240; coinsGot++; shell.active = false; sfx.coin()
-            for (let i = 0; i < 16; i++) particles.push({ x: hitRival.x, y: hitRival.y, vx: (Math.random() - 0.5) * 300, vy: (Math.random() - 0.5) * 260, life: 0.45, color: '#22c55e' })
-          } else if (shell.y < -30) shell.active = false
+          shell.y -= 660 * dt
+          const hitRival = rivals.find(r => Math.abs(r.x - shell.x) < 52 && Math.abs(r.y - shell.y) < 82)
+          if (hitRival) { hitRival.y -= 170; hitRival.vx += hitRival.x < 480 ? -280 : 280; coinsGot++; shell.active = false; sfx.coin() }
+          else if (shell.y < -40) shell.active = false
         }
         finalScore.current = Math.max(0, distance + coinsGot * 150 - crashes * 200)
         setHud({ left: Math.max(0, Math.ceil(30 - elapsed)), score: Math.round(finalScore.current) })
         if (elapsed >= 30) end()
       }
-      // draw
-      ctx.fillStyle = '#14532d'; ctx.fillRect(0, 0, 720, 440)
-      ctx.fillStyle = '#262626'; ctx.fillRect(120, 0, 480, 440)
-      ctx.fillStyle = '#facc15'; ctx.fillRect(120, 0, 8, 440); ctx.fillRect(592, 0, 8, 440)
-      ctx.fillStyle = '#e5e5e5'
-      for (const laneX of [240, 360, 480]) for (let y = -80 + road; y < 440; y += 80) ctx.fillRect(laneX - 4, y, 8, 42)
+      // track: Kenney grass tiles + asphalt road tiles with curbs
+      for (let x = 0; x < 960; x += 96) for (let y = -96 + (roadY % 96); y < 540; y += 96) ctx.drawImage(img.grass_tile, x, y, 96, 96)
+      for (let y = -480 + roadY; y < 540; y += 480) ctx.drawImage(img.road_vertical, 240, y, 480, 480)
+      ctx.fillStyle = 'rgba(255,255,255,.85)'
+      for (const laneX of [400, 560]) for (let y = -90 + (roadY % 90); y < 540; y += 90) ctx.fillRect(laneX - 5, y, 10, 48)
+      // parallax trees + tire stacks on the grass
+      for (let i = 0; i < 5; i++) {
+        const y = ((i * 173 + roadY * 1.0) % 700) - 90
+        drawSprite(ctx, img.tree, 105, y, 190, 188)
+        drawSprite(ctx, img.tree, 858, y + 86, 170, 168)
+        drawSprite(ctx, i % 2 ? img.tires_red : img.tires_white, 205, y + 40, 74, 74)
+        drawSprite(ctx, i % 2 ? img.tires_white : img.tires_red, 758, y + 130, 74, 74)
+      }
       for (const it of items) {
-        if (it.kind === 'coin') { ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(it.x, it.y, 16, 0, 7); ctx.fill(); ctx.fillStyle = '#854d0e'; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('F', it.x, it.y + 5) }
-        else { ctx.fillStyle = '#dc2626'; ctx.fillRect(it.x - 34, it.y - 14, 68, 28); ctx.fillStyle = '#fff'; for (let i = -2; i < 3; i++) ctx.fillRect(it.x + i * 16 - 4, it.y - 14, 8, 28) }
+        if (it.kind === 'coin') drawSprite(ctx, Math.floor(elapsed * 6 + it.x) % 2 ? img.coin : img.coin_side, it.x, it.y, 58, 58)
+        else if (it.kind === 'barrier') drawSprite(ctx, img.barrier, it.x, it.y, 168, 50)
+        else if (it.kind === 'cone') drawSprite(ctx, img.cone, it.x, it.y, 66, 64)
+        else drawSprite(ctx, img.oil, it.x, it.y, 104, 90, 0, 0.9)
       }
-      for (const pt of particles) { ctx.globalAlpha = Math.max(0, pt.life * 1.6); ctx.fillStyle = pt.color; ctx.beginPath(); ctx.arc(pt.x, pt.y, 5, 0, 7); ctx.fill() }
-      ctx.globalAlpha = 1
-      const drawKart = (x: number, y: number, color: string, tilt: number, scale = 1) => {
-        ctx.save(); ctx.translate(x, y); ctx.rotate(tilt); ctx.scale(scale, scale)
-        ctx.fillStyle = '#111'; ctx.fillRect(-36, -34, 14, 26); ctx.fillRect(22, -34, 14, 26); ctx.fillRect(-38, 16, 15, 28); ctx.fillRect(23, 16, 15, 28)
-        ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(-20, 44); ctx.lineTo(-14, -18); ctx.lineTo(0, -50); ctx.lineTo(14, -18); ctx.lineTo(20, 44); ctx.lineTo(9, 52); ctx.lineTo(-9, 52); ctx.closePath(); ctx.fill()
-        ctx.strokeStyle = '#050505'; ctx.lineWidth = 4; ctx.stroke()
-        ctx.fillStyle = '#111827'; ctx.fillRect(-15, -14, 30, 32)
-        ctx.fillStyle = '#f8fafc'; ctx.fillRect(-4, -46, 8, 92)
-        ctx.fillStyle = '#111827'; ctx.fillRect(-26, 40, 52, 10)
-        ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(-10, -36, 4, 0, 7); ctx.arc(10, -36, 4, 0, 7); ctx.fill()
-        ctx.restore()
+      for (const p of puffs) drawSprite(ctx, p.big ? img.flame : img.smoke, p.x, p.y, p.big ? 74 : 54, p.big ? 70 : 52, 0, Math.max(0, p.life))
+      const drawKart = (x: number, y: number, car: string, racer: string, tilt: number, scale = 1, alpha = 1) => {
+        ctx.save(); ctx.globalAlpha = alpha * 0.35; ctx.fillStyle = '#000'
+        ctx.beginPath(); ctx.ellipse(x + 8, y + 74 * scale, 52 * scale, 16 * scale, 0, 0, 7); ctx.fill(); ctx.restore()
+        drawSprite(ctx, img[car], x, y, 96 * scale, 177 * scale, tilt, alpha)
+        drawSprite(ctx, img[racer], x, y - 6 * scale, 58 * scale, 70 * scale, tilt, alpha)
       }
-      for (const r of rivals) drawKart(r.x, r.y, r.color, r.vx / 850, 0.9)
-      if (shell.active) { ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.arc(shell.x, shell.y, 13, 0, 7); ctx.fill(); ctx.strokeStyle = '#ecfccb'; ctx.lineWidth = 4; ctx.stroke() }
-      ctx.save(); ctx.translate(kart.x, kart.y); ctx.rotate(kart.vx / 900)
-      ctx.fillStyle = invuln && Math.floor(now / 100) % 2 ? '#737373' : '#84cc16'
-      ctx.fillRect(-26, -38, 52, 76); ctx.fillStyle = '#111'; ctx.fillRect(-34, -30, 12, 24); ctx.fillRect(22, -30, 12, 24); ctx.fillRect(-34, 16, 12, 24); ctx.fillRect(22, 16, 12, 24)
-      ctx.fillStyle = '#111827'; ctx.fillRect(-18, -12, 36, 30); ctx.fillStyle = '#facc15'; ctx.fillRect(-4, -36, 8, 68)
-      ctx.restore()
+      for (const r of rivals) drawKart(r.x, r.y, r.car, r.racer, r.vx / 1100, 0.92)
+      if (shell.active) drawSprite(ctx, img.shell, shell.x, shell.y, 58, 58, elapsed * 9)
+      if (boost && !done.current) drawSprite(ctx, img.flame, kart.x, kart.y + 104, 92, 88, Math.PI, 0.95)
+      drawKart(kart.x, kart.y, 'car_green', 'racer_green', kart.vx / 1150, 1, invuln && Math.floor(now / 110) % 2 ? 0.45 : 1)
+      if (invuln > 0.82) drawSprite(ctx, img.burst, kart.x, kart.y - 30, 170, 174, elapsed * 3, invuln)
       if (!done.current) raf = requestAnimationFrame(frame)
     }
     raf = requestAnimationFrame(frame)
@@ -669,7 +695,7 @@ function Kart({ mode, onFinish }: { mode: Mode; onFinish: Finish }) {
       <span className={`rounded-lg bg-black/70 px-3 py-1.5 ${hud.left <= 5 ? 'text-red-400' : ''}`}>{hud.left}s</span>
       <span className="rounded-lg bg-black/70 px-3 py-1.5">{hud.score.toLocaleString()}</span>
     </div>
-    <canvas ref={canvasRef} width={720} height={440} className="block h-full w-full bg-green-950" />
+    <canvas ref={canvasRef} width={960} height={540} className="block h-full w-full bg-green-950" aria-label="Kart Arena sprite race" />
     <div className="absolute inset-x-3 bottom-3 z-40 hidden grid-cols-3 gap-2 [@media(pointer:coarse)]:grid">
       {([['left', '← Left'], ['boost', 'Boost'], ['right', 'Right →']] as const).map(([k, label]) => (
         <button key={k} className={ghost + ' bg-black/60 py-4 touch-none select-none backdrop-blur-sm'}
