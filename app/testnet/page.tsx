@@ -98,6 +98,21 @@ export default function TestnetPage() {
         <a className="text-lime-400 underline" href="https://cloud.google.com/application/web3/faucet/ethereum/sepolia">Sepolia faucet</a> ·{' '}
         <a className="text-lime-400 underline" href={`https://sepolia.etherscan.io/token/${CONTRACT}`}>Etherscan NFT</a></p>
 
+      <section className="mt-6 rounded border border-neutral-800 p-4 text-sm leading-6">
+        <p><b>How staging works</b></p>
+        <p>Connect on Sepolia (chain 11155111) and sign the login message. You get a one time
+          grant of 30,000 test FP. Simulated daily quest pays 130 test FP. Simulated matches
+          in Trading, Aim Trainer, and Kart Arena stake 50, 100, or 250 test FP.</p>
+        <p>Packs hold 5 NFTs. First slot guaranteed at least the pack rarity. Staging test FP
+          costs: Common 1,000, Rare 2,500, Epic 6,000, Legendary 15,000. Claim fee is
+          0.001 Sepolia ETH plus gas. Test FP has no value and cannot be withdrawn.</p>
+        <p>Example reveal: token 11 metadata and GIF are public at{' '}
+          <a className="text-lime-400 underline" href="https://cdn.jsdelivr.net/gh/Huaminyo/frogy-pixel-website@main/public/testnet-metadata/11.json">metadata JSON</a>.</p>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img alt="Frogy Pixel #11 example" className="mt-2 aspect-square w-32 object-contain"
+          src="https://cdn.jsdelivr.net/gh/Huaminyo/frogy-pixel-assets@main/images/11.gif" />
+      </section>
+
       {!wallet
         ? <button className={`${btn} mt-6`} disabled={busy} onClick={connect}>Connect wallet on Sepolia</button>
         : <p className="mt-6">Wallet {wallet}<br />Test FP: <b>{fp ?? '…'}</b></p>}
