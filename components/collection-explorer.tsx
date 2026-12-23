@@ -65,10 +65,8 @@ export function CollectionExplorer() {
     revalidateOnFocus: false,
     shouldRetryOnError: false,
   })
-  const [activeCategory, setActiveCategory] = useState('All')
   const [activeRarity, setActiveRarity] = useState('All')
   const [currentSlide, setCurrentSlide] = useState(1)
-  const [slideJump, setSlideJump] = useState('')
   const [tokenSearch, setTokenSearch] = useState('')
   const [searchError, setSearchError] = useState('')
   const [traits, setTraits] = useState<{ trait_type: string; value: string | number }[] | null>(null)
@@ -80,9 +78,8 @@ export function CollectionExplorer() {
   const closeTimerRef = useRef<number | null>(null)
 
   const matchingTokens = useMemo(() => collection?.tokens.filter((token) => (
-    (activeCategory === 'All' || token.category === activeCategory)
-    && (activeRarity === 'All' || token.tier === activeRarity)
-  )) ?? [], [activeCategory, activeRarity, collection])
+    activeRarity === 'All' || token.tier === activeRarity
+  )) ?? [], [activeRarity, collection])
   const matchingCount = matchingTokens.length
   const itemsPerSlide = collection?.itemsPerSlide ?? 9
   const slideCount = Math.max(1, Math.ceil(matchingCount / itemsPerSlide))
@@ -201,16 +198,9 @@ export function CollectionExplorer() {
     if (event.target === event.currentTarget) closeDetails()
   }
 
-  function updateCategory(category: string) {
-    setActiveCategory(category)
-    setCurrentSlide(1)
-    setSlideJump('')
-  }
-
   function updateRarity(rarity: string) {
     setActiveRarity(rarity)
     setCurrentSlide(1)
-    setSlideJump('')
   }
 
   function searchToken(event: FormEvent<HTMLFormElement>) {
@@ -219,16 +209,9 @@ export function CollectionExplorer() {
     const token = collection?.tokens.find((t) => t.token === id)
     if (!token) { setSearchError('Enter a token number from 1 to 10,000.'); return }
     setSearchError('')
-    setActiveCategory('All'); setActiveRarity('All')
+    setActiveRarity('All')
     setCurrentSlide(Math.ceil(id / itemsPerSlide))
     setSelectedTokenId(id)
-  }
-
-  function jumpToSlide(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const requested = Number.parseInt(slideJump, 10)
-    if (!Number.isFinite(requested)) return
-    setCurrentSlide(Math.min(slideCount, Math.max(1, requested)))
   }
 
   return (
@@ -252,19 +235,6 @@ export function CollectionExplorer() {
           <>
             <div className="collection-explorer" aria-label="Filter the Frogy Pixel collection">
               <div className="collection-filter-section">
-                <h3 className="collection-filter-label" id="collection-category-label">Category</h3>
-                <div className="collection-filter-options" role="group" aria-labelledby="collection-category-label">
-                  <button type="button" className={`collection-filter${activeCategory === 'All' ? ' is-active' : ''}`} aria-pressed={activeCategory === 'All'} onClick={() => updateCategory('All')}>
-                    <span>All</span><span className="collection-filter-count">{collection.filterCounts.All[activeRarity].toLocaleString('en-US')}</span>
-                  </button>
-                  {collection.categories.map((category) => (
-                    <button type="button" key={category} className={`collection-filter${activeCategory === category ? ' is-active' : ''}`} aria-pressed={activeCategory === category} onClick={() => updateCategory(category)}>
-                      <span>{category}</span><span className="collection-filter-count">{collection.filterCounts[category][activeRarity].toLocaleString('en-US')}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="collection-filter-section">
                 <h3 className="collection-filter-label" id="collection-rarity-label">Rarity</h3>
                 <div className="collection-filter-options collection-rarity-options" role="group" aria-labelledby="collection-rarity-label">
                   {['All', ...collection.rarities].map((rarity) => (
@@ -276,7 +246,7 @@ export function CollectionExplorer() {
                       style={rarity === 'All' ? undefined : { '--rarity-color': `var(--rarity-${rarity.toLowerCase()})` } as CSSProperties}
                       onClick={() => updateRarity(rarity)}
                     >
-                      <span>{rarity}</span><span className="collection-filter-count">{collection.filterCounts[activeCategory][rarity].toLocaleString('en-US')}</span>
+                      <span>{rarity}</span><span className="collection-filter-count">{collection.filterCounts.All[rarity].toLocaleString('en-US')}</span>
                     </button>
                   ))}
                 </div>
@@ -291,31 +261,11 @@ export function CollectionExplorer() {
               {searchError && <span role="alert">{searchError}</span>}
             </form>
 
-            <div className="collection-results-bar">
-              <p className="collection-counter" aria-live="polite">
-                {visibleTokens.length ? `Tokens #${visibleTokenRange}` : 'No matching tokens'}
-                {' · '}{visibleTokens.length.toLocaleString('en-US')} shown of {matchingCount.toLocaleString('en-US')} matching
-              </p>
-              <form className="collection-jump" onSubmit={jumpToSlide}>
-                <label className="sr-only" htmlFor="collection-jump-input">Jump to slide number</label>
-                <input
-                  id="collection-jump-input"
-                  name="slide"
-                  type="number"
-                  inputMode="numeric"
-                  min={1}
-                  max={slideCount}
-                  value={slideJump}
-                  onChange={(event) => setSlideJump(event.target.value)}
-                />
-                <button type="submit" className="collection-page-button">GO TO SLIDE</button>
-              </form>
-            </div>
 
             {visibleTokens.length > 0 ? (
               <div
                 className="collection-grid"
-                key={`${activeCategory}-${activeRarity}-${currentSlideNumber}`}
+                key={`${activeRarity}-${currentSlideNumber}`}
                 data-slide-number={currentSlideNumber}
                 data-token-range={visibleTokenRange}
                 data-token-ids={visibleTokens.map((token) => token.token).join(',')}
@@ -323,7 +273,7 @@ export function CollectionExplorer() {
                 {visibleTokens.map((token) => <FrogyPixelCard key={token.token} token={token} onOpen={openDetails} />)}
               </div>
             ) : (
-              <p className="collection-empty">No Frogy Pixel editions match this category and rarity combination.</p>
+              <p className="collection-empty">No Frogy Pixel editions match this rarity.</p>
             )}
 
             <nav className="collection-pagination" aria-label="Collection pagination">

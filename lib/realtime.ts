@@ -1,5 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import type { PoolClient } from 'pg'
+import { adventureLevel } from './game-modes'
 import { getRealtimePool } from './realtime-db'
 
 // ---------------------------------------------------------------------------
@@ -12,9 +13,12 @@ import { getRealtimePool } from './realtime-db'
 // serialized per bucket with a transaction-scoped advisory lock, so two
 // concurrent joins can never be paired into the same slot twice.
 //
-// Honest limits (see docs/GAME-MODES-REALTIME.md): FPUSD balances are still
-// local to the browser, so stakes are recorded here but NOT escrowed on the
-// server and payouts are computed but NOT credited server-side yet.
+// FPUSD is server-authoritative: every player has an rt_accounts row
+// (integer cents), joining debits the stake from balance into escrow,
+// leaving/eviction refunds it, and the champion is credited the pool payout
+// (minus the house fee) from escrow in the same transaction that decides
+// the final. Every movement is an rt_ledger row with a unique
+// idempotency_key, so retries/repeats never double-debit or double-pay.
 // ---------------------------------------------------------------------------
 
 export const REALTIME_GAMES = ['trading', 'aim', 'kart'] as const
@@ -34,6 +38,8 @@ const QUEUE_STALE_SECONDS = 15
 const FINISH_GRACE_SECONDS = 10
 const SCORE_GRACE_SECONDS = 2
 const FEE_RATE: Record<RealtimeMode, number> = { '1v1': 0.05, arena: 0.1 }
+/** One-time starting grant for every player: $5,000 FPUSD. */
+export const STARTING_BALANCE_CENTS = 500_000
 
 // Plausible score ceilings per game, derived from the client mechanics in
 // components/play-game.tsx (trading: $200 portfolio for 60s; aim: max
@@ -43,6 +49,15 @@ const SCORE_BOUNDS: Record<RealtimeGame, { min: number; max: number; perSecond: 
   trading: { min: 0, max: 2_000, perSecond: Number.POSITIVE_INFINITY, base: 2_000 },
   aim: { min: 0, max: 30_000, perSecond: 600, base: 1_000 },
   kart: { min: 0, max: 20_000, perSecond: 900, base: 1_500 },
+}
+
+// Anti-cheat rate limits between consecutive accepted score events:
+// aim/kart scores may never decrease and may rise at most
+// perSecond*dt + base; trading equity may move at most that much either way.
+const SCORE_DELTA_LIMITS: Record<RealtimeGame, { perSecond: number; base: number }> = {
+  trading: { perSecond: 400, base: 600 },
+  aim: { perSecond: 600, base: 400 },
+  kart: { perSecond: 900, base: 600 },
 }
 
 export type RealtimeStatus =
@@ -96,6 +111,16 @@ export interface RealtimeState {
   opponentScore: number | null
   bracket: { rounds: { round: number; matches: BracketMatchSummary[] }[] } | null
   championName: string | null
+  /** Server-authoritative FPUSD balance (decimal dollars). */
+  balance: number
+  /** FPUSD currently held in escrow for queued/active entries. */
+  escrow: number
+  /** Pool payout credited to this player as champion, else null. */
+  payout: number | null
+  /** Terminal result once the room is finished, else null. */
+  result: 'win' | 'loss' | null
+  /** FPUSD credited by an adventure claim (0 if already claimed). */
+  adventureReward?: number
   serverNow: string
 }
 
@@ -184,6 +209,49 @@ CREATE TABLE IF NOT EXISTS rt_matches (
 CREATE INDEX IF NOT EXISTS rt_matches_room_idx ON rt_matches(room_id, round, slot);
 CREATE INDEX IF NOT EXISTS rt_rooms_filling_idx
   ON rt_rooms(game, mode, seats, stake, status, created_at);
+CREATE TABLE IF NOT EXISTS rt_accounts (
+  player_id TEXT PRIMARY KEY REFERENCES rt_players(id),
+  balance_cents BIGINT NOT NULL DEFAULT 0 CHECK (balance_cents >= 0),
+  escrow_cents BIGINT NOT NULL DEFAULT 0 CHECK (escrow_cents >= 0),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+-- amount_cents is signed from the player's perspective: credits to balance
+-- (grant/refund/payout/adventure) and the house fee are positive; the
+-- escrow debit and escrow consumption are negative. balance_after_cents /
+-- escrow_after_cents snapshot the account after the movement (NULL for the
+-- house fee row, whose player_id is NULL). room_id/entry_id are plain TEXT
+-- (no FK) because the escrow debit is posted before its queue entry row is
+-- inserted, inside the same transaction.
+CREATE TABLE IF NOT EXISTS rt_ledger (
+  id TEXT PRIMARY KEY,
+  player_id TEXT REFERENCES rt_players(id),
+  kind TEXT NOT NULL CHECK (kind IN
+    ('grant','escrow','refund','payout','fee','escrow_consume','adventure')),
+  amount_cents BIGINT NOT NULL,
+  balance_after_cents BIGINT,
+  escrow_after_cents BIGINT,
+  idempotency_key TEXT NOT NULL UNIQUE,
+  room_id TEXT,
+  entry_id TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS rt_ledger_player_idx ON rt_ledger(player_id, created_at);
+CREATE INDEX IF NOT EXISTS rt_ledger_entry_idx ON rt_ledger(entry_id);
+CREATE INDEX IF NOT EXISTS rt_ledger_room_idx ON rt_ledger(room_id);
+CREATE TABLE IF NOT EXISTS rt_score_events (
+  id TEXT PRIMARY KEY,
+  match_id TEXT NOT NULL REFERENCES rt_matches(id),
+  player_id TEXT NOT NULL REFERENCES rt_players(id),
+  seq INTEGER NOT NULL,
+  score DOUBLE PRECISION NOT NULL,
+  prev_hash TEXT NOT NULL,
+  hash TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (match_id, player_id, seq)
+);
+CREATE INDEX IF NOT EXISTS rt_score_events_match_idx
+  ON rt_score_events(match_id, player_id, seq DESC);
 `
 
 let schemaReady: Promise<void> | null = null
@@ -228,6 +296,12 @@ export function sanitizeName(raw: unknown): string {
     .slice(0, 24)
     .trim()
   return cleaned.length > 0 ? cleaned : 'Frog'
+}
+
+function poolCentsFor(mode: RealtimeMode, seats: number, stake: number) {
+  const grossCents = seats * stake * 100
+  const feeCents = Math.round(grossCents * FEE_RATE[mode])
+  return { grossCents, feeCents, payoutCents: grossCents - feeCents }
 }
 
 function poolFor(mode: RealtimeMode, seats: number, stake: number): RealtimePoolInfo {
@@ -311,6 +385,287 @@ async function latestEntry(client: PoolClient, playerId: string): Promise<EntryR
     [playerId],
   )
   return rows[0] ?? null
+}
+
+
+// ---------------------------------------------------------------------------
+// FPUSD ledger. All money is integer cents. Every helper assumes the caller
+// holds a transaction; account rows are locked FOR UPDATE before any amount
+// is computed, and the ledger row is inserted (ON CONFLICT DO NOTHING on the
+// idempotency key) before the account is mutated, so a repeated operation
+// is a no-op instead of a double movement.
+// ---------------------------------------------------------------------------
+
+interface AccountState {
+  balanceCents: number
+  escrowCents: number
+}
+
+interface AccountRow {
+  balance_cents: string
+  escrow_cents: string
+}
+
+function toAccount(row: AccountRow): AccountState {
+  return { balanceCents: Number(row.balance_cents), escrowCents: Number(row.escrow_cents) }
+}
+
+async function postLedger(
+  client: PoolClient,
+  row: {
+    playerId: string | null
+    kind: string
+    amountCents: number
+    balanceAfterCents: number | null
+    escrowAfterCents: number | null
+    idempotencyKey: string
+    roomId?: string | null
+    entryId?: string | null
+  },
+): Promise<boolean> {
+  const { rows } = await client.query(
+    `INSERT INTO rt_ledger
+       (id, player_id, kind, amount_cents, balance_after_cents, escrow_after_cents,
+        idempotency_key, room_id, entry_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+     ON CONFLICT (idempotency_key) DO NOTHING RETURNING id`,
+    [
+      randomUUID(),
+      row.playerId,
+      row.kind,
+      row.amountCents,
+      row.balanceAfterCents,
+      row.escrowAfterCents,
+      row.idempotencyKey,
+      row.roomId ?? null,
+      row.entryId ?? null,
+    ],
+  )
+  return rows.length > 0
+}
+
+async function ledgerAmount(client: PoolClient, idempotencyKey: string): Promise<number | null> {
+  const { rows } = await client.query<{ amount_cents: string }>(
+    'SELECT amount_cents FROM rt_ledger WHERE idempotency_key = $1',
+    [idempotencyKey],
+  )
+  return rows[0] ? Number(rows[0].amount_cents) : null
+}
+
+async function setAccount(
+  client: PoolClient,
+  playerId: string,
+  balanceCents: number,
+  escrowCents: number,
+): Promise<void> {
+  await client.query(
+    `UPDATE rt_accounts SET balance_cents = $2, escrow_cents = $3, updated_at = now()
+     WHERE player_id = $1`,
+    [playerId, balanceCents, escrowCents],
+  )
+}
+
+/**
+ * Create the player's account if needed and credit the one-time $5,000
+ * starting grant (idempotency grant:<playerId>). Works for brand-new and
+ * pre-ledger players alike; repeat calls just return the locked account.
+ */
+async function ensureAccount(client: PoolClient, playerId: string): Promise<AccountState> {
+  await client.query(
+    'INSERT INTO rt_accounts (player_id) VALUES ($1) ON CONFLICT (player_id) DO NOTHING',
+    [playerId],
+  )
+  const { rows } = await client.query<AccountRow>(
+    'SELECT balance_cents, escrow_cents FROM rt_accounts WHERE player_id = $1 FOR UPDATE',
+    [playerId],
+  )
+  const account = toAccount(rows[0])
+  if ((await ledgerAmount(client, `grant:${playerId}`)) !== null) return account
+  const balanceCents = account.balanceCents + STARTING_BALANCE_CENTS
+  const posted = await postLedger(client, {
+    playerId,
+    kind: 'grant',
+    amountCents: STARTING_BALANCE_CENTS,
+    balanceAfterCents: balanceCents,
+    escrowAfterCents: account.escrowCents,
+    idempotencyKey: `grant:${playerId}`,
+  })
+  if (!posted) return account
+  await setAccount(client, playerId, balanceCents, account.escrowCents)
+  return { balanceCents, escrowCents: account.escrowCents }
+}
+
+/**
+ * Account for state projection: fast path without the row lock when the
+ * account and its grant already exist (the common poll case), otherwise
+ * fall through to ensureAccount which creates/grants under lock.
+ */
+async function accountForState(client: PoolClient, playerId: string): Promise<AccountState> {
+  const { rows } = await client.query<AccountRow & { granted: boolean }>(
+    `SELECT a.balance_cents, a.escrow_cents,
+            EXISTS (SELECT 1 FROM rt_ledger l WHERE l.idempotency_key = $2) AS granted
+     FROM rt_accounts a WHERE a.player_id = $1`,
+    [playerId, `grant:${playerId}`],
+  )
+  if (rows[0]?.granted) return toAccount(rows[0])
+  return ensureAccount(client, playerId)
+}
+
+/** Debit a stake from balance into escrow for a queue entry about to exist. */
+async function debitEscrow(
+  client: PoolClient,
+  playerId: string,
+  entryId: string,
+  stakeCents: number,
+): Promise<void> {
+  const account = await ensureAccount(client, playerId)
+  if ((await ledgerAmount(client, `escrow:${entryId}`)) !== null) return
+  if (account.balanceCents < stakeCents) {
+    throw new RealtimeError(409, 'insufficient FPUSD balance')
+  }
+  const balanceCents = account.balanceCents - stakeCents
+  const escrowCents = account.escrowCents + stakeCents
+  const posted = await postLedger(client, {
+    playerId,
+    kind: 'escrow',
+    amountCents: -stakeCents,
+    balanceAfterCents: balanceCents,
+    escrowAfterCents: escrowCents,
+    idempotencyKey: `escrow:${entryId}`,
+    entryId,
+  })
+  if (posted) await setAccount(client, playerId, balanceCents, escrowCents)
+}
+
+/**
+ * Refund an entry's escrow in full (idempotency refund:<entryId>). No-op
+ * when the entry never escrowed (pre-ledger), was already refunded, or its
+ * room already paid out / consumed the escrow.
+ */
+async function refundEscrow(
+  client: PoolClient,
+  playerId: string,
+  entryId: string,
+  roomId?: string | null,
+): Promise<void> {
+  const account = await ensureAccount(client, playerId)
+  const escrowed = await ledgerAmount(client, `escrow:${entryId}`)
+  if (escrowed === null) return
+  if ((await ledgerAmount(client, `refund:${entryId}`)) !== null) return
+  const room = roomId ?? (await entryRoomId(client, entryId))
+  if (room) {
+    if ((await ledgerAmount(client, `payout:${room}`)) !== null) return
+    if ((await ledgerAmount(client, `escrow-consume:${room}:${playerId}`)) !== null) return
+  }
+  const amountCents = Math.abs(escrowed)
+  const balanceCents = account.balanceCents + amountCents
+  const escrowCents = account.escrowCents - Math.min(amountCents, account.escrowCents)
+  const posted = await postLedger(client, {
+    playerId,
+    kind: 'refund',
+    amountCents,
+    balanceAfterCents: balanceCents,
+    escrowAfterCents: escrowCents,
+    idempotencyKey: `refund:${entryId}`,
+    roomId: room,
+    entryId,
+  })
+  if (posted) await setAccount(client, playerId, balanceCents, escrowCents)
+}
+
+async function entryRoomId(client: PoolClient, entryId: string): Promise<string | null> {
+  const { rows } = await client.query<{ room_id: string | null }>(
+    'SELECT room_id FROM rt_queue_entries WHERE id = $1',
+    [entryId],
+  )
+  return rows[0]?.room_id ?? null
+}
+
+/** Refund every not-yet-settled entry of a room (room cancelled). */
+async function refundRoomEntries(client: PoolClient, roomId: string): Promise<void> {
+  const { rows } = await client.query<{ id: string; player_id: string }>(
+    `SELECT id, player_id FROM rt_queue_entries
+     WHERE room_id = $1 AND status IN ('matched','waiting') ORDER BY player_id`,
+    [roomId],
+  )
+  for (const row of rows) await refundEscrow(client, row.player_id, row.id, roomId)
+}
+
+/**
+ * Settle a finished room: consume every participant's escrowed stake into
+ * the pool, credit the champion the payout, and book the house fee
+ * (player_id NULL). All idempotency-keyed, so a repeat settle moves nothing.
+ * Caller must hold the room row lock (finishMatch contract).
+ */
+async function settleRoom(
+  client: PoolClient,
+  room: { id: string; mode: RealtimeMode; seats: number; stake: number },
+  winnerId: string,
+): Promise<void> {
+  const stakeCents = room.stake * 100
+  const { feeCents, payoutCents } = poolCentsFor(room.mode, room.seats, room.stake)
+  const { rows: participants } = await client.query<{ player_id: string; entry_id: string | null }>(
+    `SELECT rp.player_id,
+            (SELECT q.id FROM rt_queue_entries q
+              WHERE q.room_id = rp.room_id AND q.player_id = rp.player_id
+              ORDER BY q.created_at DESC LIMIT 1) AS entry_id
+     FROM rt_room_players rp WHERE rp.room_id = $1 ORDER BY rp.player_id`,
+    [room.id],
+  )
+  // Lock accounts in player_id order to keep concurrent settles deadlock-free.
+  for (const participant of participants) {
+    const account = await ensureAccount(client, participant.player_id)
+    const consumed = Math.min(stakeCents, account.escrowCents)
+    const escrowCents = account.escrowCents - consumed
+    const posted = await postLedger(client, {
+      playerId: participant.player_id,
+      kind: 'escrow_consume',
+      amountCents: -consumed,
+      balanceAfterCents: account.balanceCents,
+      escrowAfterCents: escrowCents,
+      idempotencyKey: `escrow-consume:${room.id}:${participant.player_id}`,
+      roomId: room.id,
+      entryId: participant.entry_id,
+    })
+    if (posted) await setAccount(client, participant.player_id, account.balanceCents, escrowCents)
+  }
+  const winner = await ensureAccount(client, winnerId)
+  const winnerEntry = participants.find((row) => row.player_id === winnerId)?.entry_id ?? null
+  const balanceCents = winner.balanceCents + payoutCents
+  const paid = await postLedger(client, {
+    playerId: winnerId,
+    kind: 'payout',
+    amountCents: payoutCents,
+    balanceAfterCents: balanceCents,
+    escrowAfterCents: winner.escrowCents,
+    idempotencyKey: `payout:${room.id}`,
+    roomId: room.id,
+    entryId: winnerEntry,
+  })
+  if (paid) await setAccount(client, winnerId, balanceCents, winner.escrowCents)
+  await postLedger(client, {
+    playerId: null,
+    kind: 'fee',
+    amountCents: feeCents,
+    balanceAfterCents: null,
+    escrowAfterCents: null,
+    idempotencyKey: `fee:${room.id}`,
+    roomId: room.id,
+  })
+}
+
+/**
+ * Lazy settle for a room that finished before the ledger existed (or whose
+ * settle was somehow missed): idempotency keys make this a no-op once paid.
+ * Caller must hold the room row lock.
+ */
+async function settleIfFinished(
+  client: PoolClient,
+  room: { id: string; mode: RealtimeMode; seats: number; stake: number; status: string; champion_player_id: string | null },
+): Promise<void> {
+  if (room.status !== 'finished' || !room.champion_player_id) return
+  if ((await ledgerAmount(client, `payout:${room.id}`)) !== null) return
+  await settleRoom(client, room, room.champion_player_id)
 }
 
 // ---------------------------------------------------------------------------
@@ -400,6 +755,9 @@ async function finishMatch(
       [room.id, winnerId],
     )
     await markEntryDone(client, winnerId, room.id)
+    // Champion decided (arena final or 1v1): settle escrow -> payout + fee
+    // atomically in this transaction.
+    await settleRoom(client, room, winnerId)
     return
   }
 
@@ -523,6 +881,7 @@ async function buildState(
   playerToken?: string,
 ): Promise<RealtimeState> {
   const entry = await latestEntry(client, player.id)
+  const account = await accountForState(client, player.id)
   const base: RealtimeState = {
     playerId: player.id,
     ...(playerToken ? { playerToken } : {}),
@@ -540,6 +899,10 @@ async function buildState(
     opponentScore: null,
     bracket: null,
     championName: null,
+    balance: account.balanceCents / 100,
+    escrow: account.escrowCents / 100,
+    payout: null,
+    result: null,
     serverNow: new Date().toISOString(),
   }
   if (!entry || entry.status === 'cancelled') return base
@@ -612,6 +975,24 @@ async function buildState(
   else status = 'waiting_round'
 
   const iAmA = myMatch?.player_a === player.id
+  const finished = room.status === 'finished'
+  const isChampion = finished && room.champion_player_id === player.id
+  let payout: number | null = null
+  if (isChampion) {
+    const credited = await ledgerAmount(client, `payout:${room.id}`)
+    payout =
+      credited !== null ? credited / 100 : poolCentsFor(room.mode, room.seats, room.stake).payoutCents / 100
+  }
+  const result: RealtimeState['result'] =
+    finished && me ? (isChampion ? 'win' : 'loss') : null
+  // Terminal rooms have no running match; surface the last match's scores.
+  const scoreMatch =
+    myMatch ??
+    matchRows
+      .filter((m) => m.player_a === player.id || m.player_b === player.id)
+      .sort((x, y) => y.round - x.round)[0] ??
+    null
+  const scoreIAmA = scoreMatch?.player_a === player.id
   return {
     ...base,
     status,
@@ -631,28 +1012,141 @@ async function buildState(
           pool: poolFor(room.mode, room.seats, room.stake),
         }
       : null,
-    myScore: myMatch ? (iAmA ? myMatch.score_a : myMatch.score_b) : null,
-    opponentScore: myMatch ? (iAmA ? myMatch.score_b : myMatch.score_a) : null,
+    myScore: scoreMatch ? (scoreIAmA ? scoreMatch.score_a : scoreMatch.score_b) : null,
+    opponentScore: scoreMatch ? (scoreIAmA ? scoreMatch.score_b : scoreMatch.score_a) : null,
     bracket:
       matchRows.length > 0
         ? { rounds: [...rounds.entries()].map(([round, matches]) => ({ round, matches })) }
         : null,
     championName: nameOf(room.champion_player_id),
+    payout,
+    result,
   }
 }
 
 /** Lock + lazily resolve the player's current room, if any. */
 async function resolveCurrentRoom(client: PoolClient, playerId: string): Promise<void> {
   const entry = await latestEntry(client, playerId)
-  if (entry?.room_id && entry.status === 'matched') {
+  if (entry?.room_id && (entry.status === 'matched' || entry.status === 'done')) {
     const room = await lockRoom(client, entry.room_id)
-    if (room) await resolveRoom(client, room)
+    if (room) {
+      await resolveRoom(client, room)
+      const fresh = await lockRoom(client, entry.room_id)
+      if (fresh) await settleIfFinished(client, fresh)
+    }
   }
 }
 
 // ---------------------------------------------------------------------------
 // Public actions
 // ---------------------------------------------------------------------------
+
+/**
+ * Reuse the player behind a known token, otherwise mint a fresh player.
+ * Only the SHA-256 hash of the token is stored. `name` undefined keeps the
+ * stored name (new players default to 'Frog').
+ */
+async function resolveIdentity(
+  client: PoolClient,
+  playerToken: unknown,
+  name?: string,
+): Promise<{ player: PlayerRow; token: string }> {
+  if (typeof playerToken === 'string' && playerToken.length >= 16) {
+    const { rows } = await client.query<PlayerRow>(
+      'SELECT id, name, last_heartbeat_at FROM rt_players WHERE token_hash = $1',
+      [hashToken(playerToken)],
+    )
+    if (rows[0]) {
+      let player = rows[0]
+      if (name !== undefined && player.name !== name) {
+        await client.query('UPDATE rt_players SET name = $2 WHERE id = $1', [player.id, name])
+        player = { ...player, name }
+      }
+      await touchHeartbeat(client, player.id)
+      return { player, token: playerToken }
+    }
+  }
+  const token = randomBytes(32).toString('base64url')
+  const inserted = await client.query<PlayerRow>(
+    `INSERT INTO rt_players (id, token_hash, name) VALUES ($1, $2, $3)
+     RETURNING id, name, last_heartbeat_at`,
+    [randomUUID(), hashToken(token), name ?? 'Frog'],
+  )
+  return { player: inserted.rows[0], token }
+}
+
+export interface AccountInput {
+  playerToken?: unknown
+  token?: unknown
+  name?: unknown
+}
+
+/** Create/reuse the player, ensure the FPUSD account + grant, return state. */
+export async function accountRealtime(input: AccountInput): Promise<RealtimeState> {
+  const name =
+    typeof input.name === 'string' && input.name.trim().length > 0
+      ? sanitizeName(input.name)
+      : undefined
+  return inTransaction(async (client) => {
+    const { player, token } = await resolveIdentity(client, input.playerToken ?? input.token, name)
+    await ensureAccount(client, player.id)
+    await resolveCurrentRoom(client, player.id)
+    return buildState(client, player, token)
+  })
+}
+
+export interface AdventureInput {
+  token?: unknown
+  playerToken?: unknown
+  game: unknown
+  level: unknown
+  /** Ignored: the reward is always taken from the server level table. */
+  reward?: unknown
+  name?: unknown
+}
+
+/**
+ * Credit an Adventure level-clear reward from the server-side level table
+ * (adventureLevel), never the client-supplied amount. Idempotent per
+ * player+game+level (adventure:<playerId>:<game>:<level>); a repeat claim
+ * credits 0. A missing/unknown token mints a player like join does.
+ */
+export async function adventureRealtime(input: AdventureInput): Promise<RealtimeState> {
+  if (!REALTIME_GAMES.includes(input.game as RealtimeGame)) {
+    throw new RealtimeError(400, `game must be one of ${REALTIME_GAMES.join('|')}`)
+  }
+  if (
+    typeof input.level !== 'number' ||
+    !Number.isInteger(input.level) ||
+    input.level < 1 ||
+    input.level > 50
+  ) {
+    throw new RealtimeError(400, 'level must be an integer between 1 and 50')
+  }
+  const game = input.game as RealtimeGame
+  const level = input.level
+  const rewardCents = Math.round(adventureLevel(game, level).reward * 100)
+  const name =
+    typeof input.name === 'string' && input.name.trim().length > 0
+      ? sanitizeName(input.name)
+      : undefined
+  return inTransaction(async (client) => {
+    const { player, token } = await resolveIdentity(client, input.token ?? input.playerToken, name)
+    const account = await ensureAccount(client, player.id)
+    const balanceCents = account.balanceCents + rewardCents
+    const posted = await postLedger(client, {
+      playerId: player.id,
+      kind: 'adventure',
+      amountCents: rewardCents,
+      balanceAfterCents: balanceCents,
+      escrowAfterCents: account.escrowCents,
+      idempotencyKey: `adventure:${player.id}:${game}:${level}`,
+    })
+    if (posted) await setAccount(client, player.id, balanceCents, account.escrowCents)
+    const state = await buildState(client, player, token)
+    return { ...state, adventureReward: posted ? rewardCents / 100 : 0 }
+  })
+}
 
 export interface JoinInput {
   game: unknown
@@ -683,33 +1177,7 @@ export async function joinRealtime(input: JoinInput): Promise<RealtimeState> {
   const name = sanitizeName(input.name)
 
   return inTransaction(async (client) => {
-    // Identity: reuse a known token, otherwise mint a fresh player. Only the
-    // SHA-256 hash of the token is stored.
-    let player: PlayerRow | null = null
-    let token: string | null = null
-    if (typeof input.playerToken === 'string' && input.playerToken.length >= 16) {
-      const { rows } = await client.query<PlayerRow>(
-        'SELECT id, name, last_heartbeat_at FROM rt_players WHERE token_hash = $1',
-        [hashToken(input.playerToken)],
-      )
-      if (rows[0]) {
-        player = rows[0]
-        token = input.playerToken
-      }
-    }
-    if (!player) {
-      token = randomBytes(32).toString('base64url')
-      const inserted = await client.query<PlayerRow>(
-        `INSERT INTO rt_players (id, token_hash, name) VALUES ($1, $2, $3)
-         RETURNING id, name, last_heartbeat_at`,
-        [randomUUID(), hashToken(token), name],
-      )
-      player = inserted.rows[0]
-    } else if (player.name !== name) {
-      await client.query('UPDATE rt_players SET name = $2 WHERE id = $1', [player.id, name])
-      player = { ...player, name }
-    }
-    await touchHeartbeat(client, player.id)
+    const { player, token } = await resolveIdentity(client, input.playerToken, name)
 
     // Lock order everywhere in join: player, then bucket, then room rows.
     await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [`rt:player:${player.id}`])
@@ -727,35 +1195,53 @@ export async function joinRealtime(input: JoinInput): Promise<RealtimeState> {
         existing.seats === seats &&
         existing.stake === stake
       ) {
-        return buildState(client, player, token as string)
+        return buildState(client, player, token)
       }
       await client.query(
         `UPDATE rt_queue_entries SET status = 'cancelled', updated_at = now() WHERE id = $1`,
         [existing.id],
       )
+      // Bucket switch: refund the old entry's escrow before debiting anew.
+      await refundEscrow(client, player.id, existing.id, existing.room_id)
     } else if (existing?.status === 'matched' && existing.room_id) {
       const room = await lockRoom(client, existing.room_id)
-      if (room) await resolveRoom(client, room)
+      if (room) {
+        await resolveRoom(client, room)
+        const fresh = await lockRoom(client, existing.room_id)
+        if (fresh) await settleIfFinished(client, fresh)
+      }
       const { rows } = await client.query<{ status: string }>(
         'SELECT status FROM rt_room_players WHERE room_id = $1 AND player_id = $2',
         [existing.room_id, player.id],
       )
-      if (rows[0]?.status === 'active') return buildState(client, player, token as string)
+      if (rows[0]?.status === 'active') return buildState(client, player, token)
     }
 
     // Drop ghost queue entries (no heartbeat) so nobody pairs with a tab
-    // that was closed while waiting.
-    await client.query(
-      `UPDATE rt_queue_entries q SET status = 'cancelled', updated_at = now()
-       FROM rt_players p
-       WHERE p.id = q.player_id AND q.status = 'waiting'
+    // that was closed while waiting, refunding each ghost's escrow.
+    const { rows: ghostEntries } = await client.query<{ id: string; player_id: string }>(
+      `SELECT q.id, q.player_id FROM rt_queue_entries q
+       JOIN rt_players p ON p.id = q.player_id
+       WHERE q.status = 'waiting'
          AND q.game = $1 AND q.mode = $2 AND q.seats = $3 AND q.stake = $4
          AND q.player_id <> $5
-         AND p.last_heartbeat_at < now() - ($6 || ' seconds')::interval`,
+         AND p.last_heartbeat_at < now() - ($6 || ' seconds')::interval
+       ORDER BY q.player_id
+       FOR UPDATE OF q`,
       [game, mode, seats, stake, player.id, QUEUE_STALE_SECONDS],
     )
+    for (const ghost of ghostEntries) {
+      await client.query(
+        `UPDATE rt_queue_entries SET status = 'cancelled', updated_at = now() WHERE id = $1`,
+        [ghost.id],
+      )
+      await refundEscrow(client, ghost.player_id, ghost.id, null)
+    }
 
+    // Debit the stake into escrow before the entry exists; insufficient
+    // balance aborts the whole join (including any bucket-switch refund).
     const entryId = randomUUID()
+    await debitEscrow(client, player.id, entryId, stake * 100)
     await client.query(
       `INSERT INTO rt_queue_entries (id, player_id, game, mode, seats, stake)
        VALUES ($1, $2, $3, $4, $5, $6)`,
@@ -802,7 +1288,7 @@ export async function joinRealtime(input: JoinInput): Promise<RealtimeState> {
           [opponent.id, roomId, entryId],
         )
       }
-      return buildState(client, player, token as string)
+      return buildState(client, player, token)
     }
 
     // Arena: join the oldest filling room for this bucket, or open one.
@@ -832,11 +1318,15 @@ export async function joinRealtime(input: JoinInput): Promise<RealtimeState> {
         [room.id, player.id, QUEUE_STALE_SECONDS],
       )
       for (const ghost of ghosts) {
-        await client.query(
+        const { rows: ghostEntries } = await client.query<{ id: string }>(
           `UPDATE rt_queue_entries SET status = 'cancelled', updated_at = now()
-           WHERE player_id = $1 AND room_id = $2 AND status = 'matched'`,
+           WHERE player_id = $1 AND room_id = $2 AND status = 'matched'
+           RETURNING id`,
           [ghost.player_id, room.id],
         )
+        for (const ghostEntry of ghostEntries) {
+          await refundEscrow(client, ghost.player_id, ghostEntry.id, room.id)
+        }
       }
     }
 
@@ -885,7 +1375,7 @@ export async function joinRealtime(input: JoinInput): Promise<RealtimeState> {
         )
       }
     }
-    return buildState(client, player, token as string)
+    return buildState(client, player, token)
   })
 }
 
@@ -902,7 +1392,86 @@ export async function heartbeatRealtime(token: unknown): Promise<RealtimeState> 
   return getRealtimeState(token)
 }
 
-async function submitScore(token: unknown, rawScore: unknown, final: boolean): Promise<RealtimeState> {
+/**
+ * Anti-cheat score chain: every accepted score/finish appends an
+ * rt_score_events row hash-chained to the player's previous event in the
+ * match (sha256(prevHash:matchId:playerId:seq:score)). A client-supplied
+ * seq must strictly increase; aim/kart scores may drop only at a bounded rate (miss/crash) and may
+ * rise at most perSecond*dt + base since the last event; trading equity
+ * may move at most that much in either direction. Violations are 409 and
+ * roll back, so a rejected score is never recorded. Without a seq the
+ * server assigns last+1 and the same delta limits still apply.
+ */
+async function recordScoreEvent(
+  client: PoolClient,
+  game: RealtimeGame,
+  match: MatchRow,
+  playerId: string,
+  score: number,
+  rawSeq: unknown,
+  elapsedSeconds: number,
+): Promise<void> {
+  let seq: number | null = null
+  if (rawSeq !== undefined && rawSeq !== null) {
+    if (typeof rawSeq !== 'number' || !Number.isInteger(rawSeq) || rawSeq < 0 || rawSeq > 2_147_483_647) {
+      throw new RealtimeError(409, 'invalid score seq')
+    }
+    seq = rawSeq
+  }
+  const { rows } = await client.query<{
+    seq: number
+    score: number
+    hash: string
+    created_at: Date
+  }>(
+    `SELECT seq, score, hash, created_at FROM rt_score_events
+     WHERE match_id = $1 AND player_id = $2 ORDER BY seq DESC LIMIT 1`,
+    [match.id, playerId],
+  )
+  const last = rows[0] ?? null
+  if (seq !== null && last && seq <= last.seq) {
+    throw new RealtimeError(409, 'score seq must increase')
+  }
+  if (seq === null) seq = last ? last.seq + 1 : 1
+
+  const prevScore = last ? last.score : game === 'trading' ? 200 : 0
+  const dt = last
+    ? Math.max(0, (Date.now() - new Date(last.created_at).getTime()) / 1000)
+    : Math.max(0, elapsedSeconds)
+  const limits = SCORE_DELTA_LIMITS[game]
+  const maxDelta = limits.perSecond * dt + limits.base
+  const delta = score - prevScore
+  if (game === 'trading') {
+    if (Math.abs(delta) > maxDelta + 0.01) {
+      throw new RealtimeError(409, 'score change too large')
+    }
+  } else {
+    // Legit decreases exist (aim miss -25, kart crash -200); bound the drop
+    // rate instead of banning it, so final scores are never rejected.
+    const maxDrop = (game === 'aim' ? 300 : 600) * dt + 300
+    if (delta < -maxDrop - 0.01) throw new RealtimeError(409, 'score decrease too large')
+    if (delta > maxDelta + 0.01) throw new RealtimeError(409, 'score increase too fast')
+  }
+
+  const prevHash = last?.hash ?? 'GENESIS'
+  const hash = createHash('sha256')
+    .update(`${prevHash}:${match.id}:${playerId}:${seq}:${score.toFixed(2)}`)
+    .digest('hex')
+  const inserted = await client.query(
+    `INSERT INTO rt_score_events (id, match_id, player_id, seq, score, prev_hash, hash)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
+     ON CONFLICT (match_id, player_id, seq) DO NOTHING RETURNING id`,
+    [randomUUID(), match.id, playerId, seq, score, prevHash, hash],
+  )
+  if (inserted.rows.length === 0) throw new RealtimeError(409, 'score seq must increase')
+}
+
+async function submitScore(
+  token: unknown,
+  rawScore: unknown,
+  final: boolean,
+  rawSeq?: unknown,
+): Promise<RealtimeState> {
   return inTransaction(async (client) => {
     const player = await playerByToken(client, token)
     await touchHeartbeat(client, player.id)
@@ -941,6 +1510,7 @@ async function submitScore(token: unknown, rawScore: unknown, final: boolean): P
 
     const elapsed = Math.min(MATCH_DURATION_SECONDS, (now - startsAt) / 1000)
     const score = clampScore(room.game, rawScore, elapsed)
+    await recordScoreEvent(client, room.game, match, player.id, score, rawSeq, elapsed)
     const scoreColumn = iAmA ? 'score_a' : 'score_b'
     if (final) {
       const finalColumn = iAmA ? 'final_a' : 'final_b'
@@ -962,12 +1532,12 @@ async function submitScore(token: unknown, rawScore: unknown, final: boolean): P
   })
 }
 
-export function scoreRealtime(token: unknown, score: unknown): Promise<RealtimeState> {
-  return submitScore(token, score, false)
+export function scoreRealtime(token: unknown, score: unknown, seq?: unknown): Promise<RealtimeState> {
+  return submitScore(token, score, false, seq)
 }
 
-export function finishRealtime(token: unknown, score: unknown): Promise<RealtimeState> {
-  return submitScore(token, score, true)
+export function finishRealtime(token: unknown, score: unknown, seq?: unknown): Promise<RealtimeState> {
+  return submitScore(token, score, true, seq)
 }
 
 export async function leaveRealtime(token: unknown): Promise<RealtimeState> {
@@ -983,6 +1553,7 @@ export async function leaveRealtime(token: unknown): Promise<RealtimeState> {
         `UPDATE rt_queue_entries SET status = 'cancelled', updated_at = now() WHERE id = $1`,
         [entry.id],
       )
+      await refundEscrow(client, player.id, entry.id, entry.room_id)
       return buildState(client, player)
     }
     if (!entry.room_id) return buildState(client, player)
@@ -998,12 +1569,14 @@ export async function leaveRealtime(token: unknown): Promise<RealtimeState> {
         `UPDATE rt_queue_entries SET status = 'cancelled', updated_at = now() WHERE id = $1`,
         [entry.id],
       )
+      await refundEscrow(client, player.id, entry.id, room.id)
       const { rows } = await client.query<{ count: string }>(
         'SELECT COUNT(*) AS count FROM rt_room_players WHERE room_id = $1',
         [room.id],
       )
       if (Number(rows[0].count) === 0) {
         await client.query(`UPDATE rt_rooms SET status = 'cancelled' WHERE id = $1`, [room.id])
+        await refundRoomEntries(client, room.id)
       }
       return buildState(client, player)
     }

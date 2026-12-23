@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import {
   RealtimeError,
+  accountRealtime,
+  adventureRealtime,
   finishRealtime,
   getRealtimeState,
   heartbeatRealtime,
@@ -40,8 +42,9 @@ export async function GET(request: Request) {
   }
 }
 
-// POST /api/realtime with { action: 'join' | 'score' | 'finish' |
-// 'heartbeat' | 'leave', ... }. Every action returns the same state shape.
+// POST /api/realtime with { action: 'account' | 'adventure' | 'join' |
+// 'score' | 'finish' | 'heartbeat' | 'leave', ... }. Every action returns
+// the same state shape (including server-authoritative balance/escrow).
 export async function POST(request: Request) {
   let body: Record<string, unknown>
   try {
@@ -51,6 +54,21 @@ export async function POST(request: Request) {
   }
   try {
     switch (body.action) {
+      case 'account': {
+        const state = await accountRealtime({ playerToken: body.playerToken, name: body.name })
+        return NextResponse.json(state, { headers: noStore })
+      }
+      case 'adventure': {
+        const state = await adventureRealtime({
+          token: body.token,
+          playerToken: body.playerToken,
+          game: body.game,
+          level: body.level,
+          reward: body.reward,
+          name: body.name,
+        })
+        return NextResponse.json(state, { headers: noStore })
+      }
       case 'join': {
         const state = await joinRealtime({
           game: body.game,
@@ -63,16 +81,16 @@ export async function POST(request: Request) {
         return NextResponse.json(state, { headers: noStore })
       }
       case 'score':
-        return NextResponse.json(await scoreRealtime(body.token, body.score), { headers: noStore })
+        return NextResponse.json(await scoreRealtime(body.token, body.score, body.seq), { headers: noStore })
       case 'finish':
-        return NextResponse.json(await finishRealtime(body.token, body.score), { headers: noStore })
+        return NextResponse.json(await finishRealtime(body.token, body.score, body.seq), { headers: noStore })
       case 'heartbeat':
         return NextResponse.json(await heartbeatRealtime(body.token), { headers: noStore })
       case 'leave':
         return NextResponse.json(await leaveRealtime(body.token), { headers: noStore })
       default:
         return NextResponse.json(
-          { error: "action must be one of join|score|finish|heartbeat|leave" },
+          { error: "action must be one of account|adventure|join|score|finish|heartbeat|leave" },
           { status: 400, headers: noStore },
         )
     }

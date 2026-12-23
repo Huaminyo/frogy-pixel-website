@@ -18,7 +18,7 @@ const STAKES = [1, 5, 10]
 const MIN_STAKE = 1
 const MAX_STAKE = 10
 type Mode = PlayMode
-type OnlineStatus = { playerId?: string; playerToken?: string; name?: string; status: string; queuePosition?: number; roomId?: string | null; seats?: number; room?: { filled: number; seats: number; status: string } | null; myScore?: number; opponentScore?: number; result?: string | null; payout?: number; match?: { id: string; round: number; opponentName: string | null; startsAt: string; endsAt: string; pool?: { gross: number; fee: number; payout: number } } | null }
+type OnlineStatus = { playerId?: string; playerToken?: string; name?: string; status: string; queuePosition?: number; roomId?: string | null; seats?: number; room?: { filled: number; seats: number; status: string } | null; myScore?: number; opponentScore?: number; result?: string | null; payout?: number; balance?: number; escrow?: number; match?: { id: string; round: number; opponentName: string | null; startsAt: string; endsAt: string; pool?: { gross: number; fee: number; payout: number } } | null }
 const MODES: { id: Mode; name: string; desc: string }[] = [
   { id: 'practice', name: 'Practice', desc: '60s simulated rival' },
   { id: 'adventure', name: 'Adventure', desc: 'Levels · no timer' },
@@ -142,6 +142,7 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
   const onlineMatchRef = useRef('')
   const stakePaidRef = useRef(false)
   const creditedRef = useRef('')
+  const seqRef = useRef(0)
   const scoreRef = useRef(0)
   const adventure = adventureLevel(game, level)
   const isOnline = mode === '1v1' || mode === 'arena'
@@ -176,6 +177,11 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
     setUnlocked(savedUnlocked); setLevel(savedUnlocked)
     setPlayerName(localStorage.getItem('frogy-player-name') || `Frog-${Math.floor(1000 + Math.random() * 9000)}`)
     onlineTokenRef.current = localStorage.getItem('frogy-player-token') || ''
+    fetch('/api/realtime', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'account', playerToken: onlineTokenRef.current || undefined, name: localStorage.getItem('frogy-player-name') || undefined }) })
+      .then(r => r.json()).then(data => {
+        if (data.playerToken) { onlineTokenRef.current = data.playerToken; localStorage.setItem('frogy-player-token', data.playerToken) }
+        if (typeof data.balance === 'number') setBalance(data.balance)
+      }).catch(() => {})
     setLoaded(true)
     forceLandscapeFullscreen()
     const onGesture = () => forceLandscapeFullscreen()
@@ -198,16 +204,12 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
     if (next.playerToken) { onlineTokenRef.current = next.playerToken; localStorage.setItem('frogy-player-token', next.playerToken) }
     setOnline(next)
     if (next.match && next.match.id !== onlineMatchRef.current && !playing && count < 0) {
-      onlineMatchRef.current = next.match.id
+      onlineMatchRef.current = next.match.id; seqRef.current = 0
       setResult(''); settledRef.current = -1; scoreRef.current = 0; setMyScore(0)
       setMatchId(m => m + 1); setCount(3)
     }
     const payout = Number(next.payout || next.match?.pool?.payout || poolFor(mode === 'arena' ? seats : 2, stake, mode === 'arena' ? 0.1 : 0.05).payout)
-    const terminalWin = next.status === 'champion' || (mode === '1v1' && next.result === 'win')
-    if (terminalWin && payout > 0 && creditedRef.current !== `${next.roomId || ''}-${next.status}`) {
-      creditedRef.current = `${next.roomId || ''}-${next.status}`
-      setBalance(b => b + payout)
-    }
+    if (typeof next.balance === 'number') setBalance(next.balance)
     if (!playing && count < 0 && (next.status === 'champion' || next.status === 'eliminated' || next.status === 'waiting_round' || next.result)) {
       const label = next.status === 'champion' ? `${mode === 'arena' ? 'CHAMPION · Rank 1' : 'WIN'} · +$${payout.toLocaleString('en-US')} FPUSD`
         : next.status === 'waiting_round' ? 'WIN · Next Arena round soon'
@@ -230,15 +232,32 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
   }, [applyOnline])
 
   useEffect(() => {
-    if (!online) return
-    const t = setInterval(pollOnline, 1000)
-    return () => clearInterval(t)
-  }, [online, pollOnline])
+    if (!online || !onlineTokenRef.current) return
+    // Persistent push channel: WebSocket gateway when configured, else SSE.
+    // Polling stays only as a fallback if the stream errors repeatedly.
+    const wsUrl = process.env.NEXT_PUBLIC_FROGY_WS_URL
+    let closed = false
+    let fallback: ReturnType<typeof setInterval> | null = null
+    const startFallback = () => { if (!fallback && !closed) fallback = setInterval(pollOnline, 1000) }
+    if (wsUrl) {
+      const ws = new WebSocket(wsUrl)
+      ws.onopen = () => ws.send(JSON.stringify({ type: 'auth', token: onlineTokenRef.current }))
+      ws.onmessage = (ev) => { try { const m = JSON.parse(ev.data); if (m.type === 'state') applyOnline(m.state) } catch { /* ignore */ } }
+      ws.onerror = startFallback
+      ws.onclose = startFallback
+      return () => { closed = true; if (fallback) clearInterval(fallback); ws.close() }
+    }
+    const es = new EventSource(`/api/realtime/stream?token=${encodeURIComponent(onlineTokenRef.current)}`)
+    es.addEventListener('state', (ev) => { try { applyOnline(JSON.parse((ev as MessageEvent).data)) } catch { /* ignore */ } })
+    es.onerror = startFallback
+    return () => { closed = true; if (fallback) clearInterval(fallback); es.close() }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [Boolean(online), pollOnline])
 
   useEffect(() => {
     if (!playing || !isOnline) return
     const send = () => {
-      fetch('/api/realtime', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'score', token: onlineTokenRef.current, score: scoreRef.current }) }).catch(() => {})
+      fetch('/api/realtime', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'score', token: onlineTokenRef.current, score: scoreRef.current, seq: ++seqRef.current }) }).catch(() => {})
     }
     send()
     const t = setInterval(send, 2000)
@@ -252,7 +271,7 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
     scoreRef.current = score
     if (isOnline) {
       setResult('Submitting score…')
-      fetch('/api/realtime', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'finish', token: onlineTokenRef.current, score }) })
+      fetch('/api/realtime', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'finish', token: onlineTokenRef.current, score, seq: ++seqRef.current }) })
         .then(r => r.json()).then(data => { if (data.status) applyOnline(data); pollOnline() })
         .catch(() => setResult('Score submit failed. Keep this page open.'))
       return
@@ -262,7 +281,8 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
     if (mode === 'adventure' && win) {
       const next = Math.min(50, Math.max(unlocked, level + 1))
       setUnlocked(next); localStorage.setItem(`frogy-adventure-${game}`, String(next))
-      setBalance(b => b + adventure.reward)
+      fetch('/api/realtime', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'adventure', token: onlineTokenRef.current || undefined, game, level }) })
+        .then(r => r.json()).then(data => { if (data.playerToken) { onlineTokenRef.current = data.playerToken; localStorage.setItem('frogy-player-token', data.playerToken) } if (typeof data.balance === 'number') setBalance(data.balance) }).catch(() => {})
       setResult(`LEVEL ${level} CLEAR · ${label} · +$${adventure.reward} FPUSD · Level ${next} unlocked`)
     } else if (mode === 'adventure') {
       setResult(`LEVEL ${level} FAILED · ${label} · Target ${game === 'trading' ? '$' + opponent.toFixed(2) : Math.round(opponent).toLocaleString()}`)
@@ -285,7 +305,7 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
       const r = await fetch('/api/realtime', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'join', game, mode, seats: mode === 'arena' ? seats : 2, stake, name: cleanName, playerToken: onlineTokenRef.current || undefined }) })
       const data = await r.json()
       if (!r.ok) throw new Error(data.error || 'Matchmaking unavailable')
-      if (!stakePaidRef.current) { setBalance(b => b - effStake); stakePaidRef.current = true }
+      stakePaidRef.current = true
       creditedRef.current = ''; onlineMatchRef.current = ''
       applyOnline(data)
     } catch (e) {
@@ -294,11 +314,11 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
   }
 
   async function cancelOnline() {
-    const wasQueued = online?.status === 'queued'
     try {
-      await fetch('/api/realtime', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'leave', token: onlineTokenRef.current }) })
+      const r = await fetch('/api/realtime', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'leave', token: onlineTokenRef.current }) })
+      const data = await r.json().catch(() => null)
+      if (data && typeof data.balance === 'number') setBalance(data.balance)
     } catch { /* local exit still applies */ }
-    if (wasQueued && stakePaidRef.current) setBalance(b => b + effStake)
     stakePaidRef.current = false; onlineMatchRef.current = ''; setOnline(null); setResult('')
   }
 
@@ -332,7 +352,8 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
             <div className="flex items-center gap-3">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[.22em] text-neutral-500">Balance · FPUSD</p>
-                <p className="mt-1 text-3xl font-black text-white">${balance.toLocaleString('en-US')}</p>
+                <p className="mt-1 text-3xl font-black text-white">${balance.toLocaleString('en-US', { maximumFractionDigits: 2 })}</p>
+                {online && typeof online.escrow === 'number' && online.escrow > 0 && <p className="mt-0.5 text-xs font-bold text-amber-300">${online.escrow.toLocaleString('en-US', { maximumFractionDigits: 2 })} in escrow</p>}
               </div>
               <div className="ml-auto flex gap-2">
                 <button aria-label="How to play" title="How to play" onClick={() => setModal('how')} className="grid h-11 w-11 place-items-center rounded-full border border-neutral-800 bg-neutral-900 text-lg font-black text-neutral-200 transition hover:border-lime-400 hover:text-lime-300">?</button>
@@ -390,7 +411,7 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
                   className="w-14 bg-transparent text-right font-black outline-none disabled:opacity-40" /> FPUSD</span>
               </label>
               <p className="mt-1 text-xs text-neutral-500">Entry $1–$10 FPUSD per match.</p>
-              {balance < 10 && <button className="mt-3 text-sm font-bold text-lime-300 hover:text-lime-200" onClick={() => setBalance(START_FPUSD)}>Top up to $5,000 FPUSD</button>}
+              {balance < 1 && <p className="mt-3 text-sm font-bold text-amber-300">Balance below $1 FPUSD. Clear Adventure levels to earn more.</p>}
             </div>
             <div className="mt-auto">
               {online && !playing ? (

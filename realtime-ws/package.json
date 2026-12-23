@@ -1,0 +1,1 @@
+{"dependencies":{"ws":"^8.18.0"},"name":"frogy-realtime-ws","private":true,"scripts":{"start":"node server.mjs","test":"node test.mjs"},"type":"module"}

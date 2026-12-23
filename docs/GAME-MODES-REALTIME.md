@@ -1,6 +1,6 @@
 # Game Modes — Realtime Human-vs-Human Foundation
 
-Backend foundation for real player-vs-player **1v1** and **Arena** (single
+Backend for real player-vs-player **1v1** and **Arena** (single
 elimination bracket) across the three games: `trading`, `aim`, `kart`.
 
 Code: `lib/realtime.ts` (logic), `lib/realtime-db.ts` (own `pg` pool on the
@@ -172,3 +172,27 @@ avoid colliding with the whitelist/score tables in the same Neon database:
 4. `leave` on backing out; stop polling on `champion`/`eliminated`/`idle`.
 5. Before real stakes: server-side FPUSD ledger (debit on join, credit
    `pool.payout` to champion) — until then stakes are honor-system.
+
+## Online penuh update (23 Dec 2026)
+
+- **FPUSD ledger server-authoritative** (`rt_accounts` + `rt_ledger`, integer
+  cents): $5,000 starting grant once per player, stake $1-$10 debited to
+  escrow on join, refunded on queue/filling-room leave or ghost eviction,
+  champion payout + service fee (1v1 5%, Arena 10%) credited atomically with
+  idempotency keys (`grant:`, `escrow:`, `refund:`, `payout:`, `fee:`).
+  Adventure level rewards credit through the same ledger, once per
+  player+game+level, amount taken from the server level table.
+- **Push channel**: `GET /api/realtime/stream?token=` is a persistent SSE
+  connection; the server pushes authoritative state changes within ~500ms
+  and the stream doubles as heartbeat. A standalone WebSocket gateway lives
+  in `realtime-ws/` (forwards actions to this API, pushes state); set
+  `NEXT_PUBLIC_FROGY_WS_URL` once it is deployed on a persistent host
+  (Cloudflare/PartyKit/Render/Fly/VPS — needs the owner's account login).
+  Client order: WebSocket -> SSE -> polling fallback.
+- **Anti-cheat**: score submissions carry a monotonic `seq`; the server
+  stores a hash-chained `rt_score_events` log, rejects replayed/out-of-order
+  seq, score decreases (aim/kart) and impossible score velocity. Full
+  input-replay simulation is still future work.
+- **Tests**: `scripts/test-realtime-e2e.mjs` (2-client 1v1 + 8-client Arena
+  + ledger/refund/idempotency) and `realtime-ws/test.mjs` (2 WebSocket
+  clients through the gateway).
