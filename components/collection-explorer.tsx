@@ -20,6 +20,8 @@ function FrogyPixelCard({ token, onOpen }: { token: FrogyPixelToken; onOpen: (to
   const style = {
     '--rarity-color': `var(--rarity-${token.tier.toLowerCase()})`,
   } as CSSProperties
+  const [loaded, setLoaded] = useState(false)
+  const [retry, setRetry] = useState(0)
 
   return (
     <button
@@ -37,12 +39,15 @@ function FrogyPixelCard({ token, onOpen }: { token: FrogyPixelToken; onOpen: (to
           <span className="nft-token-id">FROGY PIXEL #{token.token}</span>
         </span>
         <span className="nft-card-art-frame">
+          {!loaded && <span className="nft-card-loading" role="status">LOADING #{token.token}</span>}
           <img
             className="nft-card-animation"
-            src={token.imageUrl}
+            src={retry ? `${token.imageUrl}?retry=${retry}` : token.imageUrl}
             alt=""
             loading="lazy"
             decoding="async"
+            onLoad={() => setLoaded(true)}
+            onError={() => { if (retry < 2) setRetry(retry + 1) }}
           />
         </span>
       </span>
@@ -64,6 +69,9 @@ export function CollectionExplorer() {
   const [activeRarity, setActiveRarity] = useState('All')
   const [currentSlide, setCurrentSlide] = useState(1)
   const [slideJump, setSlideJump] = useState('')
+  const [tokenSearch, setTokenSearch] = useState('')
+  const [searchError, setSearchError] = useState('')
+  const [traits, setTraits] = useState<{ trait_type: string; value: string | number }[] | null>(null)
   const [selectedTokenId, setSelectedTokenId] = useState<number | null>(null)
   const [isClosing, setIsClosing] = useState(false)
   const dialogRef = useRef<HTMLDivElement>(null)
@@ -177,6 +185,17 @@ export function CollectionExplorer() {
     setCurrentSlide((slide) => Math.min(slide, slideCount))
   }, [slideCount])
 
+  useEffect(() => {
+    setTraits(null)
+    if (!selectedTokenId) return
+    let live = true
+    fetch(`https://cdn.jsdelivr.net/gh/Huaminyo/frogy-pixel-website@main/public/testnet-metadata/${selectedTokenId}.json`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (live && d?.attributes) setTraits(d.attributes) })
+      .catch(() => {})
+    return () => { live = false }
+  }, [selectedTokenId])
+
   function handleBackdropClick(event: MouseEvent<HTMLDivElement>) {
     if (event.target === event.currentTarget) closeDetails()
   }
@@ -191,6 +210,17 @@ export function CollectionExplorer() {
     setActiveRarity(rarity)
     setCurrentSlide(1)
     setSlideJump('')
+  }
+
+  function searchToken(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const id = Number.parseInt(tokenSearch.replace('#', ''), 10)
+    const token = collection?.tokens.find((t) => t.token === id)
+    if (!token) { setSearchError('Enter a token number from 1 to 10,000.'); return }
+    setSearchError('')
+    setActiveCategory('All'); setActiveRarity('All')
+    setCurrentSlide(Math.ceil(id / itemsPerSlide))
+    setSelectedTokenId(id)
   }
 
   function jumpToSlide(event: FormEvent<HTMLFormElement>) {
@@ -254,6 +284,14 @@ export function CollectionExplorer() {
                 </div>
               </div>
             </div>
+
+            <form className="collection-search" onSubmit={searchToken} role="search">
+              <label htmlFor="collection-token-search">Find token</label>
+              <input id="collection-token-search" inputMode="numeric" placeholder="Token number, e.g. 9456"
+                value={tokenSearch} onChange={(e) => setTokenSearch(e.target.value)} />
+              <button type="submit" className="collection-page-button">SEARCH</button>
+              {searchError && <span role="alert">{searchError}</span>}
+            </form>
 
             <div className="collection-results-bar">
               <p className="collection-counter" aria-live="polite">
@@ -336,6 +374,19 @@ export function CollectionExplorer() {
                         <div><dt>CATEGORY</dt><dd>{selectedToken.category}</dd></div>
                         <div><dt>CATEGORY SIZE</dt><dd>{selectedCategoryCount.toLocaleString('en-US')} tokens</dd></div>
                       </dl>
+                      {traits ? (
+                        <dl className="nft-detail-facts" aria-label="Token traits">
+                          {traits.filter((t) => !['Category', 'Tier'].includes(t.trait_type)).map((t) => (
+                            <div key={t.trait_type}><dt>{t.trait_type.toUpperCase()}</dt><dd>{String(t.value)}</dd></div>
+                          ))}
+                        </dl>
+                      ) : <p className="nft-detail-description">Loading traits…</p>}
+                      <p className="nft-detail-description">
+                        <a href={`https://cdn.jsdelivr.net/gh/Huaminyo/frogy-pixel-website@main/public/testnet-metadata/${selectedToken.token}.json`} target="_blank" rel="noopener noreferrer">Metadata JSON</a>
+                        {' · '}
+                        <a href="https://sepolia.etherscan.io/address/0x11fb19f6fA8602f9ADAffC3C6E50Bae626Aa6d0d" target="_blank" rel="noopener noreferrer">Sepolia staging contract</a>
+                        {' · Owner shows on Etherscan after a testnet claim. Mainnet is not deployed.'}
+                      </p>
                     </div>
                   </div>
                   <nav className="nft-detail-navigation" aria-label="Token navigation">

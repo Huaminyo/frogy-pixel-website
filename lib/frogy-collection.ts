@@ -108,7 +108,8 @@ export function parseCollectionIndex(value: unknown): CollectionData {
   }
 
   const categories = [...new Set(tokens.map(({ category }) => category))]
-  const rarities = [...new Set(tokens.map(({ tier }) => tier))]
+  const rarityOrder = ['Mythic', 'Legendary', 'Epic', 'Rare', 'Common']
+  const rarities = rarityOrder.filter((r) => tokens.some(({ tier }) => tier === r))
   const filterCounts: CollectionFilterCounts = {}
 
   for (const category of ['All', ...categories]) {

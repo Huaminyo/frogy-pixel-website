@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect } from 'react'
 import useSWR from 'swr'
 import { AgentsRegistry } from '@/components/agents-registry'
 import { CollectionExplorer } from '@/components/collection-explorer'
@@ -85,6 +86,18 @@ function Footer() {
 }
 
 export default function FrogHub() {
+  useEffect(() => {
+    const ids = ['top', 'whitelist', 'divisions', 'collection', 'agents', 'rules']
+    const hash = window.location.hash.slice(1)
+    if (ids.includes(hash)) document.getElementById(hash)?.scrollIntoView()
+    const observer = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (e.isIntersecting) history.replaceState(null, '', `#${e.target.id}`)
+      }
+    }, { rootMargin: '-40% 0px -55% 0px' })
+    ids.forEach((id) => { const el = document.getElementById(id); if (el) observer.observe(el) })
+    return () => observer.disconnect()
+  }, [])
   return (
     <>
       <SiteHeader />

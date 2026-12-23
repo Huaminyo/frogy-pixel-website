@@ -1,7 +1,7 @@
 'use client'
 // Frogy Pixel Sepolia staging. Test FP, simulated quest/match, real testnet mint.
 // No real funds, no seed phrase, never enter a private key here.
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 
 const CONTRACT = process.env.NEXT_PUBLIC_TESTNET_CONTRACT ||
   '0x11fb19f6fA8602f9ADAffC3C6E50Bae626Aa6d0d'
@@ -20,6 +20,8 @@ export default function TestnetPage() {
   const [pack, setPack] = useState<{ tokenIds: number[]; rarities: string[] } | null>(null)
   const [busy, setBusy] = useState(false)
   const [questDone, setQuestDone] = useState(false)
+  const busyRef = useRef(false)
+  const [imgRetry, setImgRetry] = useState<Record<number, number>>({})
   const say = (s: string) => setLog(l => [s, ...l].slice(0, 30))
 
   const api = useCallback(async (action: string, extra: Record<string, unknown> = {}) => {
@@ -63,9 +65,12 @@ export default function TestnetPage() {
   }
 
   async function redeemAndClaim(tier: number) {
+    if (busyRef.current) return
+    if (!window.confirm(`Redeem ${TIERS[tier]} pack for ${COSTS[tier].toLocaleString('en-US')} test FP? This burns test FP once.`)) return
+    busyRef.current = true
     setBusy(true); setPack(null)
     const v = await api('redeem', { tier })
-    if (!v.ok) { say(v.error || 'Redeem failed.'); setBusy(false); return }
+    if (!v.ok) { say(v.error || 'Redeem failed.'); busyRef.current = false; setBusy(false); return }
     say(`${TIERS[tier]} pack voucher ready. Confirm claim in wallet, fee 0.001 Sepolia ETH.`)
     try {
       const e = eth()!
@@ -85,6 +90,7 @@ export default function TestnetPage() {
       setPack({ tokenIds: v.tokenIds, rarities: v.rarities })
     } catch { say('Claim cancelled or failed in wallet. Voucher stays valid until expiry.') }
     const state = await api('state'); if (!state.error) setFp(state.fp)
+    busyRef.current = false
     setBusy(false)
   }
 
@@ -136,7 +142,7 @@ export default function TestnetPage() {
         <div className="mt-2 flex flex-wrap gap-2">
           {TIERS.map((t, i) =>
             <button key={t} className={btn} disabled={busy} onClick={() => redeemAndClaim(i)}>
-              {t} pack · {COSTS[i]} test FP</button>)}
+              {busy ? 'Processing…' : `${t} pack · ${COSTS[i].toLocaleString('en-US')} test FP`}</button>)}
         </div>
       </>}
 
@@ -146,8 +152,13 @@ export default function TestnetPage() {
           {pack.tokenIds.map((id, i) => (
             <figure key={id} className="rounded border border-neutral-800 p-2 text-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img alt={`Frogy Pixel #${id}`} className="aspect-square w-full object-contain"
-                src={`https://cdn.jsdelivr.net/gh/Huaminyo/frogy-pixel-assets@main/images/${id}.gif`} />
+              <span className="relative block aspect-square w-full bg-neutral-900">
+                <span className="absolute inset-0 grid place-items-center text-xs text-neutral-500">Loading #{id}…</span>
+                <img alt={`Frogy Pixel #${id}`} loading="eager" decoding="async"
+                  className="relative aspect-square w-full object-contain"
+                  onError={() => setImgRetry(r => ({ ...r, [id]: (r[id] || 0) + 1 }))}
+                  src={`https://cdn.jsdelivr.net/gh/Huaminyo/frogy-pixel-assets@main/images/${id}.gif${imgRetry[id] ? `?retry=${imgRetry[id]}` : ''}`} />
+              </span>
               <figcaption className="mt-1 text-sm">#{id} · {pack.rarities[i]}<br />
                 <a className="text-lime-400 underline"
                   href={`https://sepolia.etherscan.io/nft/${CONTRACT}/${id}`}>Etherscan</a>
