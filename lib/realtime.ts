@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import type { PoolClient } from 'pg'
-import { adventureLevel } from './game-modes'
+import { adventureLevel, AIM_SCORE, KART_SCORE } from './game-modes'
 import { ADVENTURE_DAILY_CAP_FPUSD, DAILY_QUEST_CAP_FPUSD, PACK_PRICES_FPUSD, STARTING_GRANT_FPUSD, type PackTier } from './economy'
 import { getRealtimePool } from './realtime-db'
 
@@ -45,14 +45,15 @@ const FEE_RATE: Record<RealtimeMode, number> = { '1v1': 0.05, arena: 0.1 }
 export const STARTING_GRANT_CENTS = STARTING_GRANT_FPUSD * 100
 export const STARTING_BALANCE_CENTS = STARTING_GRANT_CENTS
 
-// Plausible score ceilings per game, derived from the client mechanics in
-// components/play-game.tsx (trading: $200 portfolio for 60s; aim: max
-// +200/hit; kart: distance + 150/coin + 300/shell). Scores are clamped to
-// these bounds server-side; the client can never report above them.
+// Plausible score ceilings per game, derived from the shared calibration
+// in lib/game-modes.ts (aim: +40..80/hit with a 350ms shot cooldown;
+// kart: distance/30 + 100/coin + 200/shell - 150/crash). Scores are
+// clamped to these bounds server-side; the client can never report above
+// them, and score never mints FPUSD — it only decides the stake pool.
 const SCORE_BOUNDS: Record<RealtimeGame, { min: number; max: number; perSecond: number; base: number }> = {
   trading: { min: 0, max: 2_000, perSecond: Number.POSITIVE_INFINITY, base: 2_000 },
-  aim: { min: 0, max: 30_000, perSecond: 600, base: 1_000 },
-  kart: { min: 0, max: 20_000, perSecond: 900, base: 1_500 },
+  aim: { min: 0, max: AIM_SCORE.serverMax, perSecond: AIM_SCORE.serverPerSecond, base: AIM_SCORE.serverBase },
+  kart: { min: 0, max: KART_SCORE.serverMax, perSecond: KART_SCORE.serverPerSecond, base: KART_SCORE.serverBase },
 }
 
 // Anti-cheat rate limits between consecutive accepted score events:
@@ -60,8 +61,8 @@ const SCORE_BOUNDS: Record<RealtimeGame, { min: number; max: number; perSecond: 
 // perSecond*dt + base; trading equity may move at most that much either way.
 const SCORE_DELTA_LIMITS: Record<RealtimeGame, { perSecond: number; base: number }> = {
   trading: { perSecond: 400, base: 600 },
-  aim: { perSecond: 600, base: 400 },
-  kart: { perSecond: 900, base: 600 },
+  aim: { perSecond: AIM_SCORE.serverPerSecond, base: AIM_SCORE.serverBase },
+  kart: { perSecond: KART_SCORE.serverPerSecond, base: KART_SCORE.serverBase },
 }
 
 export type RealtimeStatus =
@@ -1570,9 +1571,9 @@ async function recordScoreEvent(
       throw new RealtimeError(409, 'score change too large')
     }
   } else {
-    // Legit decreases exist (aim miss -25, kart crash -200); bound the drop
+    // Legit decreases exist (aim miss -25, kart crash -150); bound the drop
     // rate instead of banning it, so final scores are never rejected.
-    const maxDrop = (game === 'aim' ? 300 : 600) * dt + 300
+    const maxDrop = (game === 'aim' ? 100 : 300) * dt + (game === 'aim' ? 50 : 200)
     if (delta < -maxDrop - 0.01) throw new RealtimeError(409, 'score decrease too large')
     if (delta > maxDelta + 0.01) throw new RealtimeError(409, 'score increase too fast')
   }

@@ -13,6 +13,40 @@ export function poolFor(seats: number, stake: number, feeRate = ARENA_SERVICE_FE
   return { gross, fee, payout: gross - fee }
 }
 
+/**
+ * Score calibration (60-second match, Monte Carlo in
+ * scripts/test-score-calibration.mjs). Scores only decide who wins a
+ * stake pool; they never mint FPUSD. Ordinary play lands near 2.5k in
+ * Aim and 2.8k in Kart, skilled play near 7.1k / 5.0k, so neither game
+ * is a free Practice win or a faster route to a pack.
+ */
+export const AIM_SCORE = {
+  hitBase: 40,
+  comboStep: 4,
+  comboCap: 10, // best hit = 80
+  missPenalty: 25,
+  shotCooldownMs: 350,
+  practiceOpponentMin: 2_200,
+  practiceOpponentMax: 3_200,
+  serverMax: 12_000,
+  serverPerSecond: 300,
+  serverBase: 300,
+} as const
+
+export const KART_SCORE = {
+  coin: 100,
+  shellHit: 200,
+  crashPenalty: 150,
+  // 410 speed = 820 distance points/minute; full boost = 1,240. Driving
+  // alone can no longer beat the Practice rival or clear Adventure L1.
+  distanceDivisor: 30,
+  practiceOpponentMin: 2_400,
+  practiceOpponentMax: 3_400,
+  serverMax: 9_000,
+  serverPerSecond: 350,
+  serverBase: 500,
+} as const
+
 export type AdventureLevel = {
   level: number
   targetScore: number
@@ -51,11 +85,11 @@ export function adventureLevel(game: PlayGameId, rawLevel: number): AdventureLev
     maxDrawdown: Math.max(25, 100 - level * 3),
   }
   if (game === 'aim') {
-    const targetScore = 800 + (level - 1) * 400
+    const targetScore = 1_600 + (level - 1) * 350
     return { ...base, targetScore, targetLabel: `Reach ${targetScore.toLocaleString('en-US')} points`, ruleLabel: `No timer · ${base.missLimit} misses max · smaller, faster target` }
   }
   if (game === 'kart') {
-    const targetScore = 1400 + (level - 1) * 550
+    const targetScore = 1_800 + (level - 1) * 400
     return { ...base, targetScore, targetLabel: `Reach ${targetScore.toLocaleString('en-US')} score`, ruleLabel: `No timer · ${base.crashLimit} crashes max · faster rivals and hazards` }
   }
   return {

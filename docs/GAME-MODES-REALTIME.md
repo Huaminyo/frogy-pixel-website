@@ -132,7 +132,7 @@ Notes on fields:
   `startsAt` to `endsAt + 2s`; `finish` until `endsAt + 10s`. Scoring
   before start or after the window → 409.
 - **Score bounds (clamped, never trusted):** trading 0..2000 (portfolio
-  from $200), aim 0..30000, kart 0..20000, plus an elapsed-time ceiling
+  from $200), aim 0..12000, kart 0..9000, plus an elapsed-time ceiling
   for aim/kart so a max score cannot appear in the first seconds.
   Non-finite scores → 400.
 - **Decision:** both final scores → higher score wins immediately.
@@ -227,3 +227,22 @@ avoid colliding with the whitelist/score tables in the same Neon database:
   accounting and silent anti-sybil review of multi-account clusters.
   Mainnet voucher/claim is not live yet; `pack-check` does not debit
   FPUSD or reserve a pack until that path is connected.
+
+## Aim/Kart score calibration (23 Dec 2026)
+
+- Score only decides who receives an existing stake pool; it never mints
+  FPUSD. FPUSD still comes only from the 100 grant, capped quests,
+  capped Adventure rewards, referrals, and zero-sum online profit.
+- Aim: hit +40 plus combo +4 per step (best hit +80), miss -25, and a
+  350ms shot cooldown. Practice rival 2,200-3,200. Adventure target
+  1,600 + 350 per level after L1.
+- Kart: coin +100, shell hit +200, crash -150, distance = speed / 30
+  (820 points/minute cruising, 1,240 at full boost). Practice rival
+  2,400-3,400. Adventure target 1,800 + 400 per level after L1.
+- Monte Carlo medians for 60 seconds: Aim casual 1,297 / ordinary 2,521 /
+  skilled 7,116 / expert 10,616; Kart casual 1,220 / ordinary 2,790 /
+  skilled 4,980 / expert 6,540. Guarded by
+  `scripts/test-score-calibration.mjs`.
+- Break-even after rake: 1v1 needs a 52.63% win rate. Arena champion
+  break-even is 13.89% (8 seats), 6.94% (16), 3.47% (32), equal to
+  51.79% / 51.33% / 51.06% wins per elimination round.
