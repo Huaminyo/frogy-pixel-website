@@ -78,7 +78,6 @@ export function PackPreview() {
               <img alt={`${t} Frogy Pixel pack, 1 card`} src={`/packs/${t.toLowerCase()}.webp`} loading="lazy" decoding="async"
                 className="aspect-[448/694] w-full object-contain transition duration-300 group-hover:-translate-y-2 group-hover:rotate-1"
                 style={{ filter: `drop-shadow(0 18px 28px ${TIER_GLOW[i]}55)` }} />
-              <span className="absolute right-2 top-2 rounded-full border bg-black/85 px-2.5 py-1 text-[11px] font-black tracking-widest text-white shadow-lg" style={{ borderColor: TIER_GLOW[i] }}>1 CARD</span>
             </span>
             <span className="mt-2 block text-center leading-tight">
               <span className="block text-[15px] font-extrabold tracking-wide" style={{ color: TIER_GLOW[i] }}>{t}</span>
@@ -113,7 +112,6 @@ export function PackPreview() {
                         className={`pack-anim absolute inset-0 h-full w-full object-contain transition-opacity duration-300 ${packLoaded ? 'opacity-100' : 'opacity-0'}`} />
                     : <img key={`open-${tier}`} alt={`${TIERS[tier]} pack tearing open`} src={`/packs/${TIERS[tier].toLowerCase()}-open.webp`}
                         className="pack-anim absolute inset-0 h-full w-full object-contain" />}
-                  {stage === 'sealed' && <span className="absolute right-3 top-3 z-10 rounded-full border bg-black/85 px-3 py-1 text-xs font-black tracking-widest text-white shadow-lg" style={{ borderColor: TIER_GLOW[tier] }}>1 CARD</span>}
                   {stage === 'sealed' && <img aria-hidden alt="" src={`/packs/${TIERS[tier].toLowerCase()}-open.webp`} className="hidden" />}
                   {stage === 'sealed' && <span aria-hidden className="pack-anim pointer-events-none absolute inset-y-0 w-1/3 bg-white/15 blur-md"
                     style={{ animation: 'shine 2.8s ease-in-out infinite',
