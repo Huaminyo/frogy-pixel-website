@@ -59,6 +59,7 @@ export function GameDashboard() {
             {packTiers.map((tier, index) => (
               <li key={tier.name} style={{ '--tier-color': tier.color } as CSSProperties}>
                 <span className="pack-tier-index">{String(index + 1).padStart(2, '0')}</span>
+                <img className="pack-tier-art" src={`/packs/${tier.name.toLowerCase()}.webp`} alt={`${tier.name} Frogy Pixel pack, 1 card`} loading="lazy" decoding="async" />
                 <strong>{tier.name}</strong>
                 <small>1 NFT · redeem with points</small>
               </li>

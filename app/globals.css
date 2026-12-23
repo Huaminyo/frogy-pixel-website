@@ -1004,7 +1004,13 @@ html.game-view-open #arcade-run .asset-game-exit:hover {
 .economy-brief-copy .economy-fine { color: var(--muted); font-size: 11px; }
 .economy-brief-copy .economy-tagline { margin: 14px 0 0; color: var(--accent); font: 900 clamp(22px, 2.8vw, 34px)/1 var(--display); letter-spacing: -.04em; text-transform: uppercase; }
 .pack-tier-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; padding: 0; list-style: none; align-content: stretch; }
-.pack-tier-list li { display: flex; min-height: 92px; flex-direction: column; justify-content: space-between; gap: 6px; padding: 11px 12px; border: 1px solid color-mix(in srgb, var(--tier-color) 48%, var(--line)); border-top: 3px solid var(--tier-color); background: var(--background); }
+.pack-tier-list li { display: flex; min-height: 92px; flex-direction: column; align-items: center; justify-content: space-between; gap: 6px; padding: 11px 12px; border: 1px solid color-mix(in srgb, var(--tier-color) 48%, var(--line)); border-top: 3px solid var(--tier-color); background: var(--background); text-align: center; }
+.pack-tier-art { width: auto; height: 154px; max-width: 100%; object-fit: contain; filter: drop-shadow(0 14px 22px color-mix(in srgb, var(--tier-color) 34%, transparent)); animation: packTierFloat 3.2s ease-in-out infinite; will-change: transform; }
+.pack-tier-list li:nth-child(2) .pack-tier-art { animation-delay: .35s; }
+.pack-tier-list li:nth-child(3) .pack-tier-art { animation-delay: .7s; }
+.pack-tier-list li:nth-child(4) .pack-tier-art { animation-delay: 1.05s; }
+@keyframes packTierFloat { 0%,100% { transform: translate3d(0,0,0) rotate(-.4deg); } 50% { transform: translate3d(0,-7px,0) rotate(.4deg); } }
+@media (prefers-reduced-motion: reduce) { .pack-tier-art { animation: none; } }
 .pack-tier-index { color: var(--muted); font: 8px var(--mono); }
 .pack-tier-list strong { color: var(--tier-color); font: 800 15px/1.1 var(--mono); letter-spacing: -.03em; text-transform: uppercase; }
 .pack-tier-list small { color: var(--muted); font-size: 10px; line-height: 1.4; }
@@ -1020,6 +1026,7 @@ html.game-view-open #arcade-run .asset-game-exit:hover {
   .division-card-description { font-size: 11.5px; }
   .economy-brief { padding: 15px; gap: 14px; }
   .pack-tier-list li { min-height: 84px; padding: 10px; }
+  .pack-tier-art { height: 132px; }
 }
 .nft-card-art-frame{position:relative}
 .nft-card-loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font:8px var(--mono);letter-spacing:.08em}
