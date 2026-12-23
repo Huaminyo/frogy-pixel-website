@@ -67,7 +67,7 @@ export default function TermsPage() {
         </section>
         <section>
           <h2>Contact</h2>
-          <p>For questions about these terms, contact <a href="mailto:limkarmin22@gmail.com">limkarmin22@gmail.com</a>.</p>
+          <p>For questions about these terms, contact <a href="https://x.com/frogypixel" target="_blank" rel="noreferrer">@frogypixel on X</a>.</p>
         </section>
         <footer className="legal-footer">
           <a href="/">RETURN TO FROGY PIXEL</a>
