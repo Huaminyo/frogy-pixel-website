@@ -268,7 +268,7 @@ export function WhitelistConsole() {
             <div className="allocation-panel">
               <div className="side-panel-head">
                 <p className="eyebrow">ALLOCATION / 10,000 INDEX</p>
-                <span className="allocation-stamp mono">10K</span>
+                <span className="allocation-stamp mono">10,000</span>
               </div>
               <div className="allocation-row">
                 <span>GAME WHITELIST</span>
