@@ -1,0 +1,4 @@
+Contact: mailto:limkarmin22@gmail.com
+Canonical: https://frog-universe-website.vercel.app/.well-known/security.txt
+Expires: 2027-12-31T23:59:59Z
+Preferred-Languages: en, id

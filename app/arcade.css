@@ -1,0 +1,9 @@
+.registration-form { display: grid; gap: 7px; margin-top: 12px; }
+.registration-form label { color: var(--muted); font: 7px var(--mono); }
+.registration-form input, .registration-form select, .registration-form textarea { width: 100%; min-height: 37px; padding: 8px; border: 1px solid var(--line-strong); border-radius: 0; background: var(--background); color: var(--foreground); font: 10px var(--sans); }
+.registration-form textarea { min-height: 66px; resize: vertical; }
+.registration-form .outline-button { margin-top: 2px; }
+.generated-link { display: flex; align-items: center; gap: 6px; margin-top: 8px; padding: 8px; border: 1px solid var(--line); }
+.generated-link a { min-width: 0; flex: 1; overflow-wrap: anywhere; color: var(--accent); font: 8px var(--mono); }
+.generated-link button { padding: 6px; border: 1px solid var(--line); background: transparent; font: 7px var(--mono); }
+.form-feedback { color: var(--accent); font: 8px var(--mono); }
