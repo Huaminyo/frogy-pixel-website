@@ -246,20 +246,20 @@ export default function TestnetPage() {
         </div>}
         <div className={`mx-auto mt-6 grid max-w-sm grid-cols-1 gap-3 ${stage==='revealing'?'':'hidden'}`}>
           {pack.tokenIds.map((id, i) => (
-            <figure key={id} className="pack-anim rounded-xl border bg-neutral-900 p-2 text-center" style={{animation:'flipIn .8s cubic-bezier(.16,1,.3,1) both',display:stage==='revealing'?'block':'none',borderColor:TIER_GLOW[packTier],boxShadow:`0 0 30px ${TIER_GLOW[packTier]}55`}}>
-              <span className="relative block aspect-square w-full overflow-hidden rounded-lg border border-dashed border-neutral-700 bg-neutral-950">
+            <figure key={id} className="pack-anim bg-transparent p-0 text-center" style={{animation:'flipIn .8s cubic-bezier(.16,1,.3,1) both',display:stage==='revealing'?'block':'none'}}>
+              <span className="relative block aspect-square w-full overflow-hidden rounded-2xl bg-transparent">
                 {!loadedIds[id] && <span className="absolute inset-0 grid animate-pulse place-items-center px-2 text-xs font-bold text-neutral-400">Loading #{id}…</span>}
                 <img alt={`Frogy Pixel #${id}`} loading="eager" decoding="async" onLoad={()=>setLoadedIds(r=>({...r,[id]:true}))}
-                  className={`relative aspect-square w-full object-contain transition-opacity duration-300 ${loadedIds[id] ? 'opacity-100' : 'opacity-0'}`}
+                  className={`relative aspect-square w-full object-cover [image-rendering:pixelated] transition-opacity duration-300 ${loadedIds[id] ? 'opacity-100' : 'opacity-0'}`}
                   onError={() => setImgRetry(r => ({ ...r, [id]: (r[id] || 0) + 1 }))}
                   src={`https://cdn.jsdelivr.net/gh/Huaminyo/frogy-pixel-assets@main/images/${id}.gif${imgRetry[id] ? `?retry=${imgRetry[id]}` : ''}`} />
               </span>
-              <figcaption className="mt-1 text-sm">#{id} · {pack.rarities[i]}<br />
-                <a className="text-lime-400 underline" href={`https://sepolia.etherscan.io/nft/${CONTRACT}/${id}`}>Etherscan</a>
+              <figcaption className="mt-3 text-base font-bold text-neutral-100">#{id} · {pack.rarities[i]}<br />
+                <a className="text-sm font-normal text-neutral-400" href={`https://sepolia.etherscan.io/nft/${CONTRACT}/${id}`}>Etherscan</a>
               </figcaption>
             </figure>))}
         </div>
-      {shown>=1&&<button className={`${btn} mt-6`} onClick={()=>closePack()}>{isPreview ? 'Close preview' : 'Collect NFT'}</button>}</div>}
+      {shown>=1&&<button className="mt-6 rounded-full bg-white px-6 py-2.5 font-bold text-black" onClick={()=>closePack()}>{isPreview ? 'Close preview' : 'Collect NFT'}</button>}</div>}
 
       <div className="mt-8 space-y-1 text-sm text-neutral-300">
         {log.map((l, i) => <p key={i}>{l}</p>)}
