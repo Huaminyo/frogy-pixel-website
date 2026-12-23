@@ -31,6 +31,7 @@ function Hero() {
 
   return (
     <section className="hero-chapter" id="arena" aria-labelledby="hero-title">
+      <div className="hero-grid-bg" aria-hidden="true" />
       <div className="hero-scrim" />
       <div className="hero-copy">
         <p className="eyebrow"><span className="signal-dot" /> FROGY PIXEL / OFFICIAL COLLECTION &amp; WHITELIST</p>
