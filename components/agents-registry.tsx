@@ -163,7 +163,7 @@ export function AgentsRegistry() {
       })
       const result = await response.json().catch(() => ({})) as { error?: string; submission?: { status: string; awardedPoints: number } }
       if (!response.ok) throw new Error(result.error || 'Could not submit this proof.')
-      setProofMessage(`Proof recorded as ${(result.submission?.status ?? 'pending_review').replace(/_/g, ' ').toUpperCase()}. ${result.submission?.awardedPoints ?? 0} points are shown until private review approves it.`)
+      setProofMessage(`Proof recorded. It is now in private review. ${result.submission?.awardedPoints ?? 0} points are shown until review approves it.`)
       formElement.reset()
       await globalMutate(AGENTS_KEY)
     } catch (reason) {

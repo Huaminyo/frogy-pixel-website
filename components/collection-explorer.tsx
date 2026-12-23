@@ -389,9 +389,8 @@ export function CollectionExplorer() {
                       ) : <p className="nft-detail-description">{traitsError ? 'Traits could not be loaded. Open the metadata JSON below.' : 'Loading traits…'}</p>}
                       <div className="nft-detail-links">
                         <a href={`https://cdn.jsdelivr.net/gh/Huaminyo/frogy-pixel-website@main/public/testnet-metadata/${selectedToken.token}.json`} target="_blank" rel="noopener noreferrer">METADATA JSON ↗</a>
-                        <a href="https://sepolia.etherscan.io/address/0x11fb19f6fA8602f9ADAffC3C6E50Bae626Aa6d0d" target="_blank" rel="noopener noreferrer">SEPOLIA CONTRACT ↗</a>
                       </div>
-                      <p className="nft-detail-description">Owner shows on Etherscan after a testnet claim. Mainnet is not deployed.</p>
+                      <p className="nft-detail-description">One of 10,000 unique animated Frogy Pixel tokens.</p>
                     </div>
                   </div>
                   <nav className="nft-detail-navigation" aria-label="Token navigation">

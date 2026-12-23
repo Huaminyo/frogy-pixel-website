@@ -634,14 +634,14 @@ a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visib
   .faq-section .section-intro { max-width: 100%; }
   .faq-list summary { grid-template-columns: 25px 1fr 18px; min-height: 45px; gap: 5px; font-size: 9px; }
   .faq-list details > p { padding-left: 30px; font-size: 9px; }
-  .site-footer { grid-template-columns: 1fr auto; gap: 9px; min-height: 96px; }
-  .site-footer > p { grid-column: 2; grid-row: 1; }
-  .footer-statement { grid-column: 1 / -1; grid-row: 2; text-align: left; }
-  .back-top { grid-column: 1; grid-row: 3; }
-  .footer-caveat { grid-column: 2; grid-row: 3; font-size: 6px; }
-  .back-top { grid-column: 2; grid-row: 1; text-align: right; }
-  .footer-links { grid-column: 1 / -1; grid-row: 3; justify-content: flex-start; flex-wrap: wrap; gap: 16px; }
-  .footer-security-note { grid-column: 1 / -1; grid-row: 4; text-align: left; }
+  .site-footer { display: flex; flex-direction: column; align-items: stretch; gap: 14px; min-height: 0; padding: 22px 0 28px; }
+  .site-footer > * { position: static; width: 100%; min-width: 0; margin: 0; }
+  .footer-wordmark { order: 1; width: fit-content; }
+  .footer-statement { order: 2; line-height: 1.6; text-align: left; overflow-wrap: anywhere; }
+  .footer-links { order: 3; justify-content: flex-start; flex-wrap: wrap; gap: 12px 18px; padding-top: 14px; }
+  .site-footer > .footer-security-note { order: 4; line-height: 1.65; text-align: left; overflow-wrap: anywhere; }
+  .back-top { order: 5; width: fit-content; padding: 4px 0; text-align: left; }
+  .footer-caveat { font-size: 6px; }
   .legal-page { padding: 0 16px; }
   .legal-topline { min-height: 58px; }
   .legal-content { padding-top: 42px; }

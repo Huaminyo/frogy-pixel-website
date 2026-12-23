@@ -21,7 +21,7 @@ const tickerItems = [
 ]
 
 const statusLabels: Record<string, string> = {
-  pending_review: 'PENDING REVIEW',
+  pending_review: 'IN REVIEW',
   approved: 'APPROVED',
   rejected: 'REJECTED',
 }

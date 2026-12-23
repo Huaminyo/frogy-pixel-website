@@ -31,7 +31,7 @@ const statsFetcher = async (url: string): Promise<Stats> => {
 }
 
 const statusLabels: Record<string, string> = {
-  pending_review: 'PENDING REVIEW',
+  pending_review: 'IN REVIEW',
   approved: 'APPROVED',
   rejected: 'REJECTED',
 }
@@ -165,7 +165,7 @@ export function WhitelistConsole() {
             {result ? (
               <div className="whitelist-success" role="status">
                 <p className="eyebrow">APPLICATION RECEIVED</p>
-                <h3>Your seat is <span>pending review.</span></h3>
+                <h3>Your seat is <span>in review.</span></h3>
                 <div className="whitelist-success-status">
                   <span className="status-badge" data-status={result.status}>{statusLabel}</span>
                 </div>
@@ -263,7 +263,7 @@ export function WhitelistConsole() {
                 <button type="submit" className="lime-button whitelist-submit" disabled={submitting}>
                   {submitting ? 'SUBMITTING APPLICATION…' : 'APPLY FOR WHITELIST'} <span aria-hidden="true">↗</span>
                 </button>
-                <p className="whitelist-form-note">Status becomes pending review after submission.</p>
+                <p className="whitelist-form-note">Application received. Review follows submission.</p>
               </form>
             )}
           </div>

@@ -47,11 +47,11 @@ export default function TermsPage() {
         </section>
         <section>
           <h2>Referrals and fair use</h2>
-          <p>Referrals count only when an eligible invitee submits an application through a referral link. Referral FP pays up to 200 FP per active player, capped at 1,000 FP per week, pending 7 days before it can be used. Self-referral, bots, automated submissions, and attempts to manipulate eligibility or counts are not allowed.</p>
+          <p>Referrals count only when an eligible invitee submits an application through a referral link. Referral FP pays up to 200 FP per active player, capped at 1,000 FP per week, available after 7 days. Self-referral, bots, automated submissions, and attempts to manipulate eligibility or counts are not allowed.</p>
         </section>
         <section>
           <h2>Points and packs</h2>
-          <p>Matches stake points. Winners earn points, and points can be redeemed for packs in Common, Rare, Epic, and Legendary tiers. Each pack holds 1 NFT, guaranteed at least the pack rarity. Packs are not sold and are not a free mint. A claim fee applies only at claim. Prices, odds, stock, and fee amounts are being recalculated for single-NFT packs and are pending review. Mythic release is pending final decision and Mythic is not sold as a pack tier. Points and packs have no cash value.</p>
+          <p>Matches stake points. Winners earn points, and points can be redeemed for packs in Common, Rare, Epic, and Legendary tiers. Each pack holds 1 NFT, guaranteed at least the pack rarity. Packs are earned through play. A claim fee applies only at claim, plus network gas. Mythic sits above the pack tiers. Points and packs have no cash value.</p>
         </section>
         <section>
           <h2>AI agent registry</h2>

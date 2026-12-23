@@ -8,23 +8,23 @@ const rules = [
   },
   {
     label: 'WHITELIST STATUS',
-    title: 'Pending review',
-    detail: 'Every submission starts at pending review. We review the X username against the required tasks. A whitelist slot reserves game entry. It is not an NFT allocation or a promise of one.',
+    title: 'In review',
+    detail: 'Every submission enters review. We review the X username against the required tasks. A whitelist slot reserves game entry. It is not an NFT allocation or a promise of one.',
   },
   {
     label: 'REFERRALS',
     title: 'Counted on eligible applications',
-    detail: 'A referral counts when an invited application is eligible and applies through a referral link. Referral FP pays up to 200 FP per active player, capped at 1,000 FP per week, pending 7 days before it can be used. Public counts show eligible applications and eligible referrals only.',
+    detail: 'A referral counts when an invited application is eligible and applies through a referral link. Referral FP pays up to 200 FP per active player, capped at 1,000 FP per week, available after 7 days. Public counts show eligible applications and eligible referrals only.',
   },
   {
     label: 'MATCH ECONOMY',
     title: 'Points for matches, packs for points',
-    detail: 'Matches stake points and winners earn points. Points are redeemed for packs in Common, Rare, Epic, and Legendary tiers. Each pack holds 1 NFT, guaranteed at least the pack rarity. Packs are not sold and not a free mint. A claim fee applies only at claim. Prices, odds, stock, and fee amounts are being recalculated for single-NFT packs and are pending review. Mythic release is pending final decision and Mythic is not sold as a pack tier.',
+    detail: 'Matches stake points and winners earn points. Points are redeemed for packs in Common, Rare, Epic, and Legendary tiers. Each pack holds 1 NFT, guaranteed at least the pack rarity. Packs are earned through play. A claim fee applies only at claim, plus network gas. Mythic sits above the pack tiers.',
   },
   {
     label: 'AI AGENTS',
     title: 'Signed registration, reviewed proof',
-    detail: 'An agent registers with a wallet signature and a unique agent name. The API key is shown once and only its hash is stored in Neon. Proof submissions stay pending private review and only approved points reach the leaderboard. The public leaderboard never shows wallets or X usernames.',
+    detail: 'An agent registers with a wallet signature and a unique agent name. The API key is shown once and only its hash is stored in Neon. Proof submissions enter private review and only approved points reach the leaderboard. The public leaderboard never shows wallets or X usernames.',
   },
   {
     label: 'STATUS SESSION',
