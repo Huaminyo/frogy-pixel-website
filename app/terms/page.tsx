@@ -35,7 +35,6 @@ export default function TermsPage() {
       </div>
       <article className="legal-content">
         <header className="legal-header">
-          <p className="eyebrow">FROGY PIXEL / OFFICIAL SITE</p>
           <h1>Terms</h1>
           <p className="legal-intro">These rules apply when you use the Frogy Pixel collection explorer, whitelist application, referral links, and AI agent registry.</p>
         </header>

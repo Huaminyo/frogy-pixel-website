@@ -233,24 +233,20 @@ export function CollectionExplorer() {
 
   return (
     <section id="collection" className="chapter collection-chapter" aria-labelledby="collection-title">
-      <div className="chapter-rail"><span>04 / THE COLLECTION</span><span>{collection ? `${collection.total.toLocaleString('en-US')} INDEXED TOKENS` : 'OFFICIAL INDEX'}</span></div>
       <div className="chapter-inner">
         <div className="section-heading split-heading">
           <div>
-            <p className="eyebrow">FROGY PIXEL / OFFICIAL 10,000-TOKEN INDEX</p>
-            <h2 id="collection-title">Frogy Pixel <span>collection.</span></h2>
-            <p className="section-intro">10,000 animated GIFs.</p>
+            <h2 id="collection-title">Collection</h2>
           </div>
-          <span className="stamp-chip">OFFICIAL ANIMATED GIFS</span>
         </div>
 
         {error && !collection ? (
           <div className="collection-load-error" role="alert">
-            <p>The official collection index could not be loaded.</p>
+            <p>The collection could not be loaded.</p>
             <button type="button" className="collection-page-button" onClick={() => void mutate()}>Retry index</button>
           </div>
         ) : !collection ? (
-          <p className="collection-loading" role="status">Loading the official 10,000-token index…</p>
+          <p className="collection-loading" role="status">Loading collection…</p>
         ) : (
           <>
             <div className="collection-explorer" aria-label="Filter the Frogy Pixel collection">
@@ -348,7 +344,7 @@ export function CollectionExplorer() {
                   style={detailStyle}
                 >
                   <div className="nft-detail-topline">
-                    <span>FROGY PIXEL / EDITION DETAIL</span>
+                    <span />
                     <button className="nft-detail-close" type="button" aria-label="Close artwork details" onClick={closeDetails}>×</button>
                   </div>
                   <div className="nft-detail-content">
@@ -362,7 +358,6 @@ export function CollectionExplorer() {
                       />
                     </div>
                     <div className="nft-detail-info">
-                      <p className="eyebrow">OFFICIAL COLLECTION ENTRY</p>
                       <h3 id="nft-detail-title">{selectedToken.name}</h3>
                       <div className="nft-detail-rarity">
                         <span>RARITY</span>
@@ -403,14 +398,13 @@ export function CollectionExplorer() {
             <section className="collection-rarity" aria-labelledby="collection-rarity-title">
               <div className="collection-rarity-heading">
                 <div>
-                  <p className="eyebrow">RARITY COUNTS / {collection.total.toLocaleString('en-US')} INDEXED TOKENS</p>
                   <h3 id="collection-rarity-title">Rarity allocation</h3>
                 </div>
                 <strong className="mono">{collection.total.toLocaleString('en-US')}<small>INDEX TOTAL</small></strong>
               </div>
               <div className="rarity-allocation-wrap">
                 <table className="rarity-allocation-table">
-                  <caption className="sr-only">Frogy Pixel rarity counts calculated from the official collection index.</caption>
+                  <caption className="sr-only">Frogy Pixel rarity counts calculated from the collection.</caption>
                   <thead><tr><th scope="col">RARITY TIER</th><th scope="col" className="numeric">INDEX COUNT</th></tr></thead>
                   <tbody>{collection.rarities.map((rarity) => <tr key={rarity}><th scope="row">{rarity}</th><td className="numeric">{collection.filterCounts.All[rarity].toLocaleString('en-US')}</td></tr>)}</tbody>
                   <tfoot><tr><th scope="row">TOTAL INDEXED</th><td className="numeric">{collection.total.toLocaleString('en-US')}</td></tr></tfoot>

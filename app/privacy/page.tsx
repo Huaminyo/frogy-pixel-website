@@ -35,7 +35,6 @@ export default function PrivacyPage() {
       </div>
       <article className="legal-content">
         <header className="legal-header">
-          <p className="eyebrow">FROGY PIXEL / OFFICIAL SITE</p>
           <h1>Privacy</h1>
           <p className="legal-intro">This page explains what the official Frogy Pixel site stores and what is shown publicly.</p>
         </header>

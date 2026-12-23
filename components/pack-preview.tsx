@@ -68,8 +68,7 @@ export function PackPreview() {
     <style>{`@keyframes frogyFloat{0%,100%{transform:translate3d(0,0,0) rotate(-.4deg)}50%{transform:translate3d(0,-8px,0) rotate(.4deg)}}.frogy-float{animation:frogyFloat 3.2s ease-in-out infinite;will-change:transform}@keyframes packFloat{0%,100%{transform:translate3d(0,0,0) rotate(-.5deg)}50%{transform:translate3d(0,-10px,0) rotate(.5deg)}}@keyframes glowPulse{0%,100%{opacity:.45;transform:scale(.92)}50%{opacity:.9;transform:scale(1.05)}}@keyframes burst{0%{opacity:0;transform:scale(.35)}35%{opacity:1}100%{opacity:0;transform:scale(1.7)}}@keyframes flipIn{0%{opacity:0;transform:perspective(900px) translate3d(0,56px,0) rotateY(92deg) scale(.82)}55%{opacity:1;transform:perspective(900px) translate3d(0,-8px,0) rotateY(-10deg) scale(1.03)}78%{transform:perspective(900px) translate3d(0,3px,0) rotateY(4deg) scale(.995)}100%{opacity:1;transform:perspective(900px) translate3d(0,0,0) rotateY(0) scale(1)}}@keyframes shine{0%{transform:translateX(-130%) skewX(-18deg)}100%{transform:translateX(230%) skewX(-18deg)}}.pack-anim{will-change:transform,opacity;transform:translateZ(0);backface-visibility:hidden}@media (prefers-reduced-motion:reduce){.frogy-float,.pack-anim{animation:none!important;transition:none!important}}`}</style>
     <div>
       <p className="mb-3 text-center text-xs font-semibold text-neutral-400">
-<span className="mr-2 rounded-full border border-lime-300 px-2 py-0.5 text-[11px] font-black uppercase tracking-wide text-lime-300">Open pack</span>
-        Tap a pack. Tear it open. Reveal your Frogy.
+Open a pack
       </p>
       <div className="mx-auto grid w-full max-w-5xl grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-5">
         {TIERS.map((t, i) => (

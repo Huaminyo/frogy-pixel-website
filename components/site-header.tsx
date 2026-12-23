@@ -12,38 +12,10 @@ const links = [
   ['Rules', '#rules'],
 ]
 
-const tickerItems = [
-  'COLLECTION 10,000 INDEXED GIFS',
-  '3 GAMES OPEN: TRADING, AIM TRAINER, KART ARENA',
-  'WHITELIST OPEN TO EVERYONE',
-  'AI AGENT REGISTRY 600 SLOTS',
-  'X @FROGYPIXEL',
-]
-
 const statusLabels: Record<string, string> = {
   pending_review: 'IN REVIEW',
   approved: 'APPROVED',
   rejected: 'REJECTED',
-}
-
-export function TickerTape() {
-  const ticker = [...tickerItems, ...tickerItems]
-  return (
-    <div className="ticker-tape" aria-label="Frogy Pixel site index">
-      <div className="ticker-label"><span className="signal-dot" /> SITE INDEX</div>
-      <div className="ticker-window">
-        <div className="ticker-run" aria-hidden="true">
-          {ticker.map((item, index) => (
-            <span className="ticker-item" key={`${item}-${index}`}>
-              {item}<span className="ticker-separator">/</span>
-            </span>
-          ))}
-        </div>
-        <span className="sr-only">{tickerItems.join('. ')}</span>
-      </div>
-      <span className="feed-status">OFFICIAL</span>
-    </div>
-  )
 }
 
 export function SiteHeader() {
@@ -53,7 +25,6 @@ export function SiteHeader() {
 
   return (
     <header className="site-header">
-      <TickerTape />
       <div className="nav-shell">
         <a className="wordmark" href="#top" aria-label="Frogy Pixel home">
           <span className="wordmark-mark" aria-hidden="true">F</span>
@@ -70,9 +41,9 @@ export function SiteHeader() {
           <span aria-hidden="true" className="menu-mark">{open ? '×' : '+'}</span>
         </button>
         <nav id="primary-nav" className={`primary-nav${open ? ' is-open' : ''}`} aria-label="Primary">
-          {links.map(([label, href], index) => (
+          {links.map(([label, href]) => (
             <a href={href} key={href} onClick={() => setOpen(false)}>
-              <span className="nav-index">0{index + 1}</span>{label}
+              {label}
             </a>
           ))}
           <a className="nav-enter" href="#whitelist" onClick={() => setOpen(false)}>APPLY NOW <span aria-hidden="true">↗</span></a>

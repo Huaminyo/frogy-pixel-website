@@ -149,23 +149,19 @@ export function WhitelistConsole() {
 
   return (
     <section id="whitelist" className="chapter whitelist-chapter" aria-labelledby="whitelist-title">
-      <div className="chapter-rail"><span>02 / WHITELIST</span><span>APPLY</span></div>
       <div className="chapter-inner">
         <div className="section-heading split-heading">
           <div>
-            <p className="eyebrow">APPLY FOR WHITELIST / UNDER 30 SECONDS</p>
-            <h2 id="whitelist-title">Save your <span>seat.</span></h2>
+            <h2 id="whitelist-title">Whitelist</h2>
             <p className="section-intro">Email, X username, EVM wallet. Complete the X tasks.</p>
           </div>
-          <span className="stamp-chip">OPEN / NO WALLET GATE</span>
         </div>
 
         <div className="whitelist-layout">
           <div className="whitelist-form-panel">
             {result ? (
               <div className="whitelist-success" role="status">
-                <p className="eyebrow">APPLICATION RECEIVED</p>
-                <h3>Your seat is <span>in review.</span></h3>
+                <h3>Application in review</h3>
                 <div className="whitelist-success-status">
                   <span className="status-badge" data-status={result.status}>{statusLabel}</span>
                 </div>
@@ -267,7 +263,7 @@ export function WhitelistConsole() {
           <aside className="whitelist-side" aria-label="Whitelist allocations and application status">
             <div className="allocation-panel">
               <div className="side-panel-head">
-                <p className="eyebrow">ALLOCATION / 10,000 INDEX</p>
+                <p className="eyebrow">ALLOCATION</p>
                 <span className="allocation-stamp mono">10,000</span>
               </div>
               <div className="allocation-row">
@@ -289,7 +285,6 @@ export function WhitelistConsole() {
             <div className="status-panel" id="whitelist-status">
               <div className="side-panel-head">
                 <p className="eyebrow">MY APPLICATION</p>
-                <span className="stamp-chip">OPTIONAL WALLET CHECK</span>
               </div>
               {sessionLoading ? (
                 <p className="status-message" role="status">Checking your saved session…</p>

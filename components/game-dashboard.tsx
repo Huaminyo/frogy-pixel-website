@@ -7,35 +7,28 @@ import { PackPreview } from '@/components/pack-preview'
 export function GameDashboard() {
   return (
     <section id="divisions" className="chapter division-console" aria-labelledby="divisions-title">
-      <div className="chapter-rail"><span>03 / GAMES</span><span>PLAY NOW</span></div>
       <div className="chapter-inner">
         <div className="section-heading split-heading">
           <div>
-            <p className="eyebrow">3 GAMES / OPEN NOW</p>
-            <h2 id="divisions-title">Three games. <span>Play now.</span></h2>
+            <h2 id="divisions-title">Games</h2>
             <p className="section-intro">Single (1v1), Arena, and Tournament modes.</p>
           </div>
-          <span className="stamp-chip">3 / OPEN</span>
         </div>
 
         <div className="division-grid" aria-label="Playable games">
-          {divisions.map((item, index) => (
+          {divisions.map((item) => (
             <article className="division-card" data-category={item.id} key={item.id} style={{ '--division': item.tint } as CSSProperties}>
               <div className="division-card-art">
                 <GameIcon id={item.id as GameIconId} />
-                <span className="division-card-index">GAME / {String(index + 1).padStart(2, '0')}</span>
-                <span className="division-card-supply mono">OPEN</span>
               </div>
               <div className="division-card-copy">
                 <h3>{item.name}</h3>
-                <p className="division-card-pov">{item.tagline}</p>
                 <p className="division-card-description">{item.description}</p>
                 <p><a className="lime-button" href={`/play/${item.id === 'trading-sim' ? 'trading' : item.id === 'aim-trainer' ? 'aim' : 'kart'}`}>PLAY NOW ↗</a></p>
                 <ul className="division-modes" aria-label={`${item.name} modes`}>
                   {GAME_MODES.map((mode) => (
                     <li key={mode}>
                       <span className="division-mode-name">{mode}</span>
-                      <span className="division-mode-status">OPEN</span>
                     </li>
                   ))}
                 </ul>
@@ -46,18 +39,15 @@ export function GameDashboard() {
 
         <div className="economy-brief" id="packs" aria-labelledby="economy-title">
           <div className="economy-brief-copy">
-            <p className="eyebrow">MATCH ECONOMY / PACKS</p>
-            <h3 id="economy-title">Stake USD. Win USD. Redeem packs.</h3>
+            <h3 id="economy-title">Packs</h3>
             <p>Matches stake virtual USD. Winners earn USD. Points are redeemed for packs in four tiers. Each pack holds 1 NFT, guaranteed at least the pack rarity.</p>
-            <p className="economy-tagline">Not bought. Won.</p>
           </div>
           <PackPreview />
         </div>
 
         <div className="mechanics" aria-labelledby="mechanics-title">
           <div className="mechanics-head">
-            <p className="eyebrow">HOW IT WORKS</p>
-            <h3 id="mechanics-title">Play. Earn. Open packs.</h3>
+            <h3 id="mechanics-title">How it works</h3>
             <p>Matches stake virtual USD. FP means Frog Points for quests and pack redemption. FP cannot be transferred or withdrawn.</p>
           </div>
           <ol className="mechanics-flow">
@@ -70,11 +60,11 @@ export function GameDashboard() {
           </ol>
           <div className="mechanics-grid">
             <article><span>QUEST FP</span><h4>130 FP daily</h4><p>Check in, play matches, win, and rotate games. Social quests pay 100 FP once. Referrals pay up to 200 FP per active player, capped at 1,000 FP weekly after a 7 day wait.</p></article>
-            <article><span>MATCH USD</span><h4>Winners take the pool</h4><p>1v1 matches use a 5% rake. Arena and tournament matches use a 10% rake. Private matches have no stake.</p></article>
+            <article><span>MATCH USD</span><h4>Rake</h4><p>1v1 matches use a 5% rake. Arena and tournament matches use a 10% rake. Private matches have no stake.</p></article>
             <article><span>PACKS</span><h4>1 NFT per pack</h4><p>Common, Rare, Epic, and Legendary packs each reveal 1 NFT. The result is guaranteed at least the pack rarity. Mythic sits above the pack tiers.</p></article>
-            <article><span>CLAIM FEE</span><h4>Fee only at claim</h4><p>Quests and matches do not charge a claim fee. Redeeming burns FP. Claiming pays the claim fee plus network gas.</p></article>
-            <article><span>UNIQUE TOKENS</span><h4>No duplicate Frogy</h4><p>Every token ID from 1 to 10,000 can be minted once. Once a token is claimed, it is locked out of every future pack.</p></article>
-            <article><span>YOUR FLOW</span><h4>Whitelist to wallet</h4><p>Apply, sign in, quest, stake, redeem, claim, reveal. Your NFT then sits in your wallet and can be traded on OpenSea.</p></article>
+            <article><span>CLAIM FEE</span><h4>Claim fee</h4><p>Quests and matches do not charge a claim fee. Redeeming burns FP. Claiming pays the claim fee plus network gas.</p></article>
+            <article><span>UNIQUE TOKENS</span><h4>Unique tokens</h4><p>Every token ID from 1 to 10,000 can be minted once. Once a token is claimed, it is locked out of every future pack.</p></article>
+            <article><span>AFTER CLAIM</span><h4>OpenSea</h4><p>Apply, sign in, quest, stake, redeem, claim, reveal. Your NFT then sits in your wallet and can be traded on OpenSea.</p></article>
           </div>
         </div>
 

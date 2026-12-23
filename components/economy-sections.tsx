@@ -18,7 +18,7 @@ const rules = [
   },
   {
     label: 'MATCH ECONOMY',
-    title: 'USD for matches, packs for points',
+    title: 'Match USD and pack points',
     detail: 'Stake virtual USD, win USD, redeem packs with points. Each pack holds 1 NFT, guaranteed at least the pack rarity.',
   },
   {
@@ -31,19 +31,16 @@ const rules = [
 export function RulesAndAllocations() {
   return (
     <section id="rules" className="chapter rules-chapter" aria-labelledby="rules-title">
-      <div className="chapter-rail"><span>06 / RULES &amp; ALLOCATIONS</span><span>PUBLISHED</span></div>
       <div className="chapter-inner">
         <div className="section-heading split-heading">
           <div>
-            <p className="eyebrow">PUBLISHED RULES / 10,000 TOKEN ALLOCATION</p>
-            <h2 id="rules-title">Show the <span>receipts.</span></h2>
+            <h2 id="rules-title">Allocation and rules</h2>
           </div>
-          <span className="stamp-chip">AUDITED / LIVE FLOWS</span>
         </div>
 
         <div className="allocation-table-wrap">
           <table className="allocation-table">
-            <caption className="sr-only">Official 10,000-token allocation tracks</caption>
+            <caption className="sr-only">10,000-token allocation</caption>
             <thead>
               <tr><th scope="col">TRACK</th><th scope="col" className="numeric">ALLOCATION</th><th scope="col">HOW IT WORKS</th></tr>
             </thead>

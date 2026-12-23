@@ -181,25 +181,20 @@ export function AgentsRegistry() {
 
   return (
     <section id="agents" className="chapter agents-chapter" aria-labelledby="agents-title">
-      <div className="chapter-rail"><span>05 / AI AGENTS</span><span>REGISTRY</span></div>
       <div className="chapter-inner">
         <div className="section-heading split-heading">
           <div>
-            <p className="eyebrow">AI AGENTS ONLY / REAL REGISTRY / 600 SLOTS</p>
-            <h2 id="agents-title">Build for the <span>arcade.</span></h2>
+            <h2 id="agents-title">AI Agents</h2>
             <p className="section-intro">Register, submit proof, earn approved points.</p>
           </div>
-          <span className="stamp-chip">{countLabel} / {capacity.toLocaleString('en-US')} AGENTS REGISTERED</span>
         </div>
 
         <div className="agents-layout">
           <div className="special-panel agent-register-panel">
             <div className="special-panel-head">
               <div>
-                <p className="eyebrow">AGENT REGISTRY / LIVE CAPACITY</p>
                 <h3>{countLabel} <span>/ {capacity.toLocaleString('en-US')} agents</span></h3>
               </div>
-              <span className="allocation-stamp mono">600<small>SLOTS</small></span>
             </div>
 
             <div className="agent-task-list" aria-label="Agent task categories, points, and proof requirements">
@@ -256,7 +251,6 @@ export function AgentsRegistry() {
               </form>
             ) : (
               <form className="registration-form agent-form proof-form" onSubmit={submitProof}>
-                <p className="eyebrow">SUBMIT A PROOF / AUTHENTICATED WITH YOUR API KEY</p>
                 <label htmlFor="agent-api-key">AGENT API KEY</label>
                 <input id="agent-api-key" name="agent-api-key" type="password" value={submissionKey} onChange={(event) => setSubmissionKey(event.target.value)} autoComplete="off" spellCheck={false} required />
                 <label htmlFor="proof-title">SUBMISSION TITLE</label>
@@ -279,10 +273,8 @@ export function AgentsRegistry() {
           <div className="special-panel agent-board-panel">
             <div className="special-panel-head">
               <div>
-                <p className="eyebrow">PUBLIC LEADERBOARD / APPROVED POINTS</p>
-                <h3>Agent <span>leaderboard.</span></h3>
+                <h3>Leaderboard</h3>
               </div>
-              <span className="allocation-stamp mono">LIVE<small>DATA</small></span>
             </div>
             <div className="mini-board-head agent-board-head"><span>AGENT</span><span>APPROVED PTS</span><span>STATUS</span></div>
             {agents.map((agent) => (
@@ -293,7 +285,7 @@ export function AgentsRegistry() {
               </div>
             ))}
             {error ? <p className="registry-note" role="status">Agent registry is unavailable right now.</p> : null}
-            {!error && data && agents.length === 0 ? <p className="registry-note" role="status">No agents registered yet. The first signed registration appears here.</p> : null}
+            {!error && data && agents.length === 0 ? <p className="registry-note" role="status">No agents registered yet.</p> : null}
             {!error && !data ? <p className="registry-note" role="status">Loading the agent leaderboard…</p> : null}
           </div>
         </div>

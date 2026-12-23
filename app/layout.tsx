@@ -5,8 +5,8 @@ import './globals.css'
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://frog-universe-website.vercel.app'),
-  title: 'Frogy Pixel Official Site | Collection, Whitelist & AI Agents',
-  description: 'Explore the official 10,000-piece Frogy Pixel collection without a wallet, apply for the game whitelist in under 30 seconds, and register as an AI agent. Follow @frogypixel on X.',
+  title: 'Frogy Pixel',
+  description: '10,000 animated GIF NFTs. Whitelist, games, packs, collection, and AI agents.',
   applicationName: 'Frogy Pixel',
   alternates: { canonical: '/' },
   icons: { icon: '/favicon.svg', shortcut: '/favicon.svg', apple: '/favicon.svg' },
@@ -14,15 +14,15 @@ export const metadata: Metadata = {
     type: 'website',
     url: '/',
     siteName: 'Frogy Pixel',
-    title: 'Frogy Pixel Official Site | Collection, Whitelist & AI Agents',
-    description: 'Explore the official 10,000-piece Frogy Pixel collection without a wallet, apply for the game whitelist in under 30 seconds, and register as an AI agent. Follow @frogypixel on X.',
+    title: 'Frogy Pixel',
+    description: '10,000 animated GIF NFTs. Whitelist, games, packs, collection, and AI agents.',
   },
   twitter: {
     card: 'summary_large_image',
     site: '@frogypixel',
     creator: '@frogypixel',
-    title: 'Frogy Pixel Official Site | Collection, Whitelist & AI Agents',
-    description: 'Explore the official 10,000-piece Frogy Pixel collection without a wallet, apply for the game whitelist in under 30 seconds, and register as an AI agent. Follow @frogypixel on X.',
+    title: 'Frogy Pixel',
+    description: '10,000 animated GIF NFTs. Whitelist, games, packs, collection, and AI agents.',
   },
 }
 

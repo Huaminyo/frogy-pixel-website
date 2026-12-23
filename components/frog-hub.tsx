@@ -1,48 +1,25 @@
 'use client'
 
 import { useEffect } from 'react'
-import useSWR from 'swr'
 import { AgentsRegistry } from '@/components/agents-registry'
 import { CollectionExplorer } from '@/components/collection-explorer'
 import { GameDashboard } from '@/components/game-dashboard'
 import { RulesAndAllocations } from '@/components/economy-sections'
 import { SiteHeader } from '@/components/site-header'
-import { WHITELIST_STATS_KEY } from '@/components/wallet-session-provider'
 import { WhitelistConsole } from '@/components/whitelist-console'
 
-type Stats = {
-  whitelistApplications: number
-  referralSignups: number
-  agentsRegistered: number
-}
-
-async function fetchStats(url: string): Promise<Stats> {
-  const response = await fetch(url, { cache: 'no-store' })
-  if (!response.ok) throw new Error('Stats unavailable')
-  return response.json()
-}
-
 function Hero() {
-  const { data, error } = useSWR<Stats>(WHITELIST_STATS_KEY, fetchStats, { refreshInterval: 15000 })
-  const applications = typeof data?.whitelistApplications === 'number' ? data.whitelistApplications.toLocaleString('en-US') : error ? '—' : '…'
-
   return (
     <section className="hero-chapter" id="arena" aria-labelledby="hero-title">
       <div className="hero-grid-bg" aria-hidden="true" />
       <div className="hero-scrim" />
       <div className="hero-copy">
-        <p className="eyebrow"><span className="signal-dot" /> FROGY PIXEL / OFFICIAL COLLECTION &amp; WHITELIST</p>
-        <h1 id="hero-title">10,000 INDEXED<br />FROGY PIXELS.</h1>
-        <p className="hero-supporting">The collection is open to everyone. No wallet. No gate.</p>
-        <p className="hero-manifesto">Three games are open. <strong>Play now.</strong></p>
+        <h1 id="hero-title">FROGY<br />PIXEL</h1>
+        <p className="hero-description">10,000 animated GIF NFTs. Trading, Aim Trainer, and Kart Arena.</p>
         <div className="hero-actions">
           <a className="lime-button" href="#whitelist">APPLY FOR WHITELIST <span aria-hidden="true">↗</span></a>
           <a className="hero-secondary" href="#collection">BROWSE COLLECTION <span aria-hidden="true">↓</span></a>
         </div>
-      </div>
-      <div className="hero-bottomline">
-        <span>FROGY PIXEL / GENESIS COLLECTION</span>
-        <span>WHITELIST APPLICATIONS <b className="mono">{applications}</b></span>
       </div>
     </section>
   )
@@ -53,7 +30,7 @@ function Footer() {
     <footer className="site-footer">
       <a className="wordmark footer-wordmark" href="#top"><span className="wordmark-mark" aria-hidden="true">F</span><span>FROGY PIXEL</span></a>
       <a className="back-top" href="#top">BACK TO TOP ↑</a>
-      <nav className="footer-links" aria-label="Official links">
+      <nav className="footer-links" aria-label="Links">
         <a href="https://x.com/frogypixel" target="_blank" rel="noopener noreferrer">X @frogypixel</a>
         <a href="/privacy">Privacy</a>
         <a href="/terms">Terms</a>

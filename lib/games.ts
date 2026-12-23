@@ -15,20 +15,20 @@ export const divisions: Division[] = [
     name: 'Trading',
     tint: '#E9BA68',
     tagline: 'VIRTUAL TRADING / LIVE COIN PRICES',
-    description: 'Draft coins at live market prices. Every match starts with a simulated $200 USD balance. Top portfolio value wins the single battle or the tournament. Virtual funds only.',
+    description: 'Long or short BTC, ETH, SOL, DOGE, and PEPE with a $200 virtual balance for 60 seconds.',
   },
   {
     id: 'aim-trainer',
     name: 'Aim Trainer',
     tint: '#CDFB52',
     tagline: 'FIRST-PERSON / THREE DRILLS',
-    description: "Flick, track, and switch through three precision drills. Decoys cost points and your rival's score stays in view.",
+    description: 'Shoot targets with a first-person shotgun. Avoid decoys and obstacles.',
   },
   {
     id: 'kart-arena',
     name: 'Kart Arena',
     tint: '#FF7A00',
     tagline: 'TOP-DOWN / KART RACE',
-    description: 'Drift through the apex, route weapon crates, and time your takedowns. Respawn takes three seconds.',
+    description: 'Collect coins, shell rival karts, and dodge hazards. Highest score wins.',
   },
 ]
