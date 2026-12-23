@@ -214,9 +214,9 @@ avoid colliding with the whitelist/score tables in the same Neon database:
   60×7 + 200 + 20 = **640 FPUSD/week** before online profit.
 - Referral: up to 200 FPUSD per active player, cap 1,000/week, pending
   7 days.
-- Pack prices: Common **750**, Rare **2,200**, Epic **6,000**,
-  Legendary **18,000 FPUSD**. Perfect-quest estimates: Common 8.2 days,
-  Rare 24 days, Epic 9.4 weeks, Legendary 28.1 weeks. Online profit can
+- Pack prices: Common **350**, Rare **1,200**, Epic **3,500**,
+  Legendary **10,000 FPUSD**. Perfect-quest estimates: Common 3.8 days,
+  Rare 13.1 days, Epic 5.5 weeks, Legendary 15.6 weeks. Online profit can
   accelerate this, but it is zero-sum minus rake.
 - Pack limit: **1 pack per wallet per 30 days**, enforced by the
   authoritative `pack-check` pre-check and `rt_pack_redemptions` design.

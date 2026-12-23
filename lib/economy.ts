@@ -9,10 +9,10 @@ export const REFERRAL_PER_ACTIVE_FPUSD = 200
 export const REFERRAL_WEEKLY_CAP_FPUSD = 1_000
 export const REFERRAL_PENDING_DAYS = 7
 export const PACK_PRICES_FPUSD = {
-  Common: 750,
-  Rare: 2_200,
-  Epic: 6_000,
-  Legendary: 18_000,
+  Common: 350,
+  Rare: 1_200,
+  Epic: 3_500,
+  Legendary: 10_000,
 } as const
 export type PackTier = keyof typeof PACK_PRICES_FPUSD
 export const PACK_REDEEM_LIMIT_DAYS = 30

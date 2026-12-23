@@ -9,7 +9,7 @@ import { PREVIEW_RARITY_PACKED } from '@/lib/preview-rarity'
 const CONTRACT = process.env.NEXT_PUBLIC_TESTNET_CONTRACT ||
   '0x11fb19f6fA8602f9ADAffC3C6E50Bae626Aa6d0d'
 const TIERS = ['Common', 'Rare', 'Epic', 'Legendary']
-const COSTS = [750, 2200, 6000, 18000] // old staging values, pending recalculation for 1 NFT packs
+const COSTS = [350, 1200, 3500, 10000] // old staging values, pending recalculation for 1 NFT packs
 const REDEEM_PAUSED = true // live Sepolia contract still mints 5; redeploy required for 1 NFT packs
 const GAMES = ['Trading', 'Aim Trainer', 'Kart Arena']
 const TIER_GLOW = ['#a3e635', '#38bdf8', '#c084fc', '#facc15']

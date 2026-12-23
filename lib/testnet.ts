@@ -14,7 +14,7 @@ export const TEST_GRANT_FP = 30000
 // recalculation for single-NFT packs and are not final economy numbers.
 export const PACK_SIZE = 1
 export const REDEEM_PAUSED = true // live Sepolia contract still mints 5; redeploy required
-export const TEST_PACK_COSTS = [750, 2200, 6000, 18000] as const // Common Rare Epic Legendary
+export const TEST_PACK_COSTS = [350, 1200, 3500, 10000] as const // Common Rare Epic Legendary
 export const TIER_NAMES = ['Common', 'Rare', 'Epic', 'Legendary', 'Mythic'] as const
 
 let ready: Promise<void> | null = null
