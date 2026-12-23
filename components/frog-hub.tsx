@@ -14,7 +14,7 @@ function Hero() {
       <div className="hero-scrim" />
       <div className="hero-copy">
         <h1 id="hero-title">FROGY<br />PIXEL</h1>
-        <p className="hero-description">10,000 animated GIF NFTs. Trading, Aim Trainer, and Kart Arena.</p>
+        <p className="hero-description">More than an NFT. The next digital asset. Play the games, open packs, win your Frogy, and become one of 10,000.</p>
         <div className="hero-actions">
           <a className="lime-button" href="/apply">APPLY FOR WHITELIST <span aria-hidden="true">↗</span></a>
           <a className="hero-secondary" href="#collection">BROWSE COLLECTION <span aria-hidden="true">↓</span></a>

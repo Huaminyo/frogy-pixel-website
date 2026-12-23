@@ -1,4 +1,4 @@
 Contact: https://x.com/frogypixel
 Canonical: https://frog-universe-website.vercel.app/.well-known/security.txt
 Expires: 2027-12-31T23:59:59Z
-Preferred-Languages: en, id
+Preferred-Languages: en
