@@ -32,7 +32,6 @@ function Hero() {
   return (
     <section className="hero-chapter" id="arena" aria-labelledby="hero-title">
       <div className="hero-scrim" />
-      <div className="hero-left-rail"><span>FP / 001</span><span>COLLECTION 10,000</span><span>WHITELIST OPEN</span></div>
       <div className="hero-copy">
         <p className="eyebrow"><span className="signal-dot" /> FROGY PIXEL / OFFICIAL COLLECTION &amp; WHITELIST</p>
         <h1 id="hero-title">10,000 INDEXED<br />FROGY PIXELS.</h1>
