@@ -174,16 +174,22 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
       )}
       <header className="flex shrink-0 items-center gap-2 px-3 py-2 sm:gap-3 sm:px-4">
         <a href="/play" aria-label="Back to games" className="rounded-lg border border-neutral-700 bg-neutral-900 px-2.5 py-1.5 font-black hover:border-lime-400">←</a>
-        <h1 className="min-w-0 truncate text-lg font-black sm:text-2xl">{active.name}</h1>
-        <span className="hidden min-w-0 flex-1 truncate text-xs text-neutral-400 lg:block">{active.rule}</span>
+        {!playing && count < 0 && <>
+          <h1 className="min-w-0 truncate text-lg font-black sm:text-2xl">{active.name}</h1>
+          <span className="hidden min-w-0 flex-1 truncate text-xs text-neutral-400 lg:block">{active.rule}</span>
+        </>}
         <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {(playing || count >= 0)
+            ? <div className="rounded-full border border-lime-400/50 bg-lime-400/10 px-3 py-1 font-black text-lime-300">{stake} FP</div>
+            : <>
           {STAKES.map(s => <button key={s} disabled={playing} onClick={() => setStake(s)}
             className={(stake === s ? btn : ghost) + ' px-2.5 py-1.5 text-sm sm:px-3'}>{s} FP</button>)}
           <button className={btn + ' px-3 py-1.5 text-sm sm:px-5 sm:text-base ' + (!playing && count < 0 ? '[animation:frogy-pulse-ring_1.2s_ease-out_infinite]' : '')} disabled={playing || count >= 0 || balance < stake} onClick={start}>
-            {playing ? 'MATCH LIVE' : count >= 0 ? 'GET READY…' : balance < stake ? 'NOT ENOUGH FP' : `START · ${stake} FP`}
+            {balance < stake ? 'NOT ENOUGH FP' : `START · ${stake} FP`}
           </button>
           {balance < 250 && !playing && <button className={ghost + ' px-2.5 py-1.5 text-sm'} onClick={() => setBalance(START_FP)}>Top up</button>}
           <div key={balance} className="frogy-pop rounded-full border border-lime-400/50 bg-lime-400/10 px-3 py-1 font-black text-lime-300">{balance.toLocaleString()} FP</div>
+          </>}
         </div>
       </header>
 
@@ -242,7 +248,6 @@ function Trading({ onFinish }: { onFinish: Finish }) {
   const [positions, setPositions] = useState<Record<string, { qty: number; entry: number; cost: number }>>({})
   const [left, setLeft] = useState(60)
   const [seeded, setSeeded] = useState(false)
-  const [lastTrade, setLastTrade] = useState('No position yet. Buy $50 to open a position.')
   const done = useRef(false)
   const opponent = useRef(opponentFor('trading'))
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -333,25 +338,19 @@ function Trading({ onFinish }: { onFinish: Finish }) {
       const totalQty = (old?.qty || 0) + qty, cost = (old?.cost || 0) + 50
       return { ...p, [sel]: { qty: totalQty, cost, entry: cost / totalQty } }
     })
-    setLastTrade(`Bought $50 ${sel} at $${fmt(active.price)}`)
   }
   function sell() {
     if (done.current || !pos) return
     sfx.sell(); setCash(c => c + posValue)
-    setLastTrade(`Sold ${sel} for $${posValue.toFixed(2)} · PnL ${signed(posPnl)}`)
     setPositions(p => { const next = { ...p }; delete next[sel]; return next })
   }
   const mm = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-md border border-[#2a2e39] bg-[#131722] text-[#d1d4dc]">
       <div className="flex h-11 shrink-0 items-center gap-4 border-b border-[#2a2e39] bg-[#1e222d] px-3 text-[13px]">
-        <strong className="text-[15px] text-white">{sel} / USD</strong>
-        <span className="text-[#787b86]">1m match</span>
-        <span className={left <= 10 ? 'font-bold text-[#f23645]' : ''}>{mm} left</span>
-        <span className="ml-auto">Cash <strong className="text-white">${cash.toFixed(2)}</strong></span>
-        <span>Equity <strong className="text-white">${value.toFixed(2)}</strong></span>
-        <span className={`font-bold ${totalPnl >= 0 ? 'text-[#089981]' : 'text-[#f23645]'}`}>PnL {signed(totalPnl)}</span>
-        <button className="rounded border border-[#434651] px-2 py-1 text-xs font-semibold hover:bg-[#2a2e39]" onClick={end}>Finish</button>
+        <span className={left <= 10 ? 'font-bold text-[#f23645]' : 'font-bold text-white'}>{mm}</span>
+        <span className="ml-auto text-[15px]"><strong className="text-white">${value.toFixed(2)}</strong></span>
+        <span className={`font-bold ${totalPnl >= 0 ? 'text-[#089981]' : 'text-[#f23645]'}`}>{signed(totalPnl)}</span>
       </div>
       <div className="h-1 shrink-0 bg-[#2a2e39]"><div className={`h-full transition-[width] duration-1000 ease-linear ${left <= 10 ? 'bg-[#f23645]' : 'bg-[#2962ff]'}`} style={{ width: `${left / 60 * 100}%` }} /></div>
       <div className="flex min-h-0 flex-1">
@@ -363,25 +362,22 @@ function Trading({ onFinish }: { onFinish: Finish }) {
           <div className="text-xs font-semibold uppercase tracking-wide text-[#787b86]">Position</div>
           {pos ? <dl className="mt-2 space-y-2">
             <div className="flex justify-between"><dt className="text-[#787b86]">Entry</dt><dd className="font-semibold text-white">${fmt(pos.entry)}</dd></div>
-            <div className="flex justify-between"><dt className="text-[#787b86]">Current</dt><dd className="font-semibold text-white">${fmt(active.price)}</dd></div>
-            <div className="flex justify-between"><dt className="text-[#787b86]">Invested</dt><dd>${pos.cost.toFixed(2)}</dd></div>
-            <div className="flex justify-between"><dt className="text-[#787b86]">Value</dt><dd>${posValue.toFixed(2)}</dd></div>
-            <div className="flex justify-between border-t border-[#2a2e39] pt-2"><dt className="text-[#787b86]">Profit / Loss</dt><dd className={`font-bold ${posPnl >= 0 ? 'text-[#089981]' : 'text-[#f23645]'}`}>{signed(posPnl)} ({posPct >= 0 ? '+' : ''}{posPct.toFixed(2)}%)</dd></div>
-          </dl> : <p className="mt-2 leading-5 text-[#b2b5be]">No {sel} position.<br />Entry and PnL will appear here after you buy.</p>}
+            <div className="flex justify-between border-t border-[#2a2e39] pt-2"><dt className="text-[#787b86]">PnL</dt><dd className={`font-bold ${posPnl >= 0 ? 'text-[#089981]' : 'text-[#f23645]'}`}>{signed(posPnl)} ({posPct >= 0 ? '+' : ''}{posPct.toFixed(2)}%)</dd></div>
+          </dl> : null}
           <div className="mt-auto space-y-2">
-            <p className="min-h-10 rounded bg-[#131722] px-2 py-2 text-xs leading-4 text-[#b2b5be]">{lastTrade}</p>
             <button className="w-full rounded bg-[#2962ff] py-3 font-bold text-white hover:bg-[#1e53e5] disabled:opacity-40" disabled={!seeded || cash < 50 || left === 0} onClick={buy}>Buy $50 {sel}</button>
             <button className="w-full rounded bg-[#f23645] py-3 font-bold text-white hover:bg-[#d92c3a] disabled:opacity-40" disabled={!pos || left === 0} onClick={sell}>Sell {pos ? `$${posValue.toFixed(2)}` : sel}</button>
           </div>
         </aside>
       </div>
       <div className="grid h-[58px] shrink-0 grid-cols-5 border-t border-[#2a2e39] bg-[#1e222d]">
-        {coins.map(c => { const p = positions[c.sym], pnl = p ? p.qty * c.price - p.cost : 0; return (
+        {coins.map(c => (
           <button key={c.sym} onClick={() => { sfx.click(); setSel(c.sym) }} aria-pressed={sel === c.sym}
-            className={`flex flex-col items-center justify-center border-r border-[#2a2e39] px-1 ${sel === c.sym ? 'bg-[#2a2e39] shadow-[inset_0_2px_0_#2962ff]' : 'hover:bg-[#252a36]'}`}>
-            <span className="text-[13px] font-bold text-white">{c.sym} <span className="font-normal text-[#b2b5be]">${fmt(c.price)}</span></span>
-            <span className={`text-[11px] ${p ? (pnl >= 0 ? 'text-[#089981]' : 'text-[#f23645]') : 'text-[#787b86]'}`}>{p ? `Entry $${fmt(p.entry)} · ${signed(pnl)}` : 'No position'}</span>
-          </button>) })}
+            className={`flex items-center justify-center gap-1.5 border-r border-[#2a2e39] px-1 ${sel === c.sym ? 'bg-[#2a2e39] shadow-[inset_0_2px_0_#2962ff]' : 'hover:bg-[#252a36]'}`}>
+            <span className="text-[13px] font-bold text-white">{c.sym}</span>
+            <span className="text-[13px] text-[#b2b5be]">${fmt(c.price)}</span>
+            {positions[c.sym] && <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-[#2962ff]" />}
+          </button>))}
       </div>
     </div>
   )
@@ -390,8 +386,6 @@ function Trading({ onFinish }: { onFinish: Finish }) {
 function Aim({ onFinish }: { onFinish: Finish }) {
   const [left, setLeft] = useState(30)
   const [score, setScore] = useState(0)
-  const [hits, setHits] = useState(0)
-  const [misses, setMisses] = useState(0)
   const [combo, setCombo] = useState(0)
   const [target, setTarget] = useState({ x: 50, y: 42, size: 82 })
   const [popup, setPopup] = useState<{ id: number; x: number; y: number; text: string; bad?: boolean } | null>(null)
@@ -427,7 +421,7 @@ function Aim({ onFinish }: { onFinish: Finish }) {
     const c = fire(e, true)
     const nextCombo = combo + 1
     const gain = 100 + Math.min(nextCombo - 1, 10) * 10
-    sfx.hit(nextCombo); scoreRef.current += gain; setScore(scoreRef.current); setHits(h => h + 1); setCombo(nextCombo)
+    sfx.hit(nextCombo); scoreRef.current += gain; setScore(scoreRef.current); setCombo(nextCombo)
     setPopup({ id: Date.now(), x: c.x, y: c.y, text: `+${gain}` })
     // spawn clear of the crate/barrier obstacles at the arena edges and floor
     setTarget({ x: 20 + Math.random() * 60, y: 16 + Math.random() * 46, size: Math.max(48, 86 - nextCombo * 2) })
@@ -436,7 +430,7 @@ function Aim({ onFinish }: { onFinish: Finish }) {
     if (done.current) return
     const c = fire(e, false)
     sfx.miss(); setShake(s => s + 1); scoreRef.current = Math.max(0, scoreRef.current - 25); setScore(scoreRef.current)
-    setMisses(m => m + 1); setCombo(0)
+    setCombo(0)
     setPopup({ id: Date.now(), x: c.x, y: c.y, text: label, bad: true })
   }
   function miss(e: React.MouseEvent) { penalize(e, '-25') }
@@ -444,12 +438,8 @@ function Aim({ onFinish }: { onFinish: Finish }) {
   const crate = "absolute bottom-[13%] z-20 flex items-center justify-center border-4 border-[#3f2d12] bg-[repeating-linear-gradient(45deg,#92600f_0_10px,#7c4a03_10px_20px)] font-black text-[#fde68a] shadow-[0_10px_0_rgba(0,0,0,.45)]"
   return <div className="flex h-full flex-col">
     <div className="flex flex-nowrap gap-2 overflow-x-auto font-black [&>*]:shrink-0">
-      <span className="rounded-lg bg-black px-3 py-2">Time {left}s</span>
-      <span className="rounded-lg bg-black px-3 py-2">Score {score.toLocaleString()}</span>
-      <span className="rounded-lg bg-black px-3 py-2">Hits {hits} · Miss {misses}</span>
-      <span className="rounded-lg bg-black px-3 py-2">Accuracy {hits + misses ? Math.round(hits / (hits + misses) * 100) : 100}%</span>
-      <span key={combo} className="frogy-pop rounded-lg bg-lime-400 px-3 py-2 text-black">Combo x{combo}</span>
-      <button className={ghost} onClick={end}>Finish now</button>
+      <span className={`rounded-lg bg-black px-3 py-2 ${left <= 5 ? 'text-red-400' : ''}`}>{left}s</span>
+      <span className="rounded-lg bg-black px-3 py-2">{score.toLocaleString()}</span>
     </div>
     <TimerBar left={left} />
     <div ref={arenaRef} onClick={miss} className={`${shake ? 'frogy-shake' : ''} relative mt-2 min-h-0 flex-1 cursor-crosshair overflow-hidden rounded-xl border-2 border-lime-500/40 bg-[#0a1206] touch-manipulation select-none`}>
@@ -501,7 +491,7 @@ function Aim({ onFinish }: { onFinish: Finish }) {
 function Kart({ onFinish }: { onFinish: Finish }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const keys = useRef<Record<string, boolean>>({})
-  const [hud, setHud] = useState({ left: 30, score: 0, coins: 0, crashes: 0, speed: 0 })
+  const [hud, setHud] = useState({ left: 30, score: 0 })
   const done = useRef(false)
   const opponent = useRef(opponentFor('kart'))
   const finalScore = useRef(0)
@@ -574,7 +564,7 @@ function Kart({ onFinish }: { onFinish: Finish }) {
           } else if (shell.y < -30) shell.active = false
         }
         finalScore.current = Math.max(0, distance + coinsGot * 150 - crashes * 200)
-        setHud({ left: Math.max(0, Math.ceil(30 - elapsed)), score: Math.round(finalScore.current), coins: coinsGot, crashes, speed: Math.round(speed / 4) })
+        setHud({ left: Math.max(0, Math.ceil(30 - elapsed)), score: Math.round(finalScore.current) })
         if (elapsed >= 30) end()
       }
       // draw
@@ -616,11 +606,8 @@ function Kart({ onFinish }: { onFinish: Finish }) {
   const press = (k: string, v: boolean) => { keys.current[k] = v }
   return <div className="flex h-full flex-col">
     <div className="flex flex-nowrap gap-2 overflow-x-auto font-black [&>*]:shrink-0">
-      <span className="rounded-lg bg-black px-3 py-2">Time {hud.left}s</span>
-      <span className="rounded-lg bg-black px-3 py-2">Score {hud.score.toLocaleString()}</span>
-      <span className="rounded-lg bg-black px-3 py-2">Coins {hud.coins} · Crashes {hud.crashes}</span>
-      <span className="rounded-lg bg-black px-3 py-2">Speed {hud.speed} km/h</span>
-      <button className={ghost} onClick={end}>Finish now</button>
+      <span className={`rounded-lg bg-black px-3 py-2 ${hud.left <= 5 ? 'text-red-400' : ''}`}>{hud.left}s</span>
+      <span className="rounded-lg bg-black px-3 py-2">{hud.score.toLocaleString()}</span>
     </div>
     <TimerBar left={hud.left} />
     <canvas ref={canvasRef} width={720} height={440} className="mt-2 min-h-0 w-full flex-1 rounded-xl bg-green-950" />
