@@ -10,10 +10,28 @@ const GAMES: { id: GameId; name: string; rule: string }[] = [
   { id: 'kart', name: 'Kart Arena', rule: 'Battle rival karts for 30 seconds. Steer with arrow keys, WASD, or touch buttons. Grab coins, dodge barriers and rivals.' },
 ]
 const STAKES = [50, 100, 250]
+type Mode = 'practice' | '1v1' | 'arena'
+const MODES: { id: Mode; name: string; desc: string }[] = [
+  { id: 'practice', name: 'Practice', desc: 'No stake. Learn the game.' },
+  { id: '1v1', name: '1v1', desc: 'Beat the rival. Win 1.9x stake.' },
+  { id: 'arena', name: 'Arena', desc: 'Harder rival. Win 3.6x stake.' },
+]
+const HOWTO: Record<GameId, string[]> = {
+  trading: ['$200 virtual USD, 60 seconds', 'Buy and sell BTC, ETH, SOL, DOGE, PEPE', 'Entry line and PnL stay on the chart', 'Highest final portfolio wins'],
+  aim: ['30 seconds on the range', 'Hit the target, combo hits score more', 'Miss or blocked shot costs 25 points', 'Target shrinks as your combo grows'],
+  kart: ['30 seconds of battle kart', 'Steer with arrows, WASD, or touch buttons', 'Coins +150, crashes -200', 'Your shell fires at rival karts'],
+}
+const CONTROLS: Record<GameId, string> = {
+  trading: 'Mouse / touch: pick a coin, Buy, Sell',
+  aim: 'Mouse / touch: tap the target',
+  kart: 'Arrows / WASD / touch buttons, Up or W to boost',
+}
 const START_FP = 5000
 const FP_KEY = 'frogy-play-fp-v2'
 let audioCtx: AudioContext | null = null
+let soundOn = true
 function beep(freq: number, dur = 0.09, type: OscillatorType = 'square', vol = 0.04, delay = 0) {
+  if (!soundOn) return
   try {
     audioCtx ??= new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)()
     const t = audioCtx.currentTime + delay
@@ -62,17 +80,18 @@ const KEYFRAMES = `
 .frogy-game-stage{position:absolute;top:50%;left:50%;width:960px;height:540px;transform-origin:center;flex:none}
 `
 function TimerBar({ left }: { left: number }) {
-  return <div className="mt-2 h-2 shrink-0 overflow-hidden rounded-full bg-neutral-800" aria-hidden>
+  return <div className="absolute inset-x-0 top-0 z-40 h-1 overflow-hidden bg-neutral-800/70" aria-hidden>
     <div className={`h-full rounded-full transition-[width] duration-1000 ease-linear ${left <= 5 ? 'bg-red-500' : 'bg-lime-400'}`} style={{ width: `${Math.max(0, left / 30 * 100)}%` }} />
   </div>
 }
 const btn = 'rounded-lg bg-lime-400 px-4 py-2.5 font-black text-black transition hover:bg-lime-300 disabled:cursor-not-allowed disabled:opacity-40'
 const ghost = 'rounded-lg border border-neutral-700 bg-neutral-900 px-3 py-2 font-bold text-neutral-100 transition hover:border-lime-400 disabled:opacity-40'
 
-function opponentFor(game: GameId) {
-  if (game === 'trading') return 196 + Math.random() * 10
-  if (game === 'aim') return Math.round(1500 + Math.random() * 900)
-  return Math.round(1100 + Math.random() * 700)
+function opponentFor(game: GameId, mode: Mode = '1v1') {
+  const hard = mode === 'arena'
+  if (game === 'trading') return hard ? 201 + Math.random() * 10 : 196 + Math.random() * 10
+  if (game === 'aim') return Math.round((1500 + Math.random() * 900) * (hard ? 1.2 : 1))
+  return Math.round((1100 + Math.random() * 700) * (hard ? 1.2 : 1))
 }
 
 
@@ -92,6 +111,8 @@ function forceLandscapeFullscreen() {
 export function PlayGame({ gameId }: { gameId: GameId }) {
   const game = gameId
   const [stake, setStake] = useState(50)
+  const [mode, setMode] = useState<Mode>('1v1')
+  const [sound, setSound] = useState(true)
   const [balance, setBalance] = useState(START_FP)
   const [loaded, setLoaded] = useState(false)
   const [matchId, setMatchId] = useState(0)
@@ -99,6 +120,7 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
   const [result, setResult] = useState('')
   const [count, setCount] = useState(-1) // 3,2,1 then 0=GO flash, -1 idle
   const settledRef = useRef(0)
+  const effStake = mode === 'practice' ? 0 : stake
   const [fit, setFit] = useState({ scale: 0, portrait: false })
   useEffect(() => {
     const update = () => {
@@ -146,15 +168,17 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
     setPlaying(false)
     const win = score > opponent
     if (win) sfx.win(); else sfx.lose()
-    const payout = win ? Math.floor(stake * 1.9) : 0
+    const mult = mode === 'arena' ? 3.6 : 1.9
+    const payout = win && effStake ? Math.floor(effStake * mult) : 0
     if (payout) setBalance(b => b + payout)
-    setResult(`${win ? 'WIN' : 'LOSS'} · You ${label} vs rival ${game === 'trading' ? '$' + opponent.toFixed(2) : Math.round(opponent).toLocaleString()} · ${win ? `+${payout} FP payout (5% rake)` : `-${stake} FP`}`)
-  }, [game, matchId, stake])
+    const fp = !effStake ? 'practice, no FP' : win ? `+${payout} FP payout` : `-${effStake} FP`
+    setResult(`${win ? 'WIN' : 'LOSS'} · You ${label} vs rival ${game === 'trading' ? '$' + opponent.toFixed(2) : Math.round(opponent).toLocaleString()} · ${fp}`)
+  }, [game, matchId, mode, effStake])
 
   function start() {
-    if (playing || count >= 0 || balance < stake) return
+    if (playing || count >= 0 || balance < effStake) return
     forceLandscapeFullscreen()
-    setBalance(b => b - stake)
+    setBalance(b => b - effStake)
     setResult('')
     settledRef.current = -1
     setMatchId(m => m + 1)
@@ -162,6 +186,7 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
   }
 
   const active = GAMES.find(g => g.id === game)!
+  const inMenu = matchId === 0 || count >= 0
   return (
     <main className="fixed inset-0 overflow-hidden bg-black text-neutral-100">
       <style>{KEYFRAMES}</style>
@@ -169,49 +194,83 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
         style={{ transform: `translate(-50%,-50%) rotate(${fit.portrait ? 90 : 0}deg) scale(${fit.scale})` }}>
       {count >= 0 && (
         <div className="pointer-events-none absolute inset-0 z-40 grid place-items-center bg-black/45">
-          <span key={count} className={`frogy-pop text-8xl font-black drop-shadow-[0_0_30px_#a3e635] sm:text-9xl ${count === 0 ? 'text-lime-300' : 'text-white'}`}>{count === 0 ? 'GO!' : count}</span>
+          <span key={count} className={`frogy-pop text-9xl font-black drop-shadow-[0_0_30px_#a3e635] ${count === 0 ? 'text-lime-300' : 'text-white'}`}>{count === 0 ? 'GO!' : count}</span>
         </div>
       )}
-      <header className="flex shrink-0 items-center gap-2 px-3 py-2 sm:gap-3 sm:px-4">
-        <a href="/play" aria-label="Back to games" className="rounded-lg border border-neutral-700 bg-neutral-900 px-2.5 py-1.5 font-black hover:border-lime-400">←</a>
-        {!playing && count < 0 && <>
-          <h1 className="min-w-0 truncate text-lg font-black sm:text-2xl">{active.name}</h1>
-          <span className="hidden min-w-0 flex-1 truncate text-xs text-neutral-400 lg:block">{active.rule}</span>
-        </>}
-        <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
-          {(playing || count >= 0)
-            ? <div className="rounded-full border border-lime-400/50 bg-lime-400/10 px-3 py-1 font-black text-lime-300">{stake} FP</div>
-            : <>
-          {STAKES.map(s => <button key={s} disabled={playing} onClick={() => setStake(s)}
-            className={(stake === s ? btn : ghost) + ' px-2.5 py-1.5 text-sm sm:px-3'}>{s} FP</button>)}
-          <button className={btn + ' px-3 py-1.5 text-sm sm:px-5 sm:text-base ' + (!playing && count < 0 ? '[animation:frogy-pulse-ring_1.2s_ease-out_infinite]' : '')} disabled={playing || count >= 0 || balance < stake} onClick={start}>
-            {balance < stake ? 'NOT ENOUGH FP' : `START · ${stake} FP`}
-          </button>
-          {balance < 250 && !playing && <button className={ghost + ' px-2.5 py-1.5 text-sm'} onClick={() => setBalance(START_FP)}>Top up</button>}
-          <div key={balance} className="frogy-pop rounded-full border border-lime-400/50 bg-lime-400/10 px-3 py-1 font-black text-lime-300">{balance.toLocaleString()} FP</div>
-          </>}
+      {inMenu ? (
+        /* Menu: all detail, mode and settings live here, before START. */
+        <div className="flex min-h-0 flex-1 gap-5 p-5">
+          <div className="flex w-[400px] shrink-0 flex-col">
+            <div className="flex items-center gap-3">
+              <a href="/play" aria-label="Back to games" className="rounded-lg border border-neutral-700 bg-neutral-900 px-2.5 py-1.5 font-black hover:border-lime-400">←</a>
+              <h1 className="text-3xl font-black">{active.name}</h1>
+              <div key={balance} className="frogy-pop ml-auto rounded-full border border-lime-400/50 bg-lime-400/10 px-3 py-1 font-black text-lime-300">{balance.toLocaleString()} FP</div>
+            </div>
+            <GameIcon id={active.id} className="mt-4 block aspect-[16/10] w-full rounded-xl border border-neutral-800" />
+            <p className="mt-3 text-sm text-neutral-300">{active.rule}</p>
+            <ul className="mt-2 space-y-1 text-sm text-neutral-400">
+              {HOWTO[game].map(h => <li key={h}>· {h}</li>)}
+            </ul>
+          </div>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <h2 className="text-xs font-black uppercase tracking-widest text-neutral-400">Mode</h2>
+            <div className="mt-2 grid grid-cols-3 gap-2">
+              {MODES.map(m => (
+                <button key={m.id} onClick={() => { sfx.click(); setMode(m.id) }} aria-pressed={mode === m.id}
+                  className={`rounded-xl border p-3 text-left transition ${mode === m.id ? 'border-lime-400 bg-lime-400/10' : 'border-neutral-700 bg-neutral-900 hover:border-lime-400/60'}`}>
+                  <span className="block font-black">{m.name}</span>
+                  <span className="mt-1 block text-xs text-neutral-400">{m.desc}</span>
+                </button>
+              ))}
+            </div>
+            <h2 className="mt-5 text-xs font-black uppercase tracking-widest text-neutral-400">Stake</h2>
+            <div className="mt-2 flex gap-2">
+              {STAKES.map(v => (
+                <button key={v} disabled={mode === 'practice'} onClick={() => setStake(v)}
+                  className={(stake === v && mode !== 'practice' ? btn : ghost) + ' flex-1 py-3 text-base'}>{v} FP</button>
+              ))}
+              {balance < 250 && <button className={ghost + ' px-4'} onClick={() => setBalance(START_FP)}>Top up</button>}
+            </div>
+            <h2 className="mt-5 text-xs font-black uppercase tracking-widest text-neutral-400">Settings</h2>
+            <div className="mt-2 space-y-2 text-sm">
+              <div className="flex items-center justify-between rounded-lg border border-neutral-800 bg-neutral-900/60 px-3 py-2">
+                <span className="font-bold">Sound</span>
+                <button className={ghost + ' px-3 py-1'} onClick={() => { const v = !sound; setSound(v); soundOn = v; if (v) sfx.click() }}>{sound ? 'ON' : 'OFF'}</button>
+              </div>
+              <div className="flex items-center justify-between rounded-lg border border-neutral-800 bg-neutral-900/60 px-3 py-2">
+                <span className="font-bold">Screen</span>
+                <button className={ghost + ' px-3 py-1'} onClick={forceLandscapeFullscreen}>Fullscreen</button>
+              </div>
+              <p className="px-1 text-neutral-400">{CONTROLS[game]}</p>
+            </div>
+            <button className={btn + ' mt-auto w-full py-4 text-xl [animation:frogy-pulse-ring_1.2s_ease-out_infinite]'}
+              disabled={count >= 0 || balance < effStake} onClick={start}>
+              {balance < effStake ? 'NOT ENOUGH FP' : effStake ? `START · ${MODES.find(m => m.id === mode)!.name} · ${effStake} FP` : 'START · Practice'}
+            </button>
+          </div>
         </div>
-      </header>
-
-      <section className="relative min-h-0 flex-1 px-2 pb-2 sm:px-3 sm:pb-3">
-        {result && <div role="status" className={`frogy-pop absolute left-1/2 top-3 z-30 w-[560px] max-w-[92%] -translate-x-1/2 overflow-hidden rounded-xl border px-4 py-3 text-center font-black shadow-2xl ${result.startsWith('WIN') ? 'border-lime-400/60 bg-[#16290a]/95 text-lime-200' : 'border-red-500/40 bg-[#2a0d0d]/95 text-red-200'}`}>
-          {result.startsWith('WIN') && Array.from({ length: 24 }).map((_, i) => (
-            <span key={i} aria-hidden className="absolute top-0 h-2 w-1.5" style={{ left: `${(i * 41) % 100}%`, background: ['#a3e635', '#facc15', '#38bdf8', '#f472b6'][i % 4], animation: `frogy-confetti ${0.9 + (i % 5) * 0.15}s ease-in ${i * 0.04}s both` }} />
-          ))}
-          <span className="relative">{result}</span></div>}
-        {matchId === 0 || (!playing && count >= 0)
-          ? <div className="grid h-full place-items-center overflow-hidden rounded-xl border border-neutral-800 bg-[#0d0d0d] px-6 text-center">
-              <div className="flex max-h-full flex-col items-center">
-                <GameIcon id={active.id} className="block aspect-[16/10] h-[240px] w-[384px] max-w-full rounded-lg border border-neutral-800" />
-                <p className="mt-4 text-xl font-black text-neutral-100">{active.name}</p>
-                <p className="mt-1 max-w-[560px] text-sm text-neutral-400">{active.rule}</p>
-                <p className="mt-3 rounded-lg bg-lime-400/10 px-4 py-2 font-black text-lime-300">Choose your stake above, then press START.</p>
+      ) : (
+        /* In game: arena fills the whole stage, nothing narrows it. */
+        <section className="relative min-h-0 flex-1">
+          {game === 'trading' ? <Trading key={matchId} mode={mode} onFinish={finish} />
+          : game === 'aim' ? <Aim key={matchId} mode={mode} onFinish={finish} />
+          : <Kart key={matchId} mode={mode} onFinish={finish} />}
+          {result && !playing && (
+            <div className="absolute inset-0 z-30 grid place-items-center bg-black/55 p-6">
+              <div role="status" className={`frogy-pop relative w-[560px] max-w-full overflow-hidden rounded-2xl border px-6 py-5 text-center shadow-2xl ${result.startsWith('WIN') ? 'border-lime-400/60 bg-[#16290a]/95 text-lime-200' : 'border-red-500/40 bg-[#2a0d0d]/95 text-red-200'}`}>
+                {result.startsWith('WIN') && Array.from({ length: 24 }).map((_, i) => (
+                  <span key={i} aria-hidden className="absolute top-0 h-2 w-1.5" style={{ left: `${(i * 41) % 100}%`, background: ['#a3e635', '#facc15', '#38bdf8', '#f472b6'][i % 4], animation: `frogy-confetti ${0.9 + (i % 5) * 0.15}s ease-in ${i * 0.04}s both` }} />
+                ))}
+                <p className="relative text-xl font-black">{result}</p>
+                <div className="relative mt-4 flex justify-center gap-2">
+                  <button className={ghost + ' px-5 py-2.5'} onClick={() => { setResult(''); setMatchId(0) }}>Menu</button>
+                  <button className={btn + ' px-5 py-2.5'} disabled={balance < effStake} onClick={start}>Rematch{effStake ? ` · ${effStake} FP` : ''}</button>
+                </div>
               </div>
             </div>
-          : game === 'trading' ? <Trading key={matchId} onFinish={finish} />
-          : game === 'aim' ? <Aim key={matchId} onFinish={finish} />
-          : <Kart key={matchId} onFinish={finish} />}
-      </section>
+          )}
+        </section>
+      )}
       </div>
     </main>
   )
@@ -237,7 +296,7 @@ function CoinIcon({ sym, size = 34 }: { sym: string; size?: number }) {
   )
 }
 
-function Trading({ onFinish }: { onFinish: Finish }) {
+function Trading({ mode, onFinish }: { mode: Mode; onFinish: Finish }) {
   const [coins, setCoins] = useState([
     { sym: 'BTC', price: 97400, vol: 0.003 }, { sym: 'ETH', price: 1520, vol: 0.0045 },
     { sym: 'SOL', price: 59, vol: 0.007 }, { sym: 'DOGE', price: 0.18, vol: 0.01 },
@@ -249,7 +308,7 @@ function Trading({ onFinish }: { onFinish: Finish }) {
   const [left, setLeft] = useState(60)
   const [seeded, setSeeded] = useState(false)
   const done = useRef(false)
-  const opponent = useRef(opponentFor('trading'))
+  const opponent = useRef(opponentFor('trading', mode))
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const history = useRef<Record<string, number[]>>({})
   const value = cash + coins.reduce((sum, c) => sum + (positions[c.sym]?.qty || 0) * c.price, 0)
@@ -346,7 +405,7 @@ function Trading({ onFinish }: { onFinish: Finish }) {
   }
   const mm = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-md border border-[#2a2e39] bg-[#131722] text-[#d1d4dc]">
+    <div className="flex h-full flex-col overflow-hidden bg-[#131722] text-[#d1d4dc]">
       <div className="flex h-11 shrink-0 items-center gap-4 border-b border-[#2a2e39] bg-[#1e222d] px-3 text-[13px]">
         <span className={left <= 10 ? 'font-bold text-[#f23645]' : 'font-bold text-white'}>{mm}</span>
         <span className="ml-auto text-[15px]"><strong className="text-white">${value.toFixed(2)}</strong></span>
@@ -383,7 +442,7 @@ function Trading({ onFinish }: { onFinish: Finish }) {
   )
 }
 
-function Aim({ onFinish }: { onFinish: Finish }) {
+function Aim({ mode, onFinish }: { mode: Mode; onFinish: Finish }) {
   const [left, setLeft] = useState(30)
   const [score, setScore] = useState(0)
   const [combo, setCombo] = useState(0)
@@ -393,7 +452,7 @@ function Aim({ onFinish }: { onFinish: Finish }) {
   const [shake, setShake] = useState(0)
   const arenaRef = useRef<HTMLDivElement>(null)
   const done = useRef(false)
-  const opponent = useRef(opponentFor('aim'))
+  const opponent = useRef(opponentFor('aim', mode))
   const scoreRef = useRef(0)
   const end = useCallback(() => {
     if (done.current) return; done.current = true
@@ -436,13 +495,13 @@ function Aim({ onFinish }: { onFinish: Finish }) {
   function miss(e: React.MouseEvent) { penalize(e, '-25') }
   function blocked(e: React.MouseEvent) { e.stopPropagation(); penalize(e, 'BLOCKED -25') }
   const crate = "absolute bottom-[13%] z-20 flex items-center justify-center border-4 border-[#3f2d12] bg-[repeating-linear-gradient(45deg,#92600f_0_10px,#7c4a03_10px_20px)] font-black text-[#fde68a] shadow-[0_10px_0_rgba(0,0,0,.45)]"
-  return <div className="flex h-full flex-col">
-    <div className="flex flex-nowrap gap-2 overflow-x-auto font-black [&>*]:shrink-0">
-      <span className={`rounded-lg bg-black px-3 py-2 ${left <= 5 ? 'text-red-400' : ''}`}>{left}s</span>
-      <span className="rounded-lg bg-black px-3 py-2">{score.toLocaleString()}</span>
-    </div>
+  return <div className="relative h-full">
     <TimerBar left={left} />
-    <div ref={arenaRef} onClick={miss} className={`${shake ? 'frogy-shake' : ''} relative mt-2 min-h-0 flex-1 cursor-crosshair overflow-hidden rounded-xl border-2 border-lime-500/40 bg-[#0a1206] touch-manipulation select-none`}>
+    <div className="pointer-events-none absolute left-3 top-3 z-40 flex gap-2 font-black">
+      <span className={`rounded-lg bg-black/70 px-3 py-1.5 ${left <= 5 ? 'text-red-400' : ''}`}>{left}s</span>
+      <span className="rounded-lg bg-black/70 px-3 py-1.5">{score.toLocaleString()}</span>
+    </div>
+    <div ref={arenaRef} onClick={miss} className={`${shake ? 'frogy-shake' : ''} relative h-full cursor-crosshair overflow-hidden bg-[#0a1206] touch-manipulation select-none`}>
       {/* range wall: panels, lights, distance markers */}
       <div aria-hidden className="absolute inset-x-0 top-0 h-[72%] bg-[linear-gradient(180deg,#16240c,#0d1707)]" />
       <div aria-hidden className="absolute inset-x-0 top-0 h-[72%] bg-[repeating-linear-gradient(90deg,transparent_0_54px,rgba(163,230,53,.14)_54px_56px),repeating-linear-gradient(0deg,transparent_0_44px,rgba(163,230,53,.1)_44px_46px)]" />
@@ -488,12 +547,12 @@ function Aim({ onFinish }: { onFinish: Finish }) {
   </div>
 }
 
-function Kart({ onFinish }: { onFinish: Finish }) {
+function Kart({ mode, onFinish }: { mode: Mode; onFinish: Finish }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const keys = useRef<Record<string, boolean>>({})
   const [hud, setHud] = useState({ left: 30, score: 0 })
   const done = useRef(false)
-  const opponent = useRef(opponentFor('kart'))
+  const opponent = useRef(opponentFor('kart', mode))
   const finalScore = useRef(0)
   const end = useCallback(() => {
     if (done.current) return; done.current = true
@@ -604,16 +663,16 @@ function Kart({ onFinish }: { onFinish: Finish }) {
   }, [end])
 
   const press = (k: string, v: boolean) => { keys.current[k] = v }
-  return <div className="flex h-full flex-col">
-    <div className="flex flex-nowrap gap-2 overflow-x-auto font-black [&>*]:shrink-0">
-      <span className={`rounded-lg bg-black px-3 py-2 ${hud.left <= 5 ? 'text-red-400' : ''}`}>{hud.left}s</span>
-      <span className="rounded-lg bg-black px-3 py-2">{hud.score.toLocaleString()}</span>
-    </div>
+  return <div className="relative h-full">
     <TimerBar left={hud.left} />
-    <canvas ref={canvasRef} width={720} height={440} className="mt-2 min-h-0 w-full flex-1 rounded-xl bg-green-950" />
-    <div className="mt-2 hidden grid-cols-3 gap-2 [@media(pointer:coarse)]:grid">
+    <div className="pointer-events-none absolute left-3 top-3 z-40 flex gap-2 font-black">
+      <span className={`rounded-lg bg-black/70 px-3 py-1.5 ${hud.left <= 5 ? 'text-red-400' : ''}`}>{hud.left}s</span>
+      <span className="rounded-lg bg-black/70 px-3 py-1.5">{hud.score.toLocaleString()}</span>
+    </div>
+    <canvas ref={canvasRef} width={720} height={440} className="block h-full w-full bg-green-950" />
+    <div className="absolute inset-x-3 bottom-3 z-40 hidden grid-cols-3 gap-2 [@media(pointer:coarse)]:grid">
       {([['left', '← Left'], ['boost', 'Boost'], ['right', 'Right →']] as const).map(([k, label]) => (
-        <button key={k} className={ghost + ' py-4 touch-none select-none'}
+        <button key={k} className={ghost + ' bg-black/60 py-4 touch-none select-none backdrop-blur-sm'}
           onPointerDown={() => press(k, true)} onPointerUp={() => press(k, false)}
           onPointerLeave={() => press(k, false)} onPointerCancel={() => press(k, false)}>{label}</button>
       ))}
