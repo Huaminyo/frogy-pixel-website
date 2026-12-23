@@ -1,7 +1,10 @@
 import type { Metadata, Viewport } from 'next'
 import { Analytics } from '@vercel/analytics/next'
+import { Archivo } from 'next/font/google'
 import { WalletSessionProvider } from '@/components/wallet-session-provider'
 import './globals.css'
+
+const archivo = Archivo({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800', '900'], variable: '--font-archivo', display: 'swap' })
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://frog-universe-website.vercel.app'),
@@ -36,7 +39,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className="bg-background">
+    <html lang="en" className={`bg-background ${archivo.variable}`}>
       <body className="font-sans">
         <WalletSessionProvider>
           {children}
