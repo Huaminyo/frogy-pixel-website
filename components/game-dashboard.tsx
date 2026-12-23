@@ -30,7 +30,7 @@ export function GameDashboard() {
                 <h3>{item.name}</h3>
                 <p className="division-card-pov">{item.tagline}</p>
                 <p className="division-card-description">{item.description}</p>
-                <p><a className="lime-button" href={`/play?game=${item.id === 'trading-sim' ? 'trading' : item.id === 'aim-trainer' ? 'aim' : 'kart'}`}>PLAY NOW ↗</a></p>
+                <p><a className="lime-button" href={`/play/${item.id === 'trading-sim' ? 'trading' : item.id === 'aim-trainer' ? 'aim' : 'kart'}`}>PLAY NOW ↗</a></p>
                 <ul className="division-modes" aria-label={`${item.name} modes`}>
                   {GAME_MODES.map((mode) => (
                     <li key={mode}>
