@@ -151,7 +151,7 @@ export default function TestnetPage() {
     timersRef.current.push(setTimeout(() => {
       setStage('revealing')
       timersRef.current.push(setTimeout(() => setShown(1), 700))
-    }, 950))
+    }, 2600))
   }
 
   const btn = 'rounded bg-lime-400 px-4 py-2 font-bold text-black disabled:opacity-40'
@@ -236,7 +236,8 @@ export default function TestnetPage() {
               <span aria-hidden className="pack-anim absolute -inset-6 rounded-full" style={{background:`radial-gradient(circle, ${TIER_GLOW[packTier]}66 0%, transparent 65%)`,animation: stage==='tearing' ? 'burst .95s cubic-bezier(.16,1,.3,1) forwards' : 'glowPulse 2.4s ease-in-out infinite'}} />
               <span className="relative block h-full w-full" style={{filter:`drop-shadow(0 24px 42px ${TIER_GLOW[packTier]}55)`}}>
               {!packLoaded && <span className="absolute inset-0 grid animate-pulse place-items-center bg-neutral-900 text-sm font-black tracking-widest text-neutral-400">LOADING PACK…</span>}
-              {(['top','bottom'] as const).map(half=><img key={half} alt={half==='top'?`${TIERS[packTier]} sealed pack, 1 card`:''} aria-hidden={half==='bottom'} src={`/packs/${TIERS[packTier].toLowerCase()}.webp`} onLoad={()=>setPackLoaded(true)} className={`pack-anim absolute inset-0 h-full w-full object-contain transition-opacity duration-300 ${packLoaded ? 'opacity-100' : 'opacity-0'}`} style={{clipPath:half==='top'?'polygon(0 0,100% 0,100% 47%,92% 50%,84% 47%,76% 51%,68% 47%,60% 50%,52% 47%,44% 51%,36% 47%,28% 50%,20% 47%,12% 51%,0 48%)':'polygon(0 48%,12% 51%,20% 47%,28% 50%,36% 47%,44% 51%,52% 47%,60% 50%,68% 47%,76% 51%,84% 47%,92% 50%,100% 47%,100% 100%,0 100%)',animation:stage==='tearing'?`${half==='top'?'tearTop':'tearBottom'} .95s cubic-bezier(.22,.9,.28,1) forwards`:undefined}} />)}
+              {stage==='sealed' ? <img alt={`${TIERS[packTier]} sealed pack, 1 card`} src={`/packs/${TIERS[packTier].toLowerCase()}.webp`} onLoad={()=>setPackLoaded(true)} className={`pack-anim absolute inset-0 h-full w-full object-contain transition-opacity duration-300 ${packLoaded ? 'opacity-100' : 'opacity-0'}`} /> : <img key={`open-${packTier}`} alt={`${TIERS[packTier]} pack tearing open`} src={`/packs/${TIERS[packTier].toLowerCase()}-open.webp`} className="pack-anim absolute inset-0 h-full w-full object-contain" />}
+              {stage==='sealed' && <img aria-hidden alt="" src={`/packs/${TIERS[packTier].toLowerCase()}-open.webp`} className="hidden" />}
               {stage==='sealed'&&<span aria-hidden className="pack-anim pointer-events-none absolute inset-y-0 w-1/3 bg-white/15 blur-md" style={{animation:'shine 2.8s ease-in-out infinite',WebkitMaskImage:`url(/packs/${TIERS[packTier].toLowerCase()}.webp)`,maskImage:`url(/packs/${TIERS[packTier].toLowerCase()}.webp)`,WebkitMaskSize:'100% 100%',maskSize:'100% 100%'}} />}
               </span>
             </span>
