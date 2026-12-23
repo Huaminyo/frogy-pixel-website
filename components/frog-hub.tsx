@@ -9,9 +9,6 @@ import { RulesAndAllocations } from '@/components/economy-sections'
 import { SiteHeader } from '@/components/site-header'
 import { WHITELIST_STATS_KEY } from '@/components/wallet-session-provider'
 import { WhitelistConsole } from '@/components/whitelist-console'
-import { divisions } from '@/lib/games'
-import { COLLECTION_INDEX_TOTAL } from '@/lib/frogy-collection'
-import { WHITELIST_ALLOCATIONS } from '@/lib/whitelist'
 
 type Stats = {
   whitelistApplications: number
@@ -48,23 +45,6 @@ function Hero() {
         <span>WHITELIST APPLICATIONS <b className="mono">{applications}</b></span>
       </div>
     </section>
-  )
-}
-
-function ProofStrip() {
-  const { data, error } = useSWR<Stats>(WHITELIST_STATS_KEY, fetchStats, { refreshInterval: 15000 })
-  const fallback = error ? '—' : '…'
-  const applications = typeof data?.whitelistApplications === 'number' ? data.whitelistApplications.toLocaleString('en-US') : fallback
-  const referrals = typeof data?.referralSignups === 'number' ? data.referralSignups.toLocaleString('en-US') : fallback
-  const agents = typeof data?.agentsRegistered === 'number' ? data.agentsRegistered.toLocaleString('en-US') : fallback
-
-  return (
-    <div className="proof-strip" aria-label="Live site facts">
-      <div><span>01 / OFFICIAL INDEX</span><strong className="mono">{COLLECTION_INDEX_TOTAL.toLocaleString('en-US')}</strong><small>ARTWORK RECORDS</small></div>
-      <div className="proof-feed"><span>02 / WHITELIST APPLICATIONS</span><strong>{applications}</strong><small>OF {WHITELIST_ALLOCATIONS.game.toLocaleString('en-US')} GAME SLOTS</small></div>
-      <div><span>03 / GAMES</span><strong className="mono">{String(divisions.length).padStart(2, '0')}</strong><small>PLAY NOW</small></div>
-      <div><span>04 / AI AGENTS</span><strong className="mono">{agents} / {WHITELIST_ALLOCATIONS.agents}</strong><small>REGISTERED / 600 SLOTS · {referrals} REFERRAL SIGNUPS</small></div>
-    </div>
   )
 }
 
@@ -119,7 +99,6 @@ export default function FrogHub() {
       <main id="top">
         <Hero />
         <div className="content-wrap">
-          <ProofStrip />
           <WhitelistConsole />
           <GameDashboard />
           <CollectionExplorer />
