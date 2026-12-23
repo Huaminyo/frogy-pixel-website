@@ -96,7 +96,7 @@ export default function TestnetPage() {
       <p className="mt-2 text-sm">Contract {CONTRACT} ·{' '}
         <a className="text-lime-400 underline" href={`https://sepolia.etherscan.io/address/${CONTRACT}`}>Etherscan</a> ·{' '}
         <a className="text-lime-400 underline" href="https://cloud.google.com/application/web3/faucet/ethereum/sepolia">Sepolia faucet</a> ·{' '}
-        <a className="text-lime-400 underline" href={`https://testnets.opensea.io/assets/sepolia/${CONTRACT}`}>OpenSea testnet</a></p>
+        <a className="text-lime-400 underline" href={`https://sepolia.etherscan.io/token/${CONTRACT}`}>Etherscan NFT</a></p>
 
       {!wallet
         ? <button className={`${btn} mt-6`} disabled={busy} onClick={connect}>Connect wallet on Sepolia</button>
@@ -134,7 +134,7 @@ export default function TestnetPage() {
                 src={`https://cdn.jsdelivr.net/gh/Huaminyo/frogy-pixel-assets@main/images/${id}.gif`} />
               <figcaption className="mt-1 text-sm">#{id} · {pack.rarities[i]}<br />
                 <a className="text-lime-400 underline"
-                  href={`https://testnets.opensea.io/assets/sepolia/${CONTRACT}/${id}`}>OpenSea</a>
+                  href={`https://sepolia.etherscan.io/nft/${CONTRACT}/${id}`}>Etherscan</a>
               </figcaption>
             </figure>))}
         </div>
