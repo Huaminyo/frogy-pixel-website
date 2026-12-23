@@ -114,6 +114,7 @@ function Trading({ onFinish }: { onFinish: Finish }) {
   const [cash, setCash] = useState(200)
   const [hold, setHold] = useState<Record<string, number>>({})
   const [left, setLeft] = useState(30)
+  const [seeded, setSeeded] = useState(false)
   const done = useRef(false)
   const opponent = useRef(opponentFor('trading'))
   const value = cash + coins.reduce((sum, c) => sum + (hold[c.sym] || 0) * c.price, 0)
@@ -125,11 +126,19 @@ function Trading({ onFinish }: { onFinish: Finish }) {
   }, [onFinish])
 
   useEffect(() => {
+    // Seed with live market prices; ticks simulate movement during the match.
+    fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana,dogecoin,pepe&vs_currencies=usd')
+      .then(r => r.json())
+      .then((d: Record<string, { usd: number }>) => {
+        const live: Record<string, number> = { BTC: d.bitcoin?.usd, ETH: d.ethereum?.usd, SOL: d.solana?.usd, DOGE: d.dogecoin?.usd, PEPE: d.pepe?.usd }
+        setCoins(cs => cs.map(c => live[c.sym] > 0 ? { ...c, price: live[c.sym] } : c))
+      }).catch(() => {}).finally(() => setSeeded(true))
+    const seedTimeout = setTimeout(() => setSeeded(true), 2500)
     const tick = setInterval(() => {
       setCoins(cs => cs.map(c => ({ ...c, price: Math.max(c.price * (1 + (Math.random() - 0.48) * c.vol * 2), c.price * 0.5) })))
     }, 600)
     const clock = setInterval(() => setLeft(l => { if (l <= 1) { clearInterval(clock); end(); return 0 } return l - 1 }), 1000)
-    return () => { clearInterval(tick); clearInterval(clock) }
+    return () => { clearInterval(tick); clearInterval(clock); clearTimeout(seedTimeout) }
   }, [end])
 
   function buy(sym: string, price: number) {
@@ -154,7 +163,7 @@ function Trading({ onFinish }: { onFinish: Finish }) {
           <p className="mono mt-1 text-lime-300">${c.price < 0.01 ? c.price.toFixed(8) : c.price.toFixed(2)}</p>
           <p className="mt-2 text-sm text-neutral-400">Position ${pos.toFixed(2)}</p>
           <div className="mt-3 flex gap-2">
-            <button className={btn + ' flex-1 px-2'} disabled={cash < 50 || left === 0} onClick={() => buy(c.sym, c.price)}>Buy $50</button>
+            <button className={btn + ' flex-1 px-2'} disabled={!seeded || cash < 50 || left === 0} onClick={() => buy(c.sym, c.price)}>Buy $50</button>
             <button className={ghost + ' flex-1 px-2'} disabled={!pos || left === 0} onClick={() => sell(c.sym, c.price)}>Sell</button>
           </div>
         </article>) })}
