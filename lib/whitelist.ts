@@ -42,5 +42,5 @@ export function normalizeReferralCodeInput(value: unknown): { state: 'empty' } |
 }
 
 export function buildReferralUrl(origin: string, code: string) {
-  return `${origin}/?ref=${code}#whitelist`
+  return `${origin}/apply?ref=${code}`
 }

@@ -1105,3 +1105,8 @@ img, video, canvas, svg { max-width: 100%; }
 .gp-speed-b{animation-delay:.25s}
 @keyframes gp-speed{0%{transform:translateY(-12px);opacity:0}35%{opacity:1}100%{transform:translateY(28px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.gp-candle,.gp-chart-line,.gp-target,.gp-crosshair,.gp-tracer,.gp-bullet,.gp-kart-player,.gp-kart-rival-a,.gp-kart-rival-b,.gp-shell{animation-duration:6s}}
+
+/* Whitelist application page */
+.apply-page { min-height: 100svh; }
+.apply-page .whitelist-chapter { border-top: 0; padding-top: clamp(42px, 7vw, 72px); }
+.apply-footer { margin-top: 8px; }

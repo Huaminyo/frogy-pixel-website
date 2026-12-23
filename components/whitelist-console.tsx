@@ -123,6 +123,7 @@ export function WhitelistConsole() {
           tasksAttested: tasks,
           followClicked: tasks.follow,
           deviceSignal: getDeviceSignal(),
+          referralCode: new URLSearchParams(window.location.search).get('ref') || undefined,
         }),
       })
       const data = await response.json().catch(() => ({})) as ApplyResponse

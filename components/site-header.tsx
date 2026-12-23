@@ -5,11 +5,11 @@ import { ArcadeMusicToggle } from '@/components/arcade-music'
 import { shortenAddress, useWalletSession } from '@/components/wallet-session-provider'
 
 const links = [
-  ['Whitelist', '#whitelist'],
-  ['Games', '#divisions'],
-  ['Collection', '#collection'],
-  ['Agents', '#agents'],
-  ['Rules', '#rules'],
+  ['Whitelist', '/apply'],
+  ['Games', '/#divisions'],
+  ['Collection', '/#collection'],
+  ['Agents', '/#agents'],
+  ['Rules', '/#rules'],
 ]
 
 const statusLabels: Record<string, string> = {
@@ -39,7 +39,7 @@ export function SiteHeader() {
         </div>
       </div>
       <div className="nav-shell">
-        <a className="wordmark" href="#top" aria-label="Frogy Pixel home">
+        <a className="wordmark" href="/" aria-label="Frogy Pixel home">
           <span className="wordmark-mark" aria-hidden="true">F</span>
           <span>FROGY PIXEL</span>
         </a>
@@ -59,7 +59,7 @@ export function SiteHeader() {
               {label}
             </a>
           ))}
-          <a className="nav-enter" href="#whitelist" onClick={() => setOpen(false)}>APPLY NOW <span aria-hidden="true">↗</span></a>
+          <a className="nav-enter" href="/apply" onClick={() => setOpen(false)}>APPLY NOW <span aria-hidden="true">↗</span></a>
         </nav>
         <div className="header-actions">
           <ArcadeMusicToggle />

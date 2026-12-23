@@ -6,7 +6,6 @@ import { CollectionExplorer } from '@/components/collection-explorer'
 import { GameDashboard } from '@/components/game-dashboard'
 import { RulesAndAllocations } from '@/components/economy-sections'
 import { SiteHeader } from '@/components/site-header'
-import { WhitelistConsole } from '@/components/whitelist-console'
 
 function Hero() {
   return (
@@ -17,7 +16,7 @@ function Hero() {
         <h1 id="hero-title">FROGY<br />PIXEL</h1>
         <p className="hero-description">10,000 animated GIF NFTs. Trading, Aim Trainer, and Kart Arena.</p>
         <div className="hero-actions">
-          <a className="lime-button" href="#whitelist">APPLY FOR WHITELIST <span aria-hidden="true">↗</span></a>
+          <a className="lime-button" href="/apply">APPLY FOR WHITELIST <span aria-hidden="true">↗</span></a>
           <a className="hero-secondary" href="#collection">BROWSE COLLECTION <span aria-hidden="true">↓</span></a>
         </div>
       </div>
@@ -41,7 +40,7 @@ function Footer() {
 
 export default function FrogHub() {
   useEffect(() => {
-    const ids = ['top', 'whitelist', 'divisions', 'packs', 'collection', 'agents', 'rules']
+    const ids = ['top', 'divisions', 'packs', 'collection', 'agents', 'rules']
     let userScrolled = false
     const markScrolled = () => { userScrolled = true }
     window.addEventListener('wheel', markScrolled, { passive: true })
@@ -76,7 +75,6 @@ export default function FrogHub() {
       <main id="top">
         <Hero />
         <div className="content-wrap">
-          <WhitelistConsole />
           <GameDashboard />
           <CollectionExplorer />
           <AgentsRegistry />
