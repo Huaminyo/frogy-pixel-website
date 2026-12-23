@@ -2,27 +2,13 @@ export type GameIconId = 'trading' | 'aim' | 'kart' | 'trading-sim' | 'aim-train
 
 export function GameIcon({ id, className = '' }: { id: GameIconId; className?: string }) {
   if (id === 'trading' || id === 'trading-sim') {
-    const candles = [
-      [34, 112, 42, '#ef4444'], [62, 92, 48, '#a3e635'], [90, 104, 36, '#ef4444'],
-      [118, 70, 52, '#a3e635'], [146, 84, 34, '#ef4444'], [174, 52, 56, '#a3e635'],
-      [202, 66, 38, '#ef4444'], [230, 38, 58, '#a3e635'], [258, 54, 42, '#ef4444'],
-      [286, 26, 62, '#a3e635'],
-    ] as const
     return (
-      <svg viewBox="0 0 320 200" className={className} role="img" aria-label="Animated trading chart moving up and down" preserveAspectRatio="xMidYMid slice">
-        <rect width="320" height="200" fill="#061106" />
-        {Array.from({ length: 9 }).map((_, i) => <line key={`v${i}`} x1={i * 40} y1="0" x2={i * 40} y2="200" stroke="#a3e635" strokeOpacity=".13" />)}
-        {Array.from({ length: 6 }).map((_, i) => <line key={`h${i}`} x1="0" y1={i * 40} x2="320" y2={i * 40} stroke="#a3e635" strokeOpacity=".13" />)}
-        {candles.map(([x, y, h, color], i) => (
-          <g key={x} className="gp-candle" style={{ animationDelay: `${i * 0.13}s` }}>
-            <line x1={x + 8} y1={y - 13} x2={x + 8} y2={y + h + 13} stroke={color} strokeWidth="4" />
-            <rect x={x} y={y} width="16" height={h} fill={color} />
-          </g>
-        ))}
-        <path className="gp-chart-line" d="M18 146 L50 116 L78 130 L106 92 L134 108 L162 66 L190 88 L218 48 L246 72 L302 24" fill="none" stroke="#ecfccb" strokeWidth="6" strokeLinejoin="round" />
-        <circle className="gp-chart-dot" cx="302" cy="24" r="8" fill="#a3e635" stroke="#ecfccb" strokeWidth="4" />
-        <path d="M282 18 H306 V42" fill="none" stroke="#a3e635" strokeWidth="7" />
-      </svg>
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src="/game-assets/trading-candles.gif"
+        alt="Animated green and red trading candles"
+        className={`block h-full w-full object-cover ${className}`}
+      />
     )
   }
 
