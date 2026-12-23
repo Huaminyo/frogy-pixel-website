@@ -1,7 +1,7 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import type { PoolClient } from 'pg'
 import { adventureLevel } from './game-modes'
-import { ADVENTURE_DAILY_CAP_FPUSD, DAILY_QUEST_CAP_FPUSD, PACK_PRICES_FPUSD, PACK_REDEEM_LIMIT_DAYS, PRACTICE_GRANT, type PackTier } from './economy'
+import { ADVENTURE_DAILY_CAP_FPUSD, DAILY_QUEST_CAP_FPUSD, PACK_PRICES_FPUSD, PRACTICE_GRANT, type PackTier } from './economy'
 import { getRealtimePool } from './realtime-db'
 
 // ---------------------------------------------------------------------------
@@ -1730,8 +1730,8 @@ export interface PackCheckInput {
 /**
  * Mainnet pack voucher path is not live yet. This is the authoritative
  * pre-check that path must call before debiting FPUSD or issuing a voucher:
- * earned balance only (practice chips never count) and at most one pack
- * redemption per wallet per 30 days. It deliberately does not debit or
+ * earned balance only (practice chips never count), subject only to pack
+ * stock. There is no per-wallet pack limit. It deliberately does not debit or
  * reserve while no mainnet voucher/claim contract is connected.
  */
 export async function packCheckRealtime(input: PackCheckInput) {
@@ -1746,27 +1746,14 @@ export async function packCheckRealtime(input: PackCheckInput) {
   return inTransaction(async (client) => {
     const { player, token } = await resolveIdentity(client, input.token ?? input.playerToken)
     const account = await ensureAccount(client, player.id)
-    const { rows } = await client.query<{ created_at: Date }>(
-      `SELECT created_at FROM rt_pack_redemptions
-       WHERE lower(wallet) = lower($1) AND status <> 'cancelled'
-         AND created_at > now() - ($2 || ' days')::interval
-       ORDER BY created_at DESC LIMIT 1`,
-      [input.wallet, PACK_REDEEM_LIMIT_DAYS],
-    )
-    const last = rows[0]?.created_at ? new Date(rows[0].created_at) : null
-    const cooldownUntil = last
-      ? new Date(last.getTime() + PACK_REDEEM_LIMIT_DAYS * 86_400_000).toISOString()
-      : null
     const state = await buildState(client, player, token)
     return {
       ...state,
       pack: {
         tier,
         price,
-        eligible: account.balanceCents >= price * 100 && !cooldownUntil,
+        eligible: account.balanceCents >= price * 100,
         insufficientFpusd: account.balanceCents < price * 100,
-        cooldownUntil,
-        limitDays: PACK_REDEEM_LIMIT_DAYS,
         mainnetVoucherLive: false,
       },
     }

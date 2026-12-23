@@ -48,7 +48,7 @@ export default function TermsPage() {
         </section>
         <section>
           <h2>FPUSD and packs</h2>
-          <p>New players receive 5,000 practice chips for Practice and Adventure training. Practice chips cannot stake online or redeem packs. Earned FPUSD starts at $0 and comes from quests, capped Adventure rewards, referrals after the pending period, and online match profit. Daily quests pay up to $60 FPUSD, weekly quests up to $200, and a weekly streak adds $20. Adventure rewards are capped at $30 per day inside the daily cap. Earned FPUSD can be redeemed for Common ($350), Rare ($1,200), Epic ($3,500), and Legendary ($10,000) packs, limited to 1 pack per wallet per 30 days. Each pack holds 1 NFT, guaranteed at least the pack rarity. A claim fee applies only at claim, plus network gas. Mythic sits above the pack tiers. FPUSD cannot be transferred or withdrawn and has no cash value.</p>
+          <p>New players receive 5,000 practice chips for Practice and Adventure training. Practice chips cannot stake online or redeem packs. Earned FPUSD starts at $0 and comes from quests, capped Adventure rewards, referrals after the pending period, and online match profit. Daily quests pay up to $60 FPUSD, weekly quests up to $200, and a weekly streak adds $20. Adventure rewards are capped at $30 per day inside the daily cap. Earned FPUSD can be redeemed for Common ($350), Rare ($1,200), Epic ($3,500), and Legendary ($10,000) packs while pack stock lasts. Each pack holds 1 NFT, guaranteed at least the pack rarity. A claim fee applies only at claim, plus network gas. Mythic sits above the pack tiers. FPUSD cannot be transferred or withdrawn and has no cash value.</p>
         </section>
         <section>
           <h2 id="games">Games</h2>

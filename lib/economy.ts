@@ -15,4 +15,3 @@ export const PACK_PRICES_FPUSD = {
   Legendary: 10_000,
 } as const
 export type PackTier = keyof typeof PACK_PRICES_FPUSD
-export const PACK_REDEEM_LIMIT_DAYS = 30

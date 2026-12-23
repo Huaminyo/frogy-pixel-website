@@ -218,7 +218,9 @@ avoid colliding with the whitelist/score tables in the same Neon database:
   Legendary **10,000 FPUSD**. Perfect-quest estimates: Common 3.8 days,
   Rare 13.1 days, Epic 5.5 weeks, Legendary 15.6 weeks. Online profit can
   accelerate this, but it is zero-sum minus rake.
-- Pack limit: **1 pack per wallet per 30 days**, enforced by the
-  authoritative `pack-check` pre-check and `rt_pack_redemptions` design.
+- No per-wallet pack limit: a player may redeem as many packs as their
+  earned FPUSD and remaining pack stock allow. `pack-check` is the
+  authoritative earned-balance pre-check; `rt_pack_redemptions` records
+  redemptions for stock accounting and silent anti-sybil review.
   Mainnet voucher/claim is not live yet; `pack-check` does not debit FPUSD
   or reserve a pack until that path is connected.

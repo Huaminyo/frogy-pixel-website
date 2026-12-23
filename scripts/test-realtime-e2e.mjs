@@ -42,7 +42,7 @@ check('new player FPUSD 0 + 5000 practice chips', acc.status === 200 && acc.data
 const brokeJoin = await post({ action: 'join', game: 'aim', mode: '1v1', stake: 1, name: 'E2E-Broke', playerToken: acc.data.playerToken })
 check('practice chips cannot stake online', brokeJoin.status === 409, `status=${brokeJoin.status}`)
 const pack = await post({ action: 'pack-check', playerToken: acc.data.playerToken, wallet: '0x0000000000000000000000000000000000000001', tier: 'Common' })
-check('new player cannot redeem Common pack', pack.status === 200 && pack.data.pack.price === 350 && pack.data.pack.eligible === false && pack.data.pack.limitDays === 30,
+check('new player cannot redeem Common pack', pack.status === 200 && pack.data.pack.price === 350 && pack.data.pack.eligible === false,
   `price=${pack.data.pack?.price} eligible=${pack.data.pack?.eligible}`)
 for (const [tier, price] of [['Rare', 1200], ['Epic', 3500], ['Legendary', 10000]]) {
   const r = await post({ action: 'pack-check', playerToken: acc.data.playerToken, wallet: '0x0000000000000000000000000000000000000001', tier })
