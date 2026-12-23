@@ -333,27 +333,45 @@ function Trading({ mode, onFinish }: { mode: Mode; onFinish: Finish }) {
   ])
   const [sel, setSel] = useState('ETH')
   const [cash, setCash] = useState(200)
-  const [positions, setPositions] = useState<Record<string, { side: 'long' | 'short'; qty: number; entry: number; cost: number }>>({})
+  const [leverage, setLeverage] = useState(1)
+  const [notice, setNotice] = useState('')
+  const [positions, setPositions] = useState<Record<string, { side: 'long' | 'short'; qty: number; entry: number; cost: number; exposure: number }>>({})
   const [left, setLeft] = useState(60)
   const [seeded, setSeeded] = useState(false)
   const done = useRef(false)
   const opponent = useRef(opponentFor('trading', mode))
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const history = useRef<Record<string, number[]>>({})
-  const value = cash + coins.reduce((sum, c) => { const p = positions[c.sym]; return sum + (p ? p.cost + (p.side === 'long' ? p.qty * (c.price - p.entry) : p.qty * (p.entry - c.price)) : 0) }, 0)
+  const value = cash + coins.reduce((sum, c) => { const p = positions[c.sym]; return sum + (p ? Math.max(0, p.cost + (p.side === 'long' ? p.qty * (c.price - p.entry) : p.qty * (p.entry - c.price))) : 0) }, 0)
   const totalPnl = value - 200
   const stateRef = useRef({ value }); stateRef.current = { value }
   const active = coins.find(c => c.sym === sel)!
   const pos = positions[sel]
   const posPnl = pos ? (pos.side === 'long' ? pos.qty * (active.price - pos.entry) : pos.qty * (pos.entry - active.price)) : 0
-  const posValue = pos ? pos.cost + posPnl : 0
-  const posPct = pos ? (pos.side === 'long' ? active.price / pos.entry - 1 : 1 - active.price / pos.entry) * 100 : 0
+  const posValue = pos ? Math.max(0, pos.cost + posPnl) : 0
+  const posPct = pos ? posPnl / pos.cost * 100 : 0
+  const posLeverage = pos ? pos.exposure / pos.cost : leverage
   const fmt = (v: number) => v < 0.001 ? v.toFixed(8) : v < 1 ? v.toFixed(4) : v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   const signed = (v: number) => `${v >= 0 ? '+' : '-'}$${Math.abs(v).toFixed(2)}`
   const end = useCallback(() => {
     if (done.current) return; done.current = true
     onFinish(stateRef.current.value, opponent.current, '$' + stateRef.current.value.toFixed(2))
   }, [onFinish])
+  useEffect(() => {
+    const liquidated = coins.filter(c => {
+      const p = positions[c.sym]
+      return p && p.cost + (p.side === 'long' ? p.qty * (c.price - p.entry) : p.qty * (p.entry - c.price)) <= 0
+    })
+    if (!liquidated.length) return
+    setPositions(p => {
+      const next = { ...p }
+      liquidated.forEach(c => delete next[c.sym])
+      return next
+    })
+    const c = liquidated[0], p = positions[c.sym]
+    setNotice(`LIQUIDATED · ${c.sym} ${p.side.toUpperCase()} ${Math.round(p.exposure / p.cost)}x`)
+    sfx.crash()
+  }, [coins, positions])
   useEffect(() => {
     fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana,dogecoin,pepe&vs_currencies=usd')
       .then(r => r.json())
@@ -409,7 +427,7 @@ function Trading({ mode, onFinish }: { mode: Mode; onFinish: Finish }) {
       ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(plotW, yy); ctx.stroke(); ctx.setLineDash([])
       ctx.fillStyle = positions[sel]?.side === 'short' ? '#f23645' : '#089981'; ctx.fillRect(8, yy - 22, 218, 19)
       ctx.fillStyle = '#fff'; ctx.font = 'bold 12px Inter, Arial, sans-serif'
-      ctx.fillText(`${positions[sel]?.side === 'short' ? 'SHORT' : 'LONG'} ENTRY ${fmt(entry)}`, 14, yy - 8)
+      ctx.fillText(`${positions[sel]?.side === 'short' ? 'SHORT' : 'LONG'} ${Math.round((positions[sel]?.exposure || 0) / (positions[sel]?.cost || 1))}x ENTRY ${fmt(entry)}`, 14, yy - 8)
     }
     const ly = y(active.price)
     ctx.strokeStyle = 'rgba(209,212,220,.45)'; ctx.setLineDash([3, 4])
@@ -421,11 +439,13 @@ function Trading({ mode, onFinish }: { mode: Mode; onFinish: Finish }) {
   function open(side: 'long' | 'short') {
     if (done.current || cash < 50 || (pos && pos.side !== side)) return
     if (side === 'long') sfx.buy(); else sfx.sell()
+    setNotice('')
     setCash(c => c - 50)
     setPositions(p => {
-      const old = p[sel], qty = 50 / active.price
+      const old = p[sel], exposure = 50 * leverage, qty = exposure / active.price
       const totalQty = (old?.qty || 0) + qty, cost = (old?.cost || 0) + 50
-      return { ...p, [sel]: { side, qty: totalQty, cost, entry: cost / totalQty } }
+      const totalExposure = (old?.exposure || 0) + exposure
+      return { ...p, [sel]: { side, qty: totalQty, cost, exposure: totalExposure, entry: totalExposure / totalQty } }
     })
   }
   function close() {
@@ -450,13 +470,26 @@ function Trading({ mode, onFinish }: { mode: Mode; onFinish: Finish }) {
         <aside className="flex w-[238px] shrink-0 flex-col border-l border-[#2a2e39] bg-[#1e222d] p-3 text-[13px]">
           <div className="text-xs font-semibold uppercase tracking-wide text-[#787b86]">Position</div>
           {pos ? <dl className="mt-2 space-y-2">
-            <div className="flex justify-between"><dt className="text-[#787b86]">Side</dt><dd className={`font-bold ${pos.side === 'long' ? 'text-[#089981]' : 'text-[#f23645]'}`}>{pos.side.toUpperCase()} ${pos.cost.toFixed(0)}</dd></div>
+            <div className="flex justify-between"><dt className="text-[#787b86]">Side</dt><dd className={`font-bold ${pos.side === 'long' ? 'text-[#089981]' : 'text-[#f23645]'}`}>{pos.side.toUpperCase()} ${pos.cost.toFixed(0)} · {Math.round(posLeverage)}x</dd></div>
+            <div className="flex justify-between"><dt className="text-[#787b86]">Exposure</dt><dd className="font-semibold text-white">${pos.exposure.toLocaleString('en-US')}</dd></div>
             <div className="flex justify-between"><dt className="text-[#787b86]">Entry</dt><dd className="font-semibold text-white">${fmt(pos.entry)}</dd></div>
+            <div className="flex justify-between"><dt className="text-[#787b86]">Current</dt><dd className="font-semibold text-white">${fmt(active.price)}</dd></div>
             <div className="flex justify-between border-t border-[#2a2e39] pt-2"><dt className="text-[#787b86]">PnL</dt><dd className={`font-bold ${posPnl >= 0 ? 'text-[#089981]' : 'text-[#f23645]'}`}>{signed(posPnl)} ({posPct >= 0 ? '+' : ''}{posPct.toFixed(2)}%)</dd></div>
           </dl> : null}
+          {notice && <p role="status" className="mt-3 rounded bg-[#f23645]/15 px-2 py-2 text-center text-xs font-black text-[#f23645]">{notice}</p>}
           <div className="mt-auto space-y-2">
-            <button className="w-full rounded bg-[#089981] py-3 font-bold text-white hover:bg-[#067a6b] disabled:opacity-40" disabled={!seeded || cash < 50 || left === 0 || (!!pos && pos.side === 'short')} onClick={() => open('long')}>LONG / BUY $50 {sel}</button>
-            <button className="w-full rounded bg-[#f23645] py-3 font-bold text-white hover:bg-[#d92c3a] disabled:opacity-40" disabled={!seeded || cash < 50 || left === 0 || (!!pos && pos.side === 'long')} onClick={() => open('short')}>SHORT / SELL $50 {sel}</button>
+            <div>
+              <div className="mb-1.5 flex justify-between text-xs font-semibold uppercase tracking-wide text-[#787b86]"><span>Leverage</span><span className="text-white">{leverage}x · ${(50 * leverage).toLocaleString('en-US')} exposure</span></div>
+              <div className="grid grid-cols-5 gap-1">
+                {[1, 10, 50, 100, 500].map(v => (
+                  <button key={v} aria-pressed={leverage === v} onClick={() => { sfx.click(); setLeverage(v) }}
+                    className={`rounded py-2 text-xs font-black ${leverage === v ? 'bg-white text-black' : 'bg-[#2a2e39] text-[#b2b5be] hover:text-white'}`}
+                    style={leverage === v ? { backgroundColor: '#ffffff', color: '#000000' } : undefined}>{v}x</button>
+                ))}
+              </div>
+            </div>
+            <button className="w-full rounded bg-[#089981] py-3 font-bold text-white hover:bg-[#067a6b] disabled:opacity-40" disabled={!seeded || cash < 50 || left === 0 || (!!pos && pos.side === 'short')} onClick={() => open('long')}>LONG / BUY $50 · {leverage}x {sel}</button>
+            <button className="w-full rounded bg-[#f23645] py-3 font-bold text-white hover:bg-[#d92c3a] disabled:opacity-40" disabled={!seeded || cash < 50 || left === 0 || (!!pos && pos.side === 'long')} onClick={() => open('short')}>SHORT / SELL $50 · {leverage}x {sel}</button>
             <button className="w-full rounded border border-[#434651] bg-[#2a2e39] py-2.5 font-bold text-white hover:border-white disabled:opacity-40" disabled={!pos || left === 0} onClick={close}>Close {pos ? `${pos.side.toUpperCase()} · $${posValue.toFixed(2)}` : 'position'}</button>
             {pos && <p className="text-center text-xs text-[#787b86]">Close first to switch direction.</p>}
           </div>
