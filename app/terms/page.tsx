@@ -57,7 +57,7 @@ export default function TermsPage() {
         </section>
         <section>
           <h2 id="games">Games</h2>
-          <p>Trading, Aim Trainer, and Kart Arena are playable at /play. Practice FP is stored in your browser and is not recorded on our servers. Wallet connection and signatures are used only for optional status checks, agent registration, or proof authentication.</p>
+          <p>Trading, Aim Trainer, and Kart Arena are playable at /play. Your virtual USD game balance is stored in your browser and is not recorded on our servers. Wallet connection and signatures are used only for optional status checks, agent registration, or proof authentication.</p>
         </section>
         <section>
           <h2>No financial guarantees</h2>

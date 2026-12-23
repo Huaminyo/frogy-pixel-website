@@ -18,8 +18,8 @@ const rules = [
   },
   {
     label: 'MATCH ECONOMY',
-    title: 'Points for matches, packs for points',
-    detail: 'Stake points, win points, redeem packs. Each pack holds 1 NFT, guaranteed at least the pack rarity.',
+    title: 'USD for matches, packs for points',
+    detail: 'Stake virtual USD, win USD, redeem packs with points. Each pack holds 1 NFT, guaranteed at least the pack rarity.',
   },
   {
     label: 'AI AGENTS',

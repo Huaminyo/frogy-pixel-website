@@ -26,8 +26,8 @@ const CONTROLS: Record<GameId, string> = {
   aim: 'Mouse / touch: tap the target',
   kart: 'Arrows / WASD / touch buttons, Up or W to boost',
 }
-const START_FP = 5000
-const FP_KEY = 'frogy-play-fp-v2'
+const START_USD = 5000
+const USD_KEY = 'frogy-play-usd-v1'
 let audioCtx: AudioContext | null = null
 let soundOn = true
 function beep(freq: number, dur = 0.09, type: OscillatorType = 'square', vol = 0.04, delay = 0) {
@@ -113,7 +113,7 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
   const [stake, setStake] = useState(50)
   const [mode, setMode] = useState<Mode>('1v1')
   const [sound, setSound] = useState(true)
-  const [balance, setBalance] = useState(START_FP)
+  const [balance, setBalance] = useState(START_USD)
   const [loaded, setLoaded] = useState(false)
   const [matchId, setMatchId] = useState(0)
   const [playing, setPlaying] = useState(false)
@@ -140,10 +140,11 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
   }, [])
 
   useEffect(() => {
-    const raw = localStorage.getItem(FP_KEY) ?? localStorage.getItem('frogy-practice-fp')
+    const legacyKey = Object.keys(localStorage).find(k => k.startsWith('frogy-play-') || k.startsWith('frogy-practice-'))
+    const raw = localStorage.getItem(USD_KEY) ?? (legacyKey ? localStorage.getItem(legacyKey) : null)
     const saved = raw === null ? NaN : Number(raw)
     // New players and anyone stuck below the largest stake start topped up.
-    setBalance(Number.isFinite(saved) && saved >= 250 ? saved : START_FP)
+    setBalance(Number.isFinite(saved) && saved >= 250 ? saved : START_USD)
     setLoaded(true)
     forceLandscapeFullscreen()
     const onGesture = () => forceLandscapeFullscreen()
@@ -151,7 +152,7 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
     window.addEventListener('keydown', onGesture, { once: true })
     return () => { window.removeEventListener('pointerdown', onGesture); window.removeEventListener('keydown', onGesture) }
   }, [])
-  useEffect(() => { if (loaded) localStorage.setItem(FP_KEY, String(balance)) }, [balance, loaded])
+  useEffect(() => { if (loaded) localStorage.setItem(USD_KEY, String(balance)) }, [balance, loaded])
   useEffect(() => {
     if (count <= 0) return
     sfx.count()
@@ -171,8 +172,8 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
     const mult = mode === 'arena' ? 3.6 : 1.9
     const payout = win && effStake ? Math.floor(effStake * mult) : 0
     if (payout) setBalance(b => b + payout)
-    const fp = !effStake ? 'practice, no FP' : win ? `+${payout} FP payout` : `-${effStake} FP`
-    setResult(`${win ? 'WIN' : 'LOSS'} · You ${label} vs rival ${game === 'trading' ? '$' + opponent.toFixed(2) : Math.round(opponent).toLocaleString()} · ${fp}`)
+    const reward = !effStake ? 'practice, no stake' : win ? `+$${payout.toLocaleString('en-US')} payout` : `-$${effStake.toLocaleString('en-US')}`
+    setResult(`${win ? 'WIN' : 'LOSS'} · You ${label} vs rival ${game === 'trading' ? '$' + opponent.toFixed(2) : Math.round(opponent).toLocaleString()} · ${reward}`)
   }, [game, matchId, mode, effStake])
 
   function start() {
@@ -204,7 +205,7 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
             <div className="flex items-center gap-3">
               <a href="/play" aria-label="Back to games" className="rounded-lg border border-neutral-700 bg-neutral-900 px-2.5 py-1.5 font-black hover:border-lime-400">←</a>
               <h1 className="text-3xl font-black">{active.name}</h1>
-              <div key={balance} className="frogy-pop ml-auto rounded-full border border-lime-400/50 bg-lime-400/10 px-3 py-1 font-black text-lime-300">{balance.toLocaleString()} FP</div>
+              <div key={balance} className="frogy-pop ml-auto rounded-full border border-lime-400/50 bg-lime-400/10 px-3 py-1 font-black text-lime-300">${balance.toLocaleString('en-US')}</div>
             </div>
             <GameIcon id={active.id} className="mt-4 block aspect-[16/10] w-full rounded-xl border border-neutral-800" />
             <p className="mt-3 text-sm text-neutral-300">{active.rule}</p>
@@ -227,9 +228,9 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
             <div className="mt-2 flex gap-2">
               {STAKES.map(v => (
                 <button key={v} disabled={mode === 'practice'} onClick={() => setStake(v)}
-                  className={(stake === v && mode !== 'practice' ? btn : ghost) + ' flex-1 py-3 text-base'}>{v} FP</button>
+                  className={(stake === v && mode !== 'practice' ? btn : ghost) + ' flex-1 py-3 text-base'}>${v}</button>
               ))}
-              {balance < 250 && <button className={ghost + ' px-4'} onClick={() => setBalance(START_FP)}>Top up</button>}
+              {balance < 250 && <button className={ghost + ' px-4'} onClick={() => setBalance(START_USD)}>Top up to $5,000</button>}
             </div>
             <h2 className="mt-5 text-xs font-black uppercase tracking-widest text-neutral-400">Settings</h2>
             <div className="mt-2 space-y-2 text-sm">
@@ -245,7 +246,7 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
             </div>
             <button className={btn + ' mt-auto w-full py-4 text-xl [animation:frogy-pulse-ring_1.2s_ease-out_infinite]'}
               disabled={count >= 0 || balance < effStake} onClick={start}>
-              {balance < effStake ? 'NOT ENOUGH FP' : effStake ? `START · ${MODES.find(m => m.id === mode)!.name} · ${effStake} FP` : 'START · Practice'}
+              {balance < effStake ? 'NOT ENOUGH BALANCE' : effStake ? `START · ${MODES.find(m => m.id === mode)!.name} · $${effStake}` : 'START · Practice'}
             </button>
           </div>
         </div>
@@ -264,7 +265,7 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
                 <p className="relative text-xl font-black">{result}</p>
                 <div className="relative mt-4 flex justify-center gap-2">
                   <button className={ghost + ' px-5 py-2.5'} onClick={() => { setResult(''); setMatchId(0) }}>Menu</button>
-                  <button className={btn + ' px-5 py-2.5'} disabled={balance < effStake} onClick={start}>Rematch{effStake ? ` · ${effStake} FP` : ''}</button>
+                  <button className={btn + ' px-5 py-2.5'} disabled={balance < effStake} onClick={start}>Rematch{effStake ? ` · $${effStake}` : ''}</button>
                 </div>
               </div>
             </div>
