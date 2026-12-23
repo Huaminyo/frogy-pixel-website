@@ -33,7 +33,6 @@ export default async function PlayHub({ searchParams }: { searchParams: Promise<
           <article className="overflow-hidden rounded-2xl border border-neutral-800 bg-neutral-900 text-left">
             <span className="relative block overflow-hidden bg-black">
               <GameIcon id="mystery" className="aspect-[16/10] w-full" />
-              <span className="absolute right-3 top-3 rounded-full border border-violet-400/60 bg-black/80 px-3 py-1 text-[10px] font-black tracking-[0.18em] text-violet-300">COMING SOON</span>
             </span>
             <span className="block p-4">
               <span className="block text-xl font-black">???</span>

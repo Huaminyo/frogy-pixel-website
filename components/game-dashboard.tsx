@@ -38,7 +38,6 @@ export function GameDashboard() {
           <article className="division-card mystery-game-card" data-category="mystery" style={{ '--division': '#8b5cf6' } as CSSProperties}>
             <div className="division-card-art">
               <GameIcon id="mystery" />
-              <span className="mystery-game-label">COMING SOON</span>
             </div>
             <div className="division-card-copy">
               <h3>???</h3>

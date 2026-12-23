@@ -976,7 +976,6 @@ html.game-view-open #arcade-run .asset-game-exit:hover {
 .mystery-game-art::before { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px); background-size: 34px 34px; mask-image: radial-gradient(circle, black 20%, transparent 78%); }
 .mystery-game-art::after { content: ''; position: absolute; width: 58%; aspect-ratio: 1; border: 1px solid rgba(167,139,250,.28); border-radius: 999px; box-shadow: 0 0 42px rgba(139,92,246,.28), inset 0 0 42px rgba(139,92,246,.16); }
 .mystery-game-art span { position: relative; z-index: 1; color: #f4f4ef; font: 900 clamp(92px, 12vw, 168px)/.8 var(--display); text-shadow: 0 0 18px rgba(167,139,250,.85), 0 0 54px rgba(139,92,246,.55); }
-.mystery-game-label { position: absolute; z-index: 2; top: 12px; right: 12px; padding: 6px 9px; border: 1px solid rgba(167,139,250,.65); border-radius: 999px; background: rgba(0,0,0,.82); color: #c4b5fd; font: 800 8px var(--mono); letter-spacing: .18em; }
 .mystery-game-card .mystery-game-button { width: 100%; border: 0; background: #262626; color: #737373; cursor: not-allowed; }
 .mystery-game-card .mystery-game-button:hover { background: #262626; }
 .division-console .division-card { display: flex; flex-direction: column; }
