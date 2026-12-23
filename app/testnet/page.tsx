@@ -2,6 +2,8 @@
 // Frogy Pixel Sepolia staging. Test FP, simulated quest/match, real testnet mint.
 // No real funds, no seed phrase, never enter a private key here.
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { lockBodyScroll } from '@/lib/pack-overlay'
 import { PREVIEW_RARITY_PACKED } from '@/lib/preview-rarity'
 
 const CONTRACT = process.env.NEXT_PUBLIC_TESTNET_CONTRACT ||
@@ -118,9 +120,10 @@ export default function TestnetPage() {
     if (!pushedRef.current) { window.history.pushState({ frogyPack: true }, ''); pushedRef.current = true }
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closePack() }
     const onPop = () => { pushedRef.current = false; closePack(true) }
+    const unlock = lockBodyScroll()
     window.addEventListener('keydown', onKey)
     window.addEventListener('popstate', onPop)
-    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('popstate', onPop) }
+    return () => { unlock(); window.removeEventListener('keydown', onKey); window.removeEventListener('popstate', onPop) }
   }, [stage, closePack])
 
   function openPreview(i: number) {
@@ -211,7 +214,7 @@ export default function TestnetPage() {
         </div>
       </>}
 
-      {pack && stage!=='idle' && <div role="dialog" aria-modal="true" aria-label={`${TIERS[packTier]} pack opening`} className="fixed inset-0 z-50 overflow-y-auto bg-black p-4 pb-10 pt-[max(1rem,env(safe-area-inset-top))] text-center text-neutral-100 backdrop-blur-none"><style>{`
+      {pack && stage!=='idle' && createPortal(<div role="dialog" aria-modal="true" aria-label={`${TIERS[packTier]} pack opening`} className="fixed inset-0 z-[100] flex h-[100dvh] items-center justify-center overflow-hidden bg-black/95 p-3 text-center text-neutral-100 backdrop-blur-none sm:p-6"><div className="max-h-full w-full max-w-5xl overflow-y-auto overscroll-contain px-1 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"><style>{`
 @keyframes packFloat{0%,100%{transform:translate3d(0,0,0) rotate(-.5deg)}50%{transform:translate3d(0,-10px,0) rotate(.5deg)}}
 @keyframes glowPulse{0%,100%{opacity:.45;transform:scale(.92)}50%{opacity:.9;transform:scale(1.05)}}
 @keyframes tearTop{0%{transform:translate3d(0,0,0) rotate(0);opacity:1}22%{transform:translate3d(0,6px,0) scale(.985,1.01);opacity:1}100%{transform:translate3d(-14px,-46%,0) rotate(-7deg);opacity:0}}
@@ -230,7 +233,7 @@ export default function TestnetPage() {
           </div>
           <button type="button" aria-label="Close pack" onClick={() => closePack()} className="rounded-full border border-neutral-600 bg-neutral-900 px-4 py-2 text-sm font-bold">Close ×</button>
         </div>
-        {(stage==='sealed' || stage==='tearing') && <div className="mx-auto mt-4 w-[min(92vw,calc(68vh*448/694))]">
+        {(stage==='sealed' || stage==='tearing') && <div className="mx-auto mt-4 w-[max(170px,min(92vw,430px,calc((100dvh-205px)*448/694)))]">
           <button type="button" disabled={stage==='tearing'} onClick={tearOpen} className="pack-anim block w-full touch-manipulation transition-transform duration-150 ease-out active:scale-[.96] disabled:cursor-wait">
             <span className="pack-anim relative block aspect-[448/694] w-full" style={{animation: stage==='sealed' ? 'packFloat 3.2s ease-in-out infinite' : undefined}}>
               <span aria-hidden className="pack-anim absolute -inset-6 rounded-full" style={{background:`radial-gradient(circle, ${TIER_GLOW[packTier]}66 0%, transparent 65%)`,animation: stage==='tearing' ? 'burst .95s cubic-bezier(.16,1,.3,1) forwards' : 'glowPulse 2.4s ease-in-out infinite'}} />
@@ -244,7 +247,7 @@ export default function TestnetPage() {
             <span className="mt-3 block font-black" style={{color:TIER_GLOW[packTier]}}>{stage==='sealed' ? 'TAP TO TEAR OPEN' : 'OPENING…'}</span>
           </button>
         </div>}
-        <div className={`mx-auto mt-6 grid max-w-sm grid-cols-1 gap-3 ${stage==='revealing'?'':'hidden'}`}>
+        <div className={`mx-auto mt-4 grid w-[max(200px,min(92vw,384px,calc(100dvh-235px)))] grid-cols-1 gap-3 ${stage==='revealing'?'':'hidden'}`}>
           {pack.tokenIds.map((id, i) => (
             <figure key={id} className="pack-anim bg-transparent p-0 text-center" style={{animation:'flipIn .8s cubic-bezier(.16,1,.3,1) both',display:stage==='revealing'?'block':'none'}}>
               <span className="relative block aspect-square w-full overflow-hidden rounded-2xl bg-transparent">
@@ -259,7 +262,7 @@ export default function TestnetPage() {
               </figcaption>
             </figure>))}
         </div>
-      {shown>=1&&<button type="button" className="mt-6 rounded-full px-6 py-2.5 font-bold" style={{backgroundColor:'#ffffff',color:'#000000'}} onClick={()=>closePack()}>{isPreview ? 'Close preview' : 'Collect NFT'}</button>}</div>}
+      {shown>=1&&<button type="button" className="mt-6 rounded-full px-6 py-2.5 font-bold" style={{backgroundColor:'#ffffff',color:'#000000'}} onClick={()=>closePack()}>{isPreview ? 'Close preview' : 'Collect NFT'}</button>}</div></div>, document.body)}
 
       <div className="mt-8 space-y-1 text-sm text-neutral-300">
         {log.map((l, i) => <p key={i}>{l}</p>)}

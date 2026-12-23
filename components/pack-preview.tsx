@@ -1,5 +1,7 @@
 'use client'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { lockBodyScroll } from '@/lib/pack-overlay'
 import { PREVIEW_RARITY_PACKED } from '@/lib/preview-rarity'
 
 const TIERS = ['Common', 'Rare', 'Epic', 'Legendary']
@@ -27,9 +29,10 @@ export function PackPreview() {
     if (!pushed.current) { window.history.pushState({ frogyPack: true }, ''); pushed.current = true }
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
     const onPop = () => { pushed.current = false; close(true) }
+    const unlock = lockBodyScroll()
     window.addEventListener('keydown', onKey)
     window.addEventListener('popstate', onPop)
-    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('popstate', onPop) }
+    return () => { unlock(); window.removeEventListener('keydown', onKey); window.removeEventListener('popstate', onPop) }
   }, [stage, close])
 
   function openPreview(i: number) {
@@ -68,7 +71,7 @@ export function PackPreview() {
         <span className="mr-2 rounded-full border border-amber-300 px-2 py-0.5 text-[11px] font-black uppercase tracking-wide text-amber-300">Preview demo</span>
         Random demo opening. No mint, no points spent.
       </p>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 min-[1100px]:grid-cols-4">
         {TIERS.map((t, i) => (
           <button key={t} type="button" onClick={() => openPreview(i)} className="group text-center" aria-label={`Open ${t} pack preview demo`}>
             <span className="frogy-float relative block" style={{ animationDelay: `${i * 0.35}s` }}>
@@ -85,9 +88,10 @@ export function PackPreview() {
       </div>
     </div>
 
-    {stage !== 'idle' && (
+    {stage !== 'idle' && createPortal(
       <div role="dialog" aria-modal="true" aria-label={`${TIERS[tier]} pack preview demo`}
-        className="fixed inset-0 z-50 overflow-y-auto bg-black p-4 pb-10 pt-[max(1rem,env(safe-area-inset-top))] text-center text-neutral-100 backdrop-blur-none">
+        className="fixed inset-0 z-[100] flex h-[100dvh] items-center justify-center overflow-hidden bg-black/95 p-3 text-center text-neutral-100 backdrop-blur-none sm:p-6">
+       <div className="max-h-full w-full max-w-5xl overflow-y-auto overscroll-contain px-1 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <div className="mx-auto flex max-w-5xl items-start justify-between gap-3">
           <button type="button" onClick={() => close()} className="rounded-full border border-neutral-600 bg-neutral-900 px-4 py-2 text-sm font-bold">← Back</button>
           <div className="min-w-0 flex-1 px-1 pt-1">
@@ -98,7 +102,7 @@ export function PackPreview() {
         </div>
 
         {(stage === 'sealed' || stage === 'tearing') && (
-          <div className="mx-auto mt-4 w-[min(92vw,calc(68vh*448/694))]">
+          <div className="mx-auto mt-4 w-[max(170px,min(92vw,430px,calc((100dvh-205px)*448/694)))]">
             <button type="button" disabled={stage === 'tearing'} onClick={tearOpen}
               className="pack-anim block w-full touch-manipulation transition-transform duration-150 ease-out active:scale-[.96] disabled:cursor-wait">
               <span className="pack-anim relative block aspect-[448/694] w-full" style={{ animation: stage === 'sealed' ? 'packFloat 3.2s ease-in-out infinite' : undefined }}>
@@ -125,7 +129,7 @@ export function PackPreview() {
         )}
 
         {stage === 'revealing' && (
-          <div className="mx-auto mt-6 grid max-w-sm grid-cols-1 gap-3">
+          <div className="mx-auto mt-4 grid w-[max(200px,min(92vw,384px,calc(100dvh-235px)))] grid-cols-1 gap-3">
             <figure className="pack-anim bg-transparent p-0 text-center" style={{ animation: 'flipIn .8s cubic-bezier(.16,1,.3,1) both' }}>
               <span className="relative block aspect-square w-full overflow-hidden rounded-2xl bg-transparent">
                 {!imgLoaded && <span className="absolute inset-0 grid animate-pulse place-items-center px-2 text-xs font-bold text-neutral-400">Loading #{tokenId}…</span>}
@@ -139,7 +143,7 @@ export function PackPreview() {
           </div>
         )}
         {shown && <button type="button" className="mt-6 rounded-full px-6 py-2.5 font-bold" style={{ backgroundColor: '#ffffff', color: '#000000' }} onClick={() => close()}>Close preview</button>}
-      </div>
-    )}
+       </div>
+      </div>, document.body)}
   </>
 }
