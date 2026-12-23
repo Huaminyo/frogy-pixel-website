@@ -25,6 +25,19 @@ export function SiteHeader() {
 
   return (
     <header className="site-header">
+      <div className="ticker-tape" aria-label="Frogy Pixel">
+        <div className="ticker-window" aria-hidden="true">
+          <div className="ticker-run">
+            {[0, 1].map((half) => (
+              <span className="ticker-half" key={half}>
+                {Array.from({ length: 12 }, (_, index) => (
+                  <span className="ticker-item" key={index}>FROGY PIXEL</span>
+                ))}
+              </span>
+            ))}
+          </div>
+        </div>
+      </div>
       <div className="nav-shell">
         <a className="wordmark" href="#top" aria-label="Frogy Pixel home">
           <span className="wordmark-mark" aria-hidden="true">F</span>

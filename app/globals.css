@@ -41,13 +41,10 @@ a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visib
 /* Navigation and live ticker */
 .site-header { position: sticky; z-index: 30; top: 0; background: var(--background); border-bottom: 1px solid var(--line); }
 .ticker-tape { display: flex; height: 27px; overflow: hidden; align-items: center; border-bottom: 1px solid var(--line); color: var(--foreground); font-size: 9px; letter-spacing: .06em; }
-.ticker-label { display: flex; flex: 0 0 auto; align-items: center; height: 100%; padding: 0 15px; border-right: 1px solid var(--line); color: var(--accent); }
-.ticker-label .signal-dot { width: 6px; height: 6px; margin-right: 7px; }
 .ticker-window { flex: 1; overflow: hidden; }
-.ticker-run { display: flex; width: max-content; align-items: center; animation: ticker 43s linear infinite; }
-.ticker-tape:hover .ticker-run { animation-play-state: paused; }
-.ticker-item { display: inline-flex; align-items: center; white-space: nowrap; }
-.ticker-separator { padding: 0 26px; color: var(--muted); }
+.ticker-run { display: flex; width: max-content; align-items: center; animation: ticker 28s linear infinite; }
+.ticker-half { display: flex; align-items: center; }
+.ticker-item { display: inline-flex; align-items: center; padding: 0 26px; white-space: nowrap; }
 .feed-status { flex: 0 0 auto; padding: 0 15px; color: var(--muted); font-size: 8px; }
 @keyframes ticker { to { transform: translateX(-50%); } }
 .nav-shell { display: flex; min-height: 64px; align-items: center; justify-content: space-between; gap: 26px; padding: 0 clamp(15px, 3vw, 48px); }
@@ -1045,10 +1042,8 @@ img, video, canvas, svg { max-width: 100%; }
   .chapter { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 42px 0 48px; }
   .chapter-rail { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; padding: 0 0 8px; border-bottom: 1px solid var(--line); writing-mode: horizontal-tb; transform: none; font-size: 8px; }
   .ticker-tape { height: 26px; font-size: 8px; }
-  .ticker-label { padding: 0 9px; letter-spacing: .04em; }
-  .ticker-label .signal-dot { margin-right: 6px; }
-  .ticker-window { min-width: 0; mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent); }
-  .ticker-separator { padding: 0 14px; }
+  .ticker-window { min-width: 0; }
+  .ticker-item { padding: 0 18px; }
   .feed-status { display: none; }
   .nav-shell { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; min-height: 56px; gap: 8px; padding: 0 16px; }
   .wordmark { min-width: 0; font-size: 11px; letter-spacing: -.04em; white-space: nowrap; }
