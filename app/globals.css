@@ -1048,3 +1048,42 @@ html.game-view-open #arcade-run .asset-game-exit:hover {
 .collection-search input{min-height:36px;padding:0 10px;border:1px solid var(--line-strong);background:var(--background);color:var(--foreground)}
 .collection-loading{min-height:220px;display:grid;place-items:center;color:var(--muted);font:700 11px var(--mono)}
 .proof-strip strong,.hero-bottomline .mono{display:inline-block;min-width:2ch;text-align:right;font-variant-numeric:tabular-nums}
+
+/* Mobile precision pass: no empty rail column, no clipped header */
+html, body { overflow-x: clip; }
+img, video, canvas, svg { max-width: 100%; }
+@media (max-width: 700px) {
+  .content-wrap { padding: 0 16px; }
+  .chapter { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 42px 0 48px; }
+  .chapter-rail { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; padding: 0 0 8px; border-bottom: 1px solid var(--line); writing-mode: horizontal-tb; transform: none; font-size: 8px; }
+  .ticker-tape { height: 26px; font-size: 8px; }
+  .ticker-label { padding: 0 9px; letter-spacing: .04em; }
+  .ticker-label .signal-dot { margin-right: 6px; }
+  .ticker-window { min-width: 0; mask-image: linear-gradient(90deg, transparent, #000 14px, #000 calc(100% - 14px), transparent); }
+  .ticker-separator { padding: 0 14px; }
+  .feed-status { display: none; }
+  .nav-shell { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; min-height: 56px; gap: 8px; padding: 0 16px; }
+  .wordmark { min-width: 0; font-size: 11px; letter-spacing: -.04em; white-space: nowrap; }
+  .wordmark > span:last-child { display: inline; }
+  .mobile-menu-trigger { min-height: 36px; padding: 0 10px; }
+  .header-actions { justify-self: end; }
+  .music-toggle { min-width: 36px; min-height: 36px; padding: 0 8px; }
+  .split-heading { gap: 12px; margin-bottom: 16px; }
+  .section-intro { max-width: 100%; font-size: 11px; }
+  .stamp-chip { align-self: flex-start; }
+  .whitelist-layout { gap: 14px; }
+  .whitelist-form-panel { padding: 16px; }
+  .whitelist-form { gap: 14px; }
+  .form-field { gap: 7px; }
+  .form-field label { flex-wrap: wrap; gap: 4px 8px; line-height: 1.35; }
+  .whitelist-form input, .whitelist-form select { min-height: 48px; padding: 0 12px; }
+  .field-help, .whitelist-follow-row p { font-size: 11px; line-height: 1.5; }
+  .whitelist-follow-button { min-height: 46px; padding: 0 12px; text-align: left; }
+  .allocation-panel, .status-panel { padding: 16px; }
+}
+@media (max-width: 360px) {
+  .content-wrap { padding: 0 14px; }
+  .nav-shell { padding: 0 14px; gap: 6px; }
+  .wordmark { font-size: 10px; gap: 6px; }
+  .whitelist-form-panel, .allocation-panel, .status-panel { padding: 14px; }
+}
