@@ -48,11 +48,11 @@ export default function TermsPage() {
         </section>
         <section>
           <h2>FPUSD and packs</h2>
-          <p>Quests and matches pay FPUSD. Daily quests pay up to $130, weekly quests up to $500, and a weekly streak adds $40. FPUSD can be redeemed for Common ($1,500), Rare ($4,000), Epic ($10,000), and Legendary ($25,000) packs. Each pack holds 1 NFT, guaranteed at least the pack rarity. A claim fee applies only at claim, plus network gas. Mythic sits above the pack tiers. FPUSD cannot be transferred or withdrawn and has no cash value.</p>
+          <p>New players receive 5,000 practice chips for Practice and Adventure training. Practice chips cannot stake online or redeem packs. Earned FPUSD starts at $0 and comes from quests, capped Adventure rewards, referrals after the pending period, and online match profit. Daily quests pay up to $60 FPUSD, weekly quests up to $200, and a weekly streak adds $20. Adventure rewards are capped at $30 per day inside the daily cap. Earned FPUSD can be redeemed for Common ($750), Rare ($2,200), Epic ($6,000), and Legendary ($18,000) packs, limited to 1 pack per wallet per 30 days. Each pack holds 1 NFT, guaranteed at least the pack rarity. A claim fee applies only at claim, plus network gas. Mythic sits above the pack tiers. FPUSD cannot be transferred or withdrawn and has no cash value.</p>
         </section>
         <section>
           <h2 id="games">Games</h2>
-          <p>Trading, Aim Trainer, and Kart Arena are playable at /play. Your FPUSD game balance is stored in your browser and is not recorded on our servers. Wallet connection and signatures are used only for optional status checks.</p>
+          <p>Trading, Aim Trainer, and Kart Arena are playable at /play. Your earned FPUSD, practice chips, escrow, and match results are recorded on our servers. Wallet connection and signatures are used only for optional status checks.</p>
         </section>
         <section>
           <h2>No financial guarantees</h2>

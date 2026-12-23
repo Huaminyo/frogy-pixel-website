@@ -9,7 +9,7 @@ import { PREVIEW_RARITY_PACKED } from '@/lib/preview-rarity'
 const CONTRACT = process.env.NEXT_PUBLIC_TESTNET_CONTRACT ||
   '0x11fb19f6fA8602f9ADAffC3C6E50Bae626Aa6d0d'
 const TIERS = ['Common', 'Rare', 'Epic', 'Legendary']
-const COSTS = [1000, 2500, 6000, 15000] // old staging values, pending recalculation for 1 NFT packs
+const COSTS = [750, 2200, 6000, 18000] // old staging values, pending recalculation for 1 NFT packs
 const REDEEM_PAUSED = true // live Sepolia contract still mints 5; redeploy required for 1 NFT packs
 const GAMES = ['Trading', 'Aim Trainer', 'Kart Arena']
 const TIER_GLOW = ['#a3e635', '#38bdf8', '#c084fc', '#facc15']
@@ -171,7 +171,7 @@ export default function TestnetPage() {
       <section className="mt-6 rounded border border-neutral-800 p-4 text-sm leading-6">
         <p><b>How staging works</b></p>
         <p>Connect on Sepolia (chain 11155111) and sign the login message. You get a one time
-          grant of 30,000 test FPUSD. Simulated daily quest pays 130 test FPUSD. Simulated matches
+          grant of 30,000 test FPUSD. Simulated daily quest pays 60 test FPUSD. Simulated matches
           in Trading, Aim Trainer, and Kart Arena stake 50, 100, or 250 test FPUSD.</p>
         <p>Each pack holds 1 NFT, guaranteed at least the pack rarity. Prices and odds are
           being recalculated for single-NFT packs; the old staging costs are not final.
@@ -194,7 +194,7 @@ export default function TestnetPage() {
       {wallet && <>
         <h2 className="mt-8 text-xl font-bold">Simulated quest</h2>
         <button className={`${btn} mt-2`} disabled={busy || questDone} onClick={() => act('quest')}>
-          {questDone ? 'Daily quest claimed today' : 'Claim simulated daily quest +$130'}</button>
+          {questDone ? 'Daily quest claimed today' : 'Claim simulated daily quest +$60'}</button>
 
         <h2 className="mt-8 text-xl font-bold">Simulated matches</h2>
         <div className="mt-2 flex flex-wrap gap-2">

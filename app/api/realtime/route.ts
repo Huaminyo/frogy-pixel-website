@@ -8,6 +8,7 @@ import {
   heartbeatRealtime,
   joinRealtime,
   leaveRealtime,
+  packCheckRealtime,
   scoreRealtime,
 } from '@/lib/realtime'
 
@@ -42,7 +43,7 @@ export async function GET(request: Request) {
   }
 }
 
-// POST /api/realtime with { action: 'account' | 'adventure' | 'join' |
+// POST /api/realtime with { action: 'account' | 'adventure' | 'pack-check' | 'join' |
 // 'score' | 'finish' | 'heartbeat' | 'leave', ... }. Every action returns
 // the same state shape (including server-authoritative balance/escrow).
 export async function POST(request: Request) {
@@ -69,6 +70,11 @@ export async function POST(request: Request) {
         })
         return NextResponse.json(state, { headers: noStore })
       }
+      case 'pack-check':
+        return NextResponse.json(await packCheckRealtime({
+          token: body.token, playerToken: body.playerToken,
+          wallet: body.wallet, tier: body.tier,
+        }), { headers: noStore })
       case 'join': {
         const state = await joinRealtime({
           game: body.game,
@@ -90,7 +96,7 @@ export async function POST(request: Request) {
         return NextResponse.json(await leaveRealtime(body.token), { headers: noStore })
       default:
         return NextResponse.json(
-          { error: "action must be one of account|adventure|join|score|finish|heartbeat|leave" },
+          { error: "action must be one of account|adventure|pack-check|join|score|finish|heartbeat|leave" },
           { status: 400, headers: noStore },
         )
     }

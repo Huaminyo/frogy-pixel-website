@@ -39,7 +39,7 @@ export function adventureLevel(game: PlayGameId, rawLevel: number): AdventureLev
   const maxLeverage = level >= 20 ? 1 : level >= 15 ? 10 : level >= 10 ? 50 : level >= 5 ? 100 : 500
   const base = {
     level,
-    reward: 25 + level * 5,
+    reward: Math.min(10, 2 + level),
     targetSize: Math.max(54, 124 - level * 3),
     targetSpeed: 1 + (level - 1) * 0.16,
     missLimit: Math.max(5, 15 - Math.floor(level / 2)),

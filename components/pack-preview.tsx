@@ -6,7 +6,7 @@ import { PREVIEW_RARITY_PACKED } from '@/lib/preview-rarity'
 
 const TIERS = ['Common', 'Rare', 'Epic', 'Legendary']
 const TIER_GLOW = ['#a3e635', '#38bdf8', '#c084fc', '#facc15']
-const TIER_PRICES = ['$1,500', '$4,000', '$10,000', '$25,000']
+const TIER_PRICES = ['$750', '$2,200', '$6,000', '$18,000']
 
 export function PackPreview() {
   const [stage, setStage] = useState<'idle'|'sealed'|'tearing'|'revealing'>('idle')

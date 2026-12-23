@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import type { PoolClient } from 'pg'
 import { adventureLevel } from './game-modes'
+import { ADVENTURE_DAILY_CAP_FPUSD, DAILY_QUEST_CAP_FPUSD, PACK_PRICES_FPUSD, PACK_REDEEM_LIMIT_DAYS, PRACTICE_GRANT, type PackTier } from './economy'
 import { getRealtimePool } from './realtime-db'
 
 // ---------------------------------------------------------------------------
@@ -13,8 +14,10 @@ import { getRealtimePool } from './realtime-db'
 // serialized per bucket with a transaction-scoped advisory lock, so two
 // concurrent joins can never be paired into the same slot twice.
 //
-// FPUSD is server-authoritative: every player has an rt_accounts row
-// (integer cents), joining debits the stake from balance into escrow,
+// FPUSD is server-authoritative and earned-only: every player has an
+// rt_accounts row (integer cents) plus a separate practice-chip balance.
+// Practice chips can never stake online or redeem packs. Joining debits
+// earned FPUSD from balance into escrow,
 // leaving/eviction refunds it, and the champion is credited the pool payout
 // (minus the house fee) from escrow in the same transaction that decides
 // the final. Every movement is an rt_ledger row with a unique
@@ -38,8 +41,10 @@ const QUEUE_STALE_SECONDS = 15
 const FINISH_GRACE_SECONDS = 10
 const SCORE_GRACE_SECONDS = 2
 const FEE_RATE: Record<RealtimeMode, number> = { '1v1': 0.05, arena: 0.1 }
-/** One-time starting grant for every player: $5,000 FPUSD. */
-export const STARTING_BALANCE_CENTS = 500_000
+/** One-time practice chips. Never stakeable online, never redeemable. */
+export const PRACTICE_GRANT_CENTS = PRACTICE_GRANT * 100
+/** @deprecated Legacy grant was practice value, not earned FPUSD. */
+export const STARTING_BALANCE_CENTS = 0
 
 // Plausible score ceilings per game, derived from the client mechanics in
 // components/play-game.tsx (trading: $200 portfolio for 60s; aim: max
@@ -111,8 +116,10 @@ export interface RealtimeState {
   opponentScore: number | null
   bracket: { rounds: { round: number; matches: BracketMatchSummary[] }[] } | null
   championName: string | null
-  /** Server-authoritative FPUSD balance (decimal dollars). */
+  /** Earned, redeemable FPUSD balance (decimal dollars). */
   balance: number
+  /** Practice chips for Practice/Adventure training only. */
+  practiceBalance: number
   /** FPUSD currently held in escrow for queued/active entries. */
   escrow: number
   /** Pool payout credited to this player as champion, else null. */
@@ -213,6 +220,8 @@ CREATE TABLE IF NOT EXISTS rt_accounts (
   player_id TEXT PRIMARY KEY REFERENCES rt_players(id),
   balance_cents BIGINT NOT NULL DEFAULT 0 CHECK (balance_cents >= 0),
   escrow_cents BIGINT NOT NULL DEFAULT 0 CHECK (escrow_cents >= 0),
+  practice_cents BIGINT NOT NULL DEFAULT 0 CHECK (practice_cents >= 0),
+  economy_version INTEGER NOT NULL DEFAULT 0,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
@@ -227,7 +236,8 @@ CREATE TABLE IF NOT EXISTS rt_ledger (
   id TEXT PRIMARY KEY,
   player_id TEXT REFERENCES rt_players(id),
   kind TEXT NOT NULL CHECK (kind IN
-    ('grant','escrow','refund','payout','fee','escrow_consume','adventure')),
+    ('grant','escrow','refund','payout','fee','escrow_consume','adventure',
+     'practice_grant','migration','quest','streak','referral','pack')),
   amount_cents BIGINT NOT NULL,
   balance_after_cents BIGINT,
   escrow_after_cents BIGINT,
@@ -252,6 +262,23 @@ CREATE TABLE IF NOT EXISTS rt_score_events (
 );
 CREATE INDEX IF NOT EXISTS rt_score_events_match_idx
   ON rt_score_events(match_id, player_id, seq DESC);
+ALTER TABLE rt_accounts ADD COLUMN IF NOT EXISTS practice_cents BIGINT NOT NULL DEFAULT 0 CHECK (practice_cents >= 0);
+ALTER TABLE rt_accounts ADD COLUMN IF NOT EXISTS economy_version INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE rt_ledger DROP CONSTRAINT IF EXISTS rt_ledger_kind_check;
+ALTER TABLE rt_ledger ADD CONSTRAINT rt_ledger_kind_check CHECK (kind IN
+  ('grant','escrow','refund','payout','fee','escrow_consume','adventure',
+   'practice_grant','migration','quest','streak','referral','pack'));
+CREATE TABLE IF NOT EXISTS rt_pack_redemptions (
+  id TEXT PRIMARY KEY,
+  player_id TEXT NOT NULL REFERENCES rt_players(id),
+  wallet TEXT NOT NULL,
+  tier TEXT NOT NULL CHECK (tier IN ('Common','Rare','Epic','Legendary')),
+  price_cents BIGINT NOT NULL CHECK (price_cents > 0),
+  status TEXT NOT NULL DEFAULT 'reserved' CHECK (status IN ('reserved','voucher_issued','claimed','cancelled')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS rt_pack_wallet_idx ON rt_pack_redemptions(lower(wallet), created_at DESC);
+CREATE INDEX IF NOT EXISTS rt_pack_player_idx ON rt_pack_redemptions(player_id, created_at DESC);
 `
 
 let schemaReady: Promise<void> | null = null
@@ -399,15 +426,24 @@ async function latestEntry(client: PoolClient, playerId: string): Promise<EntryR
 interface AccountState {
   balanceCents: number
   escrowCents: number
+  practiceCents: number
+  economyVersion: number
 }
 
 interface AccountRow {
   balance_cents: string
   escrow_cents: string
+  practice_cents: string
+  economy_version: number
 }
 
 function toAccount(row: AccountRow): AccountState {
-  return { balanceCents: Number(row.balance_cents), escrowCents: Number(row.escrow_cents) }
+  return {
+    balanceCents: Number(row.balance_cents),
+    escrowCents: Number(row.escrow_cents),
+    practiceCents: Number(row.practice_cents),
+    economyVersion: Number(row.economy_version),
+  }
 }
 
 async function postLedger(
@@ -457,18 +493,25 @@ async function setAccount(
   playerId: string,
   balanceCents: number,
   escrowCents: number,
+  practiceCents?: number,
 ): Promise<void> {
   await client.query(
-    `UPDATE rt_accounts SET balance_cents = $2, escrow_cents = $3, updated_at = now()
+    `UPDATE rt_accounts
+     SET balance_cents = $2, escrow_cents = $3,
+         practice_cents = COALESCE($4, practice_cents), economy_version = 2,
+         updated_at = now()
      WHERE player_id = $1`,
-    [playerId, balanceCents, escrowCents],
+    [playerId, balanceCents, escrowCents, practiceCents ?? null],
   )
 }
 
 /**
- * Create the player's account if needed and credit the one-time $5,000
- * starting grant (idempotency grant:<playerId>). Works for brand-new and
- * pre-ledger players alike; repeat calls just return the locked account.
+ * Create/migrate the account. New players start at 0 earned FPUSD and get
+ * 5,000 practice chips. Legacy accounts keep their full ledger history, but
+ * the old 5,000 grant is converted to practice chips; only proven earned
+ * value remains redeemable: Adventure/quest/streak/referral credits plus
+ * online payout profit above the player's own consumed stake. Any legacy
+ * escrow still held is settled/refunded back to practice by those paths.
  */
 async function ensureAccount(client: PoolClient, playerId: string): Promise<AccountState> {
   await client.query(
@@ -476,38 +519,56 @@ async function ensureAccount(client: PoolClient, playerId: string): Promise<Acco
     [playerId],
   )
   const { rows } = await client.query<AccountRow>(
-    'SELECT balance_cents, escrow_cents FROM rt_accounts WHERE player_id = $1 FOR UPDATE',
+    `SELECT balance_cents, escrow_cents, practice_cents, economy_version
+     FROM rt_accounts WHERE player_id = $1 FOR UPDATE`,
     [playerId],
   )
   const account = toAccount(rows[0])
-  if ((await ledgerAmount(client, `grant:${playerId}`)) !== null) return account
-  const balanceCents = account.balanceCents + STARTING_BALANCE_CENTS
+  if (account.economyVersion >= 2) return account
+
+  const legacyGrant = await ledgerAmount(client, `grant:${playerId}`)
+  const { rows: earnedRows } = await client.query<{ earned_cents: string }>(
+    `SELECT COALESCE(SUM(amount_cents), 0)::text AS earned_cents
+     FROM rt_ledger
+     WHERE player_id = $1 AND kind IN
+       ('adventure','quest','streak','referral','payout','escrow','refund','pack')`,
+    [playerId],
+  )
+  // Signed ledger math excludes the legacy grant: earned credits and payout
+  // add, escrow debits subtract, refunds add back. A lost stake therefore
+  // stays lost and a champion keeps only payout above their own stake.
+  const earnedCents = Math.max(0, Number(earnedRows[0]?.earned_cents ?? 0))
+  // Do not let an old balance above proven earnings survive as FPUSD. If a
+  // legacy stake is still in escrow, it is not counted as earned balance.
+  const balanceCents = legacyGrant === null ? Math.min(account.balanceCents, earnedCents) : earnedCents
+  const practiceCents = Math.max(account.practiceCents, PRACTICE_GRANT_CENTS)
   const posted = await postLedger(client, {
     playerId,
-    kind: 'grant',
-    amountCents: STARTING_BALANCE_CENTS,
+    kind: legacyGrant === null ? 'practice_grant' : 'migration',
+    amountCents: practiceCents,
     balanceAfterCents: balanceCents,
     escrowAfterCents: account.escrowCents,
-    idempotencyKey: `grant:${playerId}`,
+    idempotencyKey: `economy-v2:${playerId}`,
   })
-  if (!posted) return account
-  await setAccount(client, playerId, balanceCents, account.escrowCents)
-  return { balanceCents, escrowCents: account.escrowCents }
+  if (!posted) {
+    const { rows: fresh } = await client.query<AccountRow>(
+      `SELECT balance_cents, escrow_cents, practice_cents, economy_version
+       FROM rt_accounts WHERE player_id = $1`,
+      [playerId],
+    )
+    return toAccount(fresh[0])
+  }
+  await setAccount(client, playerId, balanceCents, account.escrowCents, practiceCents)
+  return { balanceCents, escrowCents: account.escrowCents, practiceCents, economyVersion: 2 }
 }
 
-/**
- * Account for state projection: fast path without the row lock when the
- * account and its grant already exist (the common poll case), otherwise
- * fall through to ensureAccount which creates/grants under lock.
- */
 async function accountForState(client: PoolClient, playerId: string): Promise<AccountState> {
-  const { rows } = await client.query<AccountRow & { granted: boolean }>(
-    `SELECT a.balance_cents, a.escrow_cents,
-            EXISTS (SELECT 1 FROM rt_ledger l WHERE l.idempotency_key = $2) AS granted
-     FROM rt_accounts a WHERE a.player_id = $1`,
-    [playerId, `grant:${playerId}`],
+  const { rows } = await client.query<AccountRow>(
+    `SELECT balance_cents, escrow_cents, practice_cents, economy_version
+     FROM rt_accounts WHERE player_id = $1`,
+    [playerId],
   )
-  if (rows[0]?.granted) return toAccount(rows[0])
+  if (rows[0] && Number(rows[0].economy_version) >= 2) return toAccount(rows[0])
   return ensureAccount(client, playerId)
 }
 
@@ -558,7 +619,9 @@ async function refundEscrow(
     if ((await ledgerAmount(client, `escrow-consume:${room}:${playerId}`)) !== null) return
   }
   const amountCents = Math.abs(escrowed)
-  const balanceCents = account.balanceCents + amountCents
+  const legacy = await isLegacyEscrow(client, playerId, entryId)
+  const balanceCents = account.balanceCents + (legacy ? 0 : amountCents)
+  const practiceCents = account.practiceCents + (legacy ? amountCents : 0)
   const escrowCents = account.escrowCents - Math.min(amountCents, account.escrowCents)
   const posted = await postLedger(client, {
     playerId,
@@ -570,7 +633,25 @@ async function refundEscrow(
     roomId: room,
     entryId,
   })
-  if (posted) await setAccount(client, playerId, balanceCents, escrowCents)
+  if (posted) await setAccount(client, playerId, balanceCents, escrowCents, practiceCents)
+}
+
+async function isLegacyEscrow(
+  client: PoolClient,
+  playerId: string,
+  entryId: string | null,
+): Promise<boolean> {
+  if (!entryId) return false
+  const { rows } = await client.query<{ legacy: boolean }>(
+    `SELECT EXISTS (
+       SELECT 1 FROM rt_ledger e
+       JOIN rt_ledger m ON m.idempotency_key = $2
+       WHERE e.idempotency_key = $1 AND e.created_at < m.created_at
+         AND EXISTS (SELECT 1 FROM rt_ledger g WHERE g.idempotency_key = $3)
+     ) AS legacy`,
+    [`escrow:${entryId}`, `economy-v2:${playerId}`, `grant:${playerId}`],
+  )
+  return Boolean(rows[0]?.legacy)
 }
 
 async function entryRoomId(client: PoolClient, entryId: string): Promise<string | null> {
@@ -631,18 +712,21 @@ async function settleRoom(
   }
   const winner = await ensureAccount(client, winnerId)
   const winnerEntry = participants.find((row) => row.player_id === winnerId)?.entry_id ?? null
-  const balanceCents = winner.balanceCents + payoutCents
+  const legacyWinner = await isLegacyEscrow(client, winnerId, winnerEntry)
+  const creditedCents = legacyWinner ? Math.max(0, payoutCents - stakeCents) : payoutCents
+  const practiceCents = winner.practiceCents + (legacyWinner ? stakeCents : 0)
+  const balanceCents = winner.balanceCents + creditedCents
   const paid = await postLedger(client, {
     playerId: winnerId,
     kind: 'payout',
-    amountCents: payoutCents,
+    amountCents: creditedCents,
     balanceAfterCents: balanceCents,
     escrowAfterCents: winner.escrowCents,
     idempotencyKey: `payout:${room.id}`,
     roomId: room.id,
     entryId: winnerEntry,
   })
-  if (paid) await setAccount(client, winnerId, balanceCents, winner.escrowCents)
+  if (paid) await setAccount(client, winnerId, balanceCents, winner.escrowCents, practiceCents)
   await postLedger(client, {
     playerId: null,
     kind: 'fee',
@@ -900,6 +984,7 @@ async function buildState(
     bracket: null,
     championName: null,
     balance: account.balanceCents / 100,
+    practiceBalance: account.practiceCents / 100,
     escrow: account.escrowCents / 100,
     payout: null,
     result: null,
@@ -1081,7 +1166,7 @@ export interface AccountInput {
   name?: unknown
 }
 
-/** Create/reuse the player, ensure the FPUSD account + grant, return state. */
+/** Create/reuse the player, ensure earned FPUSD + practice chips, return state. */
 export async function accountRealtime(input: AccountInput): Promise<RealtimeState> {
   const name =
     typeof input.name === 'string' && input.name.trim().length > 0
@@ -1125,7 +1210,7 @@ export async function adventureRealtime(input: AdventureInput): Promise<Realtime
   }
   const game = input.game as RealtimeGame
   const level = input.level
-  const rewardCents = Math.round(adventureLevel(game, level).reward * 100)
+  const tableRewardCents = Math.round(adventureLevel(game, level).reward * 100)
   const name =
     typeof input.name === 'string' && input.name.trim().length > 0
       ? sanitizeName(input.name)
@@ -1133,8 +1218,33 @@ export async function adventureRealtime(input: AdventureInput): Promise<Realtime
   return inTransaction(async (client) => {
     const { player, token } = await resolveIdentity(client, input.token ?? input.playerToken, name)
     const account = await ensureAccount(client, player.id)
+    const { rows: progress } = await client.query<{ max_level: number }>(
+      `SELECT COALESCE(MAX(split_part(idempotency_key, ':', 4)::integer), 0) AS max_level
+       FROM rt_ledger
+       WHERE player_id = $1 AND kind = 'adventure'
+         AND split_part(idempotency_key, ':', 3) = $2`,
+      [player.id, game],
+    )
+    if (level > Number(progress[0]?.max_level ?? 0) + 1) {
+      throw new RealtimeError(409, 'clear the previous Adventure level first')
+    }
+    const { rows: caps } = await client.query<{ adventure_cents: string; daily_cents: string }>(
+      `SELECT
+         COALESCE(SUM(amount_cents) FILTER (WHERE kind = 'adventure'), 0)::text AS adventure_cents,
+         COALESCE(SUM(amount_cents), 0)::text AS daily_cents
+       FROM rt_ledger
+       WHERE player_id = $1
+         AND kind IN ('adventure','quest')
+         AND created_at >= date_trunc('day', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC'`,
+      [player.id],
+    )
+    const rewardCents = Math.max(0, Math.min(
+      tableRewardCents,
+      ADVENTURE_DAILY_CAP_FPUSD * 100 - Number(caps[0]?.adventure_cents ?? 0),
+      DAILY_QUEST_CAP_FPUSD * 100 - Number(caps[0]?.daily_cents ?? 0),
+    ))
     const balanceCents = account.balanceCents + rewardCents
-    const posted = await postLedger(client, {
+    const posted = rewardCents > 0 && await postLedger(client, {
       playerId: player.id,
       kind: 'adventure',
       amountCents: rewardCents,
@@ -1607,5 +1717,58 @@ export async function leaveRealtime(token: unknown): Promise<RealtimeState> {
       }
     }
     return buildState(client, player)
+  })
+}
+
+export interface PackCheckInput {
+  token?: unknown
+  playerToken?: unknown
+  wallet: unknown
+  tier: unknown
+}
+
+/**
+ * Mainnet pack voucher path is not live yet. This is the authoritative
+ * pre-check that path must call before debiting FPUSD or issuing a voucher:
+ * earned balance only (practice chips never count) and at most one pack
+ * redemption per wallet per 30 days. It deliberately does not debit or
+ * reserve while no mainnet voucher/claim contract is connected.
+ */
+export async function packCheckRealtime(input: PackCheckInput) {
+  if (typeof input.wallet !== 'string' || !/^0x[0-9a-fA-F]{40}$/.test(input.wallet)) {
+    throw new RealtimeError(400, 'wallet must be an EVM address')
+  }
+  if (typeof input.tier !== 'string' || !(input.tier in PACK_PRICES_FPUSD)) {
+    throw new RealtimeError(400, 'tier must be Common, Rare, Epic, or Legendary')
+  }
+  const tier = input.tier as PackTier
+  const price = PACK_PRICES_FPUSD[tier]
+  return inTransaction(async (client) => {
+    const { player, token } = await resolveIdentity(client, input.token ?? input.playerToken)
+    const account = await ensureAccount(client, player.id)
+    const { rows } = await client.query<{ created_at: Date }>(
+      `SELECT created_at FROM rt_pack_redemptions
+       WHERE lower(wallet) = lower($1) AND status <> 'cancelled'
+         AND created_at > now() - ($2 || ' days')::interval
+       ORDER BY created_at DESC LIMIT 1`,
+      [input.wallet, PACK_REDEEM_LIMIT_DAYS],
+    )
+    const last = rows[0]?.created_at ? new Date(rows[0].created_at) : null
+    const cooldownUntil = last
+      ? new Date(last.getTime() + PACK_REDEEM_LIMIT_DAYS * 86_400_000).toISOString()
+      : null
+    const state = await buildState(client, player, token)
+    return {
+      ...state,
+      pack: {
+        tier,
+        price,
+        eligible: account.balanceCents >= price * 100 && !cooldownUntil,
+        insufficientFpusd: account.balanceCents < price * 100,
+        cooldownUntil,
+        limitDays: PACK_REDEEM_LIMIT_DAYS,
+        mainnetVoucherLive: false,
+      },
+    }
   })
 }

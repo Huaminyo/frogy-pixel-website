@@ -14,7 +14,7 @@ export const TEST_GRANT_FP = 30000
 // recalculation for single-NFT packs and are not final economy numbers.
 export const PACK_SIZE = 1
 export const REDEEM_PAUSED = true // live Sepolia contract still mints 5; redeploy required
-export const TEST_PACK_COSTS = [1000, 2500, 6000, 15000] as const // Common Rare Epic Legendary
+export const TEST_PACK_COSTS = [750, 2200, 6000, 18000] as const // Common Rare Epic Legendary
 export const TIER_NAMES = ['Common', 'Rare', 'Epic', 'Legendary', 'Mythic'] as const
 
 let ready: Promise<void> | null = null
@@ -76,7 +76,7 @@ export async function questSim(walletRaw: string) {
   await ensureTables()
   const wallet = walletRaw.toLowerCase()
   const day = new Date().toISOString().slice(0, 10)
-  const reward = 130 // simulated staging quest reward
+  const reward = 60 // simulated staging quest reward
   const upd = await db.execute(sql`UPDATE testnet_players
     SET fp = fp + ${reward}, last_quest_day = ${day}
     WHERE wallet = ${wallet} AND (last_quest_day IS NULL OR last_quest_day <> ${day})

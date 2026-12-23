@@ -18,9 +18,9 @@ const STAKES = [1, 5, 10]
 const MIN_STAKE = 1
 const MAX_STAKE = 10
 type Mode = PlayMode
-type OnlineStatus = { playerId?: string; playerToken?: string; name?: string; status: string; queuePosition?: number; roomId?: string | null; seats?: number; room?: { filled: number; seats: number; status: string } | null; myScore?: number; opponentScore?: number; result?: string | null; payout?: number; balance?: number; escrow?: number; match?: { id: string; round: number; opponentName: string | null; startsAt: string; endsAt: string; pool?: { gross: number; fee: number; payout: number } } | null }
+type OnlineStatus = { playerId?: string; playerToken?: string; name?: string; status: string; queuePosition?: number; roomId?: string | null; seats?: number; room?: { filled: number; seats: number; status: string } | null; myScore?: number; opponentScore?: number; result?: string | null; payout?: number; balance?: number; practiceBalance?: number; adventureReward?: number; escrow?: number; match?: { id: string; round: number; opponentName: string | null; startsAt: string; endsAt: string; pool?: { gross: number; fee: number; payout: number } } | null }
 const MODES: { id: Mode; name: string; desc: string }[] = [
-  { id: 'practice', name: 'Practice', desc: '60s simulated rival' },
+  { id: 'practice', name: 'Practice', desc: 'Practice chips · 60s' },
   { id: 'adventure', name: 'Adventure', desc: 'Levels · no timer' },
   { id: '1v1', name: '1v1 Online', desc: 'Human · 60s' },
   { id: 'arena', name: 'Arena', desc: '8/16/32 bracket' },
@@ -35,8 +35,7 @@ const CONTROLS: Record<GameId, string> = {
   aim: 'Mouse / touch: tap the target',
   kart: 'Arrows / WASD / touch to steer, Space to shell, Up or W to boost',
 }
-const START_FPUSD = 5000
-const FPUSD_KEY = 'frogy-play-fpusd-v1'
+const START_PRACTICE_CHIPS = 5000
 let audioCtx: AudioContext | null = null
 let soundOn = true
 function beep(freq: number, dur = 0.09, type: OscillatorType = 'square', vol = 0.04, delay = 0) {
@@ -123,7 +122,8 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
   const [mode, setMode] = useState<Mode>('1v1')
   const [sound, setSound] = useState(true)
   const [modal, setModal] = useState<'how' | 'settings' | null>(null)
-  const [balance, setBalance] = useState(START_FPUSD)
+  const [balance, setBalance] = useState(0)
+  const [practiceBalance, setPracticeBalance] = useState(START_PRACTICE_CHIPS)
   const [loaded, setLoaded] = useState(false)
   const [matchId, setMatchId] = useState(0)
   const [playing, setPlaying] = useState(false)
@@ -168,11 +168,6 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
   }, [])
 
   useEffect(() => {
-    const legacyKey = Object.keys(localStorage).find(k => k.startsWith('frogy-play-') || k.startsWith('frogy-practice-'))
-    const raw = localStorage.getItem(FPUSD_KEY) ?? (legacyKey ? localStorage.getItem(legacyKey) : null)
-    const saved = raw === null ? NaN : Number(raw)
-    // New players and anyone stuck below the largest stake start topped up.
-    setBalance(Number.isFinite(saved) && saved >= 10 ? saved : START_FPUSD)
     const savedUnlocked = Math.max(1, Math.min(50, Number(localStorage.getItem(`frogy-adventure-${game}`)) || 1))
     setUnlocked(savedUnlocked); setLevel(savedUnlocked)
     setPlayerName(localStorage.getItem('frogy-player-name') || `Frog-${Math.floor(1000 + Math.random() * 9000)}`)
@@ -181,6 +176,7 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
       .then(r => r.json()).then(data => {
         if (data.playerToken) { onlineTokenRef.current = data.playerToken; localStorage.setItem('frogy-player-token', data.playerToken) }
         if (typeof data.balance === 'number') setBalance(data.balance)
+        if (typeof data.practiceBalance === 'number') setPracticeBalance(data.practiceBalance)
       }).catch(() => {})
     setLoaded(true)
     forceLandscapeFullscreen()
@@ -189,7 +185,6 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
     window.addEventListener('keydown', onGesture, { once: true })
     return () => { window.removeEventListener('pointerdown', onGesture); window.removeEventListener('keydown', onGesture) }
   }, [])
-  useEffect(() => { if (loaded) localStorage.setItem(FPUSD_KEY, String(balance)) }, [balance, loaded])
   useEffect(() => {
     if (count <= 0) return
     sfx.count()
@@ -210,6 +205,7 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
     }
     const payout = Number(next.payout || next.match?.pool?.payout || poolFor(mode === 'arena' ? seats : 2, stake, mode === 'arena' ? 0.1 : 0.05).payout)
     if (typeof next.balance === 'number') setBalance(next.balance)
+    if (typeof next.practiceBalance === 'number') setPracticeBalance(next.practiceBalance)
     if (!playing && count < 0 && (next.status === 'champion' || next.status === 'eliminated' || next.status === 'waiting_round' || next.result)) {
       const label = next.status === 'champion' ? `${mode === 'arena' ? 'CHAMPION · Rank 1' : 'WIN'} · +$${payout.toLocaleString('en-US')} FPUSD`
         : next.status === 'waiting_round' ? 'WIN · Next Arena round soon'
@@ -282,8 +278,7 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
       const next = Math.min(50, Math.max(unlocked, level + 1))
       setUnlocked(next); localStorage.setItem(`frogy-adventure-${game}`, String(next))
       fetch('/api/realtime', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'adventure', token: onlineTokenRef.current || undefined, game, level }) })
-        .then(r => r.json()).then(data => { if (data.playerToken) { onlineTokenRef.current = data.playerToken; localStorage.setItem('frogy-player-token', data.playerToken) } if (typeof data.balance === 'number') setBalance(data.balance) }).catch(() => {})
-      setResult(`LEVEL ${level} CLEAR · ${label} · +$${adventure.reward} FPUSD · Level ${next} unlocked`)
+        .then(r => r.json()).then(data => { if (data.playerToken) { onlineTokenRef.current = data.playerToken; localStorage.setItem('frogy-player-token', data.playerToken) } if (typeof data.balance === 'number') setBalance(data.balance); if (typeof data.practiceBalance === 'number') setPracticeBalance(data.practiceBalance); const earned = typeof data.adventureReward === 'number' ? data.adventureReward : 0; setResult(`LEVEL ${level} CLEAR · ${label} · +$${earned} FPUSD · Level ${next} unlocked`) }).catch(() => setResult(`LEVEL ${level} CLEAR · ${label} · Level ${next} unlocked`))
     } else if (mode === 'adventure') {
       setResult(`LEVEL ${level} FAILED · ${label} · Target ${game === 'trading' ? '$' + opponent.toFixed(2) : Math.round(opponent).toLocaleString()}`)
     } else {
@@ -318,6 +313,7 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
       const r = await fetch('/api/realtime', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'leave', token: onlineTokenRef.current }) })
       const data = await r.json().catch(() => null)
       if (data && typeof data.balance === 'number') setBalance(data.balance)
+      if (data && typeof data.practiceBalance === 'number') setPracticeBalance(data.practiceBalance)
     } catch { /* local exit still applies */ }
     stakePaidRef.current = false; onlineMatchRef.current = ''; setOnline(null); setResult('')
   }
@@ -351,8 +347,9 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
           <aside className="relative z-10 flex w-[372px] shrink-0 flex-col overflow-y-auto border-l border-neutral-900 bg-[#0d100d] px-7 py-5 shadow-[-24px_0_50px_rgba(0,0,0,.45)]">
             <div className="flex items-center gap-3">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[.22em] text-neutral-500">Balance · FPUSD</p>
+                <p className="text-xs font-bold uppercase tracking-[.22em] text-neutral-500">Earned FPUSD</p>
                 <p className="mt-1 text-3xl font-black text-white">${balance.toLocaleString('en-US', { maximumFractionDigits: 2 })}</p>
+                <p className="mt-0.5 text-xs font-bold text-neutral-400">{practiceBalance.toLocaleString('en-US')} practice chips · training only</p>
                 {online && typeof online.escrow === 'number' && online.escrow > 0 && <p className="mt-0.5 text-xs font-bold text-amber-300">${online.escrow.toLocaleString('en-US', { maximumFractionDigits: 2 })} in escrow</p>}
               </div>
               <div className="ml-auto flex gap-2">
@@ -380,7 +377,7 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
                   <button className={ghost} disabled={level >= unlocked} onClick={() => setLevel(l => Math.min(unlocked, l + 1))}>+</button>
                 </div>
                 <p className="mt-2 font-bold text-lime-200">{adventure.targetLabel}</p>
-                <p className="mt-1 text-sm text-neutral-300">{adventure.ruleLabel} · Reward ${adventure.reward} FPUSD</p>
+                <p className="mt-1 text-sm text-neutral-300">{adventure.ruleLabel} · Reward up to ${adventure.reward} FPUSD · daily cap $30</p>
               </div>
             )}
             {isOnline && (
@@ -411,7 +408,7 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
                   className="w-14 bg-transparent text-right font-black outline-none disabled:opacity-40" /> FPUSD</span>
               </label>
               <p className="mt-1 text-xs text-neutral-500">Entry $1–$10 FPUSD per match.</p>
-              {balance < 1 && <p className="mt-3 text-sm font-bold text-amber-300">Balance below $1 FPUSD. Clear Adventure levels to earn more.</p>}
+              {isOnline && balance < stake && <p className="mt-3 text-sm font-bold text-amber-300">Earned FPUSD below ${stake}. Practice chips cannot stake online. Clear Adventure or quests to earn FPUSD.</p>}
             </div>
             <div className="mt-auto">
               {online && !playing ? (
@@ -423,7 +420,7 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
               ) : <>
               <button className="w-full rounded-2xl bg-lime-400 py-3.5 text-xl font-black tracking-wide text-black shadow-[0_12px_35px_rgba(163,230,53,.22)] transition hover:bg-lime-300 disabled:cursor-not-allowed disabled:opacity-40"
                 disabled={count >= 0 || balance < effStake || onlineBusy} onClick={start} style={{ backgroundColor: '#a3e635', color: '#000000' }}>
-                {onlineBusy ? 'CONNECTING…' : balance < effStake ? 'NOT ENOUGH BALANCE' : mode === 'adventure' ? `START LEVEL ${level}` : isOnline ? `FIND MATCH · $${effStake}` : 'START PRACTICE'}
+                {onlineBusy ? 'CONNECTING…' : balance < effStake ? 'NOT ENOUGH FPUSD' : mode === 'adventure' ? `START LEVEL ${level}` : isOnline ? `FIND MATCH · $${effStake}` : 'START PRACTICE'}
               </button>
               <p className="mt-2 text-center text-sm font-medium text-neutral-500">{mode === 'arena' ? `Rank 1 wins $${arenaPool.payout.toLocaleString('en-US')} FPUSD` : mode === '1v1' ? `Winner gets $${duelPool.payout} FPUSD` : mode === 'adventure' ? adventure.targetLabel : 'Simulated rival · no stake'}</p>
               {onlineError && <p role="alert" className="mt-2 rounded-lg bg-red-500/15 px-3 py-2 text-center text-sm font-bold text-red-300">{onlineError}</p>}
