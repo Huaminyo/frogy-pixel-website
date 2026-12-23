@@ -183,7 +183,7 @@ export default function TestnetPage() {
           src="https://cdn.jsdelivr.net/gh/Huaminyo/frogy-pixel-assets@main/images/11.gif" />
       </section>
 
-      <section className="mt-8"><h2 className="text-xl font-bold">Pack preview <span className="ml-1 rounded-full border border-amber-300 px-2 py-0.5 align-middle text-xs font-black uppercase tracking-wide text-amber-300">Preview demo</span></h2><p className="mt-1 text-sm text-neutral-400">Demo only. Each opening shows a random Frogy of that pack rarity, never repeated in this session. No FP is burned and no NFT is minted.</p><div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">{TIERS.map((t,i)=><button key={t} onClick={()=>openPreview(i)} className="group text-left"><span className="frogy-float relative block" style={{animationDelay:`${i*0.35}s`}}><img alt={`${t} Frogy Pixel pack, 1 card`} src={`/packs/${t.toLowerCase()}.webp`} className="aspect-[448/694] w-full object-contain transition duration-300 group-hover:-translate-y-2 group-hover:rotate-1" style={{filter:`drop-shadow(0 18px 28px ${TIER_GLOW[i]}55)`}}/></span><span className="mt-1 block text-sm font-bold">{t} · 1 card · tap to open</span></button>)}</div></section>
+      <section className="mt-8"><h2 className="text-xl font-bold">Pack preview <span className="ml-1 rounded-full border border-amber-300 px-2 py-0.5 align-middle text-xs font-black uppercase tracking-wide text-amber-300">Preview demo</span></h2><p className="mt-1 text-sm text-neutral-400">Demo only. Each opening shows a random Frogy of that pack rarity, never repeated in this session. No FP is burned and no NFT is minted.</p><div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">{TIERS.map((t,i)=><button key={t} onClick={()=>openPreview(i)} className="group text-center"><span className="frogy-float relative block" style={{animationDelay:`${i*0.35}s`}}><img alt={`${t} Frogy Pixel pack, 1 card`} src={`/packs/${t.toLowerCase()}.webp`} className="aspect-[448/694] w-full object-contain transition duration-300 group-hover:-translate-y-2 group-hover:rotate-1" style={{filter:`drop-shadow(0 18px 28px ${TIER_GLOW[i]}55)`}}/></span><span className="mt-2 block text-center leading-tight"><span className="block text-[15px] font-extrabold tracking-wide" style={{color:TIER_GLOW[i]}}>{t}</span><span className="mt-0.5 block text-[13px] font-semibold text-neutral-300">1 card · tap to open</span></span></button>)}</div></section>
       {!wallet
         ? <button className={`${btn} mt-6`} disabled={busy} onClick={connect}>Connect wallet on Sepolia</button>
         : <p className="mt-6">Wallet {wallet}<br />Test FP: <b>{fp ?? '…'}</b></p>}
@@ -259,7 +259,7 @@ export default function TestnetPage() {
               </figcaption>
             </figure>))}
         </div>
-      {shown>=1&&<button className="mt-6 rounded-full bg-white px-6 py-2.5 font-bold text-black" onClick={()=>closePack()}>{isPreview ? 'Close preview' : 'Collect NFT'}</button>}</div>}
+      {shown>=1&&<button type="button" className="mt-6 rounded-full px-6 py-2.5 font-bold" style={{backgroundColor:'#ffffff',color:'#000000'}} onClick={()=>closePack()}>{isPreview ? 'Close preview' : 'Collect NFT'}</button>}</div>}
 
       <div className="mt-8 space-y-1 text-sm text-neutral-300">
         {log.map((l, i) => <p key={i}>{l}</p>)}
