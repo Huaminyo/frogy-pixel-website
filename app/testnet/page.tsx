@@ -19,6 +19,7 @@ export default function TestnetPage() {
   const [log, setLog] = useState<string[]>([])
   const [pack, setPack] = useState<{ tokenIds: number[]; rarities: string[] } | null>(null)
   const [busy, setBusy] = useState(false)
+  const [questDone, setQuestDone] = useState(false)
   const say = (s: string) => setLog(l => [s, ...l].slice(0, 30))
 
   const api = useCallback(async (action: string, extra: Record<string, unknown> = {}) => {
@@ -53,8 +54,8 @@ export default function TestnetPage() {
   async function act(action: string, extra: Record<string, unknown> = {}) {
     setBusy(true)
     const data = await api(action, extra)
-    if (data.error) say(data.error)
-    else if (action === 'quest') say(`Simulated quest claimed. +${data.reward} test FP.`)
+    if (data.error) { if (action === 'quest') setQuestDone(true); say(data.error) }
+    else if (action === 'quest') { setQuestDone(true); say(`Simulated quest claimed. +${data.reward} test FP.`) }
     else if (action === 'match') say(`${data.game} simulated match stake ${data.stake}: ${data.win ? `win, payout ${data.payout}` : 'loss'}.`)
     const state = await api('state'); if (!state.error) setFp(state.fp)
     setBusy(false)
@@ -119,8 +120,8 @@ export default function TestnetPage() {
 
       {wallet && <>
         <h2 className="mt-8 text-xl font-bold">Simulated quest</h2>
-        <button className={`${btn} mt-2`} disabled={busy} onClick={() => act('quest')}>
-          Claim simulated daily quest</button>
+        <button className={`${btn} mt-2`} disabled={busy || questDone} onClick={() => act('quest')}>
+          {questDone ? 'Daily quest claimed today' : 'Claim simulated daily quest +130 FP'}</button>
 
         <h2 className="mt-8 text-xl font-bold">Simulated matches</h2>
         <div className="mt-2 flex flex-wrap gap-2">
