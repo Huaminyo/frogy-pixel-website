@@ -13,7 +13,6 @@ export const metadata: Metadata = {
     siteName: 'Frogy Pixel',
     title: pageTitle,
     description: pageDescription,
-    images: [{ url: '/frogy-pixel-contact-sheet.png', alt: 'Frogy Pixel hero grid' }],
   },
   twitter: {
     card: 'summary_large_image',
@@ -21,7 +20,6 @@ export const metadata: Metadata = {
     creator: '@frogypixel',
     title: pageTitle,
     description: pageDescription,
-    images: ['/frogy-pixel-contact-sheet.png'],
   },
 }
 

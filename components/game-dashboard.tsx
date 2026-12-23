@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
-import { divisionCardArt, divisions, GAME_MODES } from '@/lib/games'
+import { divisions, GAME_MODES } from '@/lib/games'
+import { GameIcon, type GameIconId } from '@/components/game-icon'
 import { PackPreview } from '@/components/pack-preview'
 
 
@@ -21,7 +22,7 @@ export function GameDashboard() {
           {divisions.map((item, index) => (
             <article className="division-card" data-category={item.id} key={item.id} style={{ '--division': item.tint } as CSSProperties}>
               <div className="division-card-art">
-                <img src={divisionCardArt[item.id]} alt={`${item.name} game artwork`} loading="lazy" decoding="async" />
+                <GameIcon id={item.id as GameIconId} />
                 <span className="division-card-index">GAME / {String(index + 1).padStart(2, '0')}</span>
                 <span className="division-card-supply mono">OPEN</span>
               </div>

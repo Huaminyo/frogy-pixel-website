@@ -1,12 +1,13 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { GameIcon } from '@/components/game-icon'
 
 type GameId = 'trading' | 'aim' | 'kart'
-const GAMES: { id: GameId; name: string; art: string; rule: string }[] = [
-  { id: 'trading', name: 'Trading', art: '/division-art/06-trading-sim-transparent.gif', rule: 'Start with $200 virtual USD. Buy and sell coins for 30 seconds. Highest portfolio wins.' },
-  { id: 'aim', name: 'Aim Trainer', art: '/division-art/08-aim-trainer-transparent.gif', rule: 'Hit targets for 30 seconds. Combo hits score more. Misses cost 25 points.' },
-  { id: 'kart', name: 'Kart Arena', art: '/division-art/02-kart-arena-transparent.gif', rule: 'Steer with arrow keys, WASD, or touch buttons. Collect coins, dodge barriers, survive 30 seconds.' },
+const GAMES: { id: GameId; name: string; rule: string }[] = [
+  { id: 'trading', name: 'Trading', rule: 'Start with $200 virtual USD. Buy and sell coins for 30 seconds. Highest portfolio wins.' },
+  { id: 'aim', name: 'Aim Trainer', rule: 'Hit targets for 30 seconds. Combo hits score more. Misses cost 25 points.' },
+  { id: 'kart', name: 'Kart Arena', rule: 'Steer with arrow keys, WASD, or touch buttons. Collect coins, dodge barriers, survive 30 seconds.' },
 ]
 const STAKES = [50, 100, 250]
 const START_FP = 5000
@@ -105,7 +106,7 @@ function LoadingScreen({ active }: { active: typeof GAMES[number] }) {
     }, 30)
     return () => window.clearInterval(timer)
   }, [])
-  const phase = progress < 28 ? 'WAKING THE FROGS' : progress < 56 ? 'CHARGING THE ARENA' : progress < 84 ? 'SYNCING YOUR RIVAL' : progress < 100 ? 'OPENING THE GATE' : 'READY'
+  const phase = progress < 28 ? 'WARMING UP' : progress < 56 ? 'CHARGING THE ARENA' : progress < 84 ? 'SYNCING YOUR RIVAL' : progress < 100 ? 'OPENING THE GATE' : 'READY'
   const sideGames = GAMES.filter(g => g.id !== active.id)
 
   return (
@@ -139,16 +140,13 @@ function LoadingScreen({ active }: { active: typeof GAMES[number] }) {
           <span className="h-2 w-2 animate-pulse bg-lime-300 shadow-[0_0_12px_#a3e635]" /> ARENA ONLINE <span className="h-2 w-2 animate-pulse bg-lime-300 shadow-[0_0_12px_#a3e635]" />
         </div>
         <div className="relative flex items-end justify-center">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={sideGames[0].art} alt="" className="frogy-float mb-5 hidden aspect-square w-28 object-contain opacity-80 [image-rendering:pixelated] sm:block lg:w-36" style={{ animationDelay: '-.5s' }} />
+          <GameIcon id={sideGames[0].id} className="frogy-float mb-5 hidden aspect-square w-28 text-lime-300/80 sm:block lg:w-36" />
           <div className="relative">
             <div aria-hidden className="absolute left-1/2 top-1/2 h-52 w-52 -translate-x-1/2 -translate-y-1/2 rounded-full bg-lime-400/25 blur-3xl sm:h-72 sm:w-72" />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={active.art} alt="" className="relative aspect-square w-52 object-contain drop-shadow-[0_18px_28px_rgba(0,0,0,.75)] [image-rendering:pixelated] sm:w-72 lg:w-80" style={{ animation: 'frogy-hero 1.7s ease-in-out infinite' }} />
+            <GameIcon id={active.id} className="relative aspect-square w-52 text-lime-300 drop-shadow-[0_18px_28px_rgba(0,0,0,.75)] sm:w-72 lg:w-80" />
             <div aria-hidden className="absolute -bottom-2 left-1/2 h-5 w-44 rounded-[50%] bg-black blur-md" style={{ animation: 'frogy-shadow 1.7s ease-in-out infinite' }} />
           </div>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={sideGames[1].art} alt="" className="frogy-float mb-5 hidden aspect-square w-28 object-contain opacity-80 [image-rendering:pixelated] sm:block lg:w-36" style={{ animationDelay: '-1s' }} />
+          <GameIcon id={sideGames[1].id} className="frogy-float mb-5 hidden aspect-square w-28 text-lime-300/80 sm:block lg:w-36" />
         </div>
 
         <h1 className="mt-1 text-4xl font-black leading-none tracking-[.12em] sm:text-6xl" style={{ animation: 'frogy-title 1.8s ease-in-out infinite' }}>FROGY PIXEL</h1>
@@ -257,8 +255,7 @@ export default function PlayPage() {
           {GAMES.map(g => (
             <button key={g.id} disabled={playing} onClick={() => { sfx.click(); setGame(g.id); setResult('') }}
               className={`frogy-rise overflow-hidden rounded-2xl border text-left transition duration-200 hover:-translate-y-1 disabled:opacity-60 ${game === g.id ? 'border-lime-400 bg-lime-400/10' : 'border-neutral-800 bg-neutral-900 hover:border-neutral-600'}`}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <span className="block bg-[radial-gradient(circle_at_center,#22330a,#0a0a0a_75%)] p-1.5 sm:p-3"><img src={g.art} alt="" className="mx-auto aspect-square w-full max-w-36 object-contain [image-rendering:pixelated]" /></span>
+              <span className="block bg-[radial-gradient(circle_at_center,#22330a,#0a0a0a_75%)] p-3 sm:p-5"><GameIcon id={g.id} className="mx-auto aspect-square w-full max-w-28 text-lime-300" /></span>
               <span className="block p-2.5 text-center sm:p-4 sm:text-left"><span className="block text-sm font-black leading-tight sm:text-xl">{g.name}</span>
               <span className="mt-1 hidden text-sm text-neutral-400 sm:block">{g.rule}</span></span>
             </button>
@@ -285,8 +282,7 @@ export default function PlayPage() {
           <div className="mt-5">
             {matchId === 0 || (!playing && count >= 0)
               ? <div className="grid min-h-52 place-items-center rounded-xl bg-black/50 px-4 text-center text-neutral-400 sm:min-h-72"><div>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={active.art} alt="" className="frogy-float mx-auto aspect-square w-28 object-contain [image-rendering:pixelated] sm:w-36" />
+                <GameIcon id={active.id} className="frogy-float mx-auto aspect-square w-28 text-lime-300 sm:w-36" />
                 <p className="mt-2 font-bold">Choose your stake and start the match.</p></div></div>
               : game === 'trading' ? <Trading key={matchId} onFinish={finish} />
               : game === 'aim' ? <Aim key={matchId} onFinish={finish} />
@@ -570,7 +566,7 @@ function Kart({ onFinish }: { onFinish: Finish }) {
       ctx.save(); ctx.translate(kart.x, kart.y); ctx.rotate(kart.vx / 900)
       ctx.fillStyle = invuln && Math.floor(now / 100) % 2 ? '#737373' : '#84cc16'
       ctx.fillRect(-26, -38, 52, 76); ctx.fillStyle = '#111'; ctx.fillRect(-34, -30, 12, 24); ctx.fillRect(22, -30, 12, 24); ctx.fillRect(-34, 16, 12, 24); ctx.fillRect(22, 16, 12, 24)
-      ctx.fillStyle = '#365314'; ctx.fillRect(-18, -12, 36, 30); ctx.fillStyle = '#bef264'; ctx.beginPath(); ctx.arc(-10, -24, 7, 0, 7); ctx.arc(10, -24, 7, 0, 7); ctx.fill()
+      ctx.fillStyle = '#111827'; ctx.fillRect(-18, -12, 36, 30); ctx.fillStyle = '#facc15'; ctx.fillRect(-4, -36, 8, 68)
       ctx.restore()
       if (!done.current) raf = requestAnimationFrame(frame)
     }

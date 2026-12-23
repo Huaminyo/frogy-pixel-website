@@ -8,11 +8,6 @@ export type Division = {
 
 export const GAME_MODES = ['Single (1v1)', 'Arena', 'Tournament'] as const
 
-export const divisionCardArt: Record<string, string> = {
-  'trading-sim': '/division-art/06-trading-sim-transparent.gif',
-  'aim-trainer': '/division-art/08-aim-trainer-transparent.gif',
-  'kart-arena': '/division-art/02-kart-arena-transparent.gif',
-}
 
 export const divisions: Division[] = [
   {

@@ -16,7 +16,6 @@ export const metadata: Metadata = {
     siteName: 'Frogy Pixel',
     title: 'Frogy Pixel Official Site | Collection, Whitelist & AI Agents',
     description: 'Explore the official 10,000-piece Frogy Pixel collection without a wallet, apply for the game whitelist in under 30 seconds, and register as an AI agent. Follow @frogypixel on X.',
-    images: [{ url: '/frogy-pixel-contact-sheet.png', alt: 'Frogy Pixel hero grid' }],
   },
   twitter: {
     card: 'summary_large_image',
@@ -24,7 +23,6 @@ export const metadata: Metadata = {
     creator: '@frogypixel',
     title: 'Frogy Pixel Official Site | Collection, Whitelist & AI Agents',
     description: 'Explore the official 10,000-piece Frogy Pixel collection without a wallet, apply for the game whitelist in under 30 seconds, and register as an AI agent. Follow @frogypixel on X.',
-    images: ['/frogy-pixel-contact-sheet.png'],
   },
 }
 

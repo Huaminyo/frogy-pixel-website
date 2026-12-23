@@ -74,7 +74,7 @@ a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visib
 @keyframes music-meter { to { height: 12px; } }
 
 /* Arena hero */
-.hero-chapter { position: relative; isolation: isolate; display: flex; min-height: min(800px, calc(100svh - 91px)); align-items: center; overflow: hidden; background: var(--background) url('/frogy-pixel-contact-sheet.png') center / cover no-repeat; }
+.hero-chapter { position: relative; isolation: isolate; display: flex; min-height: min(800px, calc(100svh - 91px)); align-items: center; overflow: hidden; background: radial-gradient(circle at 78% 32%, rgba(205,251,82,.22), transparent 30%), radial-gradient(circle at 18% 78%, rgba(56,189,248,.14), transparent 28%), linear-gradient(rgba(205,251,82,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(205,251,82,.07) 1px, transparent 1px), var(--background); background-size: auto, auto, 42px 42px, 42px 42px, auto; }
 .hero-scrim { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; background: linear-gradient(90deg, rgba(10,10,10,.8) 0%, rgba(10,10,10,.54) 48%, rgba(10,10,10,.24) 100%); }
 .hero-copy { width: min(850px, 78vw); padding: 80px 70px 90px clamp(52px, 10vw, 160px); animation: hero-copy-entry .72s cubic-bezier(.2,.75,.25,1) both; }
 @keyframes hero-copy-entry { from { opacity: 0; filter: blur(4px); } to { opacity: 1; filter: blur(0); } }
@@ -137,7 +137,8 @@ a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visib
 .division-card:hover, .division-card.is-selected { border-color: var(--division); }
 .division-card:hover { transform: translateY(-2px); }
 .division-card-art { position: relative; display: flex; aspect-ratio: 1 / 1.05; align-items: center; justify-content: center; overflow: hidden; background: var(--surface); }
-.division-card-art img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.division-card-art { background: radial-gradient(circle at center, color-mix(in srgb, var(--division) 22%, transparent), transparent 62%), linear-gradient(rgba(205,251,82,.08) 1px, transparent 1px), linear-gradient(90deg, rgba(205,251,82,.08) 1px, transparent 1px), var(--surface); background-size: auto, 34px 34px, 34px 34px, auto; }
+.division-card-art svg { width: min(58%, 190px); height: auto; color: var(--division); filter: drop-shadow(0 0 22px color-mix(in srgb, var(--division) 55%, transparent)); }
 .division-card-index, .division-card-supply { position: absolute; bottom: 8px; padding: 5px 6px; background: var(--background); color: var(--foreground); font: 7px var(--mono); }
 .division-card-index { left: 8px; }
 .division-card-supply { right: 8px; color: var(--division); }
@@ -665,7 +666,7 @@ a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visib
 
 .entry-gate-locked-content { filter: blur(5px); pointer-events: none; user-select: none; }
 .entry-gate { position: fixed; z-index: 1000; inset: 0; isolation: isolate; display: grid; place-items: center; overflow-y: auto; padding: clamp(12px, 3vw, 38px); background: rgba(10,10,10,.94); }
-.entry-gate::before { position: fixed; z-index: 0; inset: 0; content: ''; opacity: .2; background: linear-gradient(90deg, rgba(10,10,10,.92), rgba(10,10,10,.76)), url('/frogy-pixel-contact-sheet.png') center / cover no-repeat; }
+.entry-gate::before { position: fixed; z-index: 0; inset: 0; content: ''; opacity: .2; background: radial-gradient(circle at 78% 28%, rgba(205,251,82,.2), transparent 32%), linear-gradient(90deg, rgba(10,10,10,.92), rgba(10,10,10,.76)); }
 .entry-gate-panel { position: relative; z-index: 1; }
 .entry-gate-panel { width: min(100%, 1040px); max-height: calc(100svh - 48px); overflow: auto; border: 1px solid var(--line-strong); background: var(--background); box-shadow: 0 24px 90px rgba(0,0,0,.48); }
 .entry-gate-topline { display: flex; min-height: 37px; align-items: center; justify-content: space-between; gap: 12px; padding: 0 17px; border-bottom: 1px solid var(--line); color: var(--muted); font: 10px var(--mono); letter-spacing: .06em; }
