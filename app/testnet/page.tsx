@@ -1,13 +1,14 @@
 'use client'
 // Frogy Pixel Sepolia staging. Test FP, simulated quest/match, real testnet mint.
 // No real funds, no seed phrase, never enter a private key here.
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 const CONTRACT = process.env.NEXT_PUBLIC_TESTNET_CONTRACT ||
   '0x11fb19f6fA8602f9ADAffC3C6E50Bae626Aa6d0d'
 const TIERS = ['Common', 'Rare', 'Epic', 'Legendary']
 const COSTS = [1000, 2500, 6000, 15000] // staging test FP only, not final prices
 const GAMES = ['Trading', 'Aim Trainer', 'Kart Arena']
+const TIER_GLOW = ['#a3e635', '#38bdf8', '#c084fc', '#facc15']
 
 type Eth = { request: (a: { method: string; params?: unknown[] }) => Promise<unknown> }
 const eth = () => (window as unknown as { ethereum?: Eth }).ethereum
@@ -25,6 +26,11 @@ export default function TestnetPage() {
   const [shown, setShown] = useState(0)
   const busyRef = useRef(false)
   const [imgRetry, setImgRetry] = useState<Record<number, number>>({})
+  const [isPreview, setIsPreview] = useState(false)
+  const [packLoaded, setPackLoaded] = useState(false)
+  const [loadedIds, setLoadedIds] = useState<Record<number, boolean>>({})
+  const timersRef = useRef<ReturnType<typeof setTimeout>[]>([])
+  const pushedRef = useRef(false)
   const say = (s: string) => setLog(l => [s, ...l].slice(0, 30))
 
   const api = useCallback(async (action: string, extra: Record<string, unknown> = {}) => {
@@ -90,11 +96,42 @@ export default function TestnetPage() {
         from: wallet, to: CONTRACT, value: '0x38d7ea4c68000', data }] }) as string
       say(`Claim sent: ${tx}`)
       say(`Explorer: https://sepolia.etherscan.io/tx/${tx}`)
-      setPack({ tokenIds: v.tokenIds, rarities: v.rarities }); setPackTier(tier); setStage('sealed'); setShown(0)
+      setPack({ tokenIds: v.tokenIds, rarities: v.rarities }); setPackTier(tier); setIsPreview(false); setPackLoaded(false); setLoadedIds({}); setStage('sealed'); setShown(0)
     } catch { say('Claim cancelled or failed in wallet. Voucher stays valid until expiry.') }
     const state = await api('state'); if (!state.error) setFp(state.fp)
     busyRef.current = false
     setBusy(false)
+  }
+
+
+  const closePack = useCallback((fromPop = false) => {
+    timersRef.current.forEach(clearTimeout); timersRef.current = []
+    setStage('idle'); setShown(0)
+    if (!fromPop && pushedRef.current) { pushedRef.current = false; window.history.back() }
+  }, [])
+
+  useEffect(() => {
+    if (stage === 'idle') return
+    if (!pushedRef.current) { window.history.pushState({ frogyPack: true }, ''); pushedRef.current = true }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closePack() }
+    const onPop = () => { pushedRef.current = false; closePack(true) }
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('popstate', onPop)
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('popstate', onPop) }
+  }, [stage, closePack])
+
+  function openPreview(i: number) {
+    setPackTier(i); setIsPreview(true); setPackLoaded(false); setLoadedIds({})
+    setPack({ tokenIds: [11, 13, 14, 15, 17], rarities: ['Rare', 'Common', 'Common', 'Common', 'Common'] })
+    setStage('sealed'); setShown(0)
+  }
+
+  function tearOpen() {
+    setStage('tearing')
+    timersRef.current.push(setTimeout(() => {
+      setStage('revealing')
+      for (let n = 1; n <= 5; n++) timersRef.current.push(setTimeout(() => setShown(n), n * 450))
+    }, 1100))
   }
 
   const btn = 'rounded bg-lime-400 px-4 py-2 font-bold text-black disabled:opacity-40'
@@ -124,7 +161,7 @@ export default function TestnetPage() {
           src="https://cdn.jsdelivr.net/gh/Huaminyo/frogy-pixel-assets@main/images/11.gif" />
       </section>
 
-      <section className="mt-8"><h2 className="text-xl font-bold">Pack preview</h2><div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">{TIERS.map((t,i)=><button key={t} onClick={()=>{setPackTier(i);setPack({tokenIds:[11,13,14,15,17],rarities:['Rare','Common','Common','Common','Common']});setStage('sealed');setShown(0)}} className="group"><img alt={`${t} Frogy Pixel pack`} src={`/packs/${t.toLowerCase()}.webp`} className="aspect-[4/7] w-full rounded-xl object-cover shadow-[0_0_35px_rgba(163,230,53,.25)] transition duration-300 group-hover:-translate-y-2 group-hover:rotate-1"/><span className="mt-1 block text-sm font-bold">{t} · tap to open</span></button>)}</div></section>
+      <section className="mt-8"><h2 className="text-xl font-bold">Pack preview <span className="ml-1 rounded-full border border-amber-300 px-2 py-0.5 align-middle text-xs font-black uppercase tracking-wide text-amber-300">Preview demo</span></h2><p className="mt-1 text-sm text-neutral-400">Demo only. No FP is burned and no NFT is minted.</p><div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">{TIERS.map((t,i)=><button key={t} onClick={()=>openPreview(i)} className="group text-left"><span className="relative block overflow-hidden rounded-xl bg-neutral-900" style={{boxShadow:`0 0 35px ${TIER_GLOW[i]}55`}}><img alt={`${t} Frogy Pixel pack, 5 cards`} src={`/packs/${t.toLowerCase()}.webp`} className="aspect-[4/7] w-full object-cover transition duration-300 group-hover:-translate-y-2 group-hover:rotate-1"/><span className="absolute bottom-[15%] left-1/2 w-[52%] -translate-x-1/2 rounded border bg-black px-1 py-1 text-center text-[11px] font-black leading-tight sm:text-xs" style={{borderColor:TIER_GLOW[i],color:TIER_GLOW[i]}}>5 CARDS<span className="block text-[8px] font-bold text-white">PER PACK</span></span><span className="absolute bottom-[4.6%] left-[6%] bg-black px-1 text-[7px] font-bold text-neutral-300">5 CARDS · © FROGY PIXEL</span></span><span className="mt-1 block text-sm font-bold">{t} · tap to open</span></button>)}</div></section>
       {!wallet
         ? <button className={`${btn} mt-6`} disabled={busy} onClick={connect}>Connect wallet on Sepolia</button>
         : <p className="mt-6">Wallet {wallet}<br />Test FP: <b>{fp ?? '…'}</b></p>}
@@ -151,26 +188,42 @@ export default function TestnetPage() {
         </div>
       </>}
 
-      {pack && stage!=='idle' && <div className="fixed inset-0 z-50 overflow-y-auto bg-black/95 p-4 text-center"><style>{`@keyframes tear{0%{transform:scale(1) rotate(0)}35%{transform:scale(1.04) rotate(-2deg)}70%{clip-path:inset(0 0 45% 0);transform:translateY(-35px) rotate(4deg);opacity:1}100%{clip-path:inset(0 0 100% 0);transform:translateY(-90px) rotate(8deg);opacity:0}}@keyframes pop{from{opacity:0;transform:translateY(50px) scale(.7) rotateY(90deg)}to{opacity:1;transform:none}}@keyframes glow{0%,100%{filter:drop-shadow(0 0 18px #a3e635)}50%{filter:drop-shadow(0 0 55px #facc15)}}`}</style>
-        <h2 className="text-2xl font-black">{TIERS[packTier]} Pack</h2>{stage==='sealed'&&<button onClick={()=>{setStage('tearing');setTimeout(()=>{setStage('revealing');let n=0;const iv=setInterval(()=>{n++;setShown(n);if(n>=5)clearInterval(iv)},450)},1100)}} className="mx-auto mt-4 block"><img alt="Sealed pack" src={`/packs/${TIERS[packTier].toLowerCase()}.webp`} className="mx-auto aspect-[4/7] max-h-[68vh] rounded-2xl object-cover" style={{animation:'glow 1.6s infinite'}}/><span className="mt-3 block font-black text-lime-300">TAP TO TEAR OPEN</span></button>}{stage==='tearing'&&<img alt="Tearing pack" src={`/packs/${TIERS[packTier].toLowerCase()}.webp`} className="mx-auto mt-4 aspect-[4/7] max-h-[68vh] rounded-2xl object-cover" style={{animation:'tear 1.1s forwards'}}/>}
+      {pack && stage!=='idle' && <div role="dialog" aria-modal="true" aria-label={`${TIERS[packTier]} pack opening`} className="fixed inset-0 z-50 overflow-y-auto bg-black p-4 pb-10 pt-[max(1rem,env(safe-area-inset-top))] text-center text-neutral-100 backdrop-blur-none"><style>{`@keyframes tear{0%{transform:scale(1) rotate(0)}35%{transform:scale(1.04) rotate(-2deg)}70%{clip-path:inset(0 0 45% 0);transform:translateY(-35px) rotate(4deg);opacity:1}100%{clip-path:inset(0 0 100% 0);transform:translateY(-90px) rotate(8deg);opacity:0}}@keyframes pop{from{opacity:0;transform:translateY(50px) scale(.7) rotateY(90deg)}to{opacity:1;transform:none}}@keyframes packGlow{0%,100%{filter:drop-shadow(0 0 18px var(--pack-glow))}50%{filter:drop-shadow(0 0 55px var(--pack-glow))}}`}</style>
+        <div className="mx-auto flex max-w-5xl items-start justify-between gap-3">
+          <button type="button" onClick={() => closePack()} className="rounded-full border border-neutral-600 bg-neutral-900 px-4 py-2 text-sm font-bold">← Back</button>
+          <div className="min-w-0 flex-1 px-1 pt-1">
+            <h2 className="break-words text-2xl font-black leading-tight sm:text-3xl" style={{color:TIER_GLOW[packTier]}}>{TIERS[packTier]} Pack</h2>
+            {isPreview && <p className="mx-auto mt-2 w-fit rounded-full border border-amber-300 px-3 py-1 text-xs font-black uppercase tracking-wide text-amber-300">Preview demo · no mint</p>}
+          </div>
+          <button type="button" aria-label="Close pack" onClick={() => closePack()} className="rounded-full border border-neutral-600 bg-neutral-900 px-4 py-2 text-sm font-bold">Close ×</button>
+        </div>
+        {(stage==='sealed' || stage==='tearing') && <div className="mx-auto mt-4 w-[min(92vw,calc(68vh*4/7))]">
+          <button type="button" disabled={stage==='tearing'} onClick={tearOpen} className="block w-full disabled:cursor-wait">
+            <span className="relative block aspect-[4/7] w-full overflow-hidden rounded-2xl border bg-neutral-900" style={{borderColor:TIER_GLOW[packTier], ['--pack-glow']: TIER_GLOW[packTier], animation: stage==='sealed' ? 'packGlow 1.6s infinite' : undefined} as import('react').CSSProperties}>
+              {!packLoaded && <span className="absolute inset-0 grid animate-pulse place-items-center bg-neutral-900 text-sm font-black tracking-widest text-neutral-400">LOADING PACK…</span>}
+              <img alt={`${TIERS[packTier]} sealed pack, 5 cards`} src={`/packs/${TIERS[packTier].toLowerCase()}.webp`} onLoad={()=>setPackLoaded(true)} className={`h-full w-full object-cover transition-opacity duration-300 ${packLoaded ? 'opacity-100' : 'opacity-0'}`} style={{animation: stage==='tearing' ? 'tear 1.1s forwards' : undefined}} />
+              <span className="absolute bottom-[15%] left-1/2 w-[52%] -translate-x-1/2 rounded border-2 bg-black px-2 py-1.5 text-center text-base font-black leading-tight sm:text-xl" style={{borderColor:TIER_GLOW[packTier],color:TIER_GLOW[packTier]}}>5 CARDS<span className="block text-[10px] font-bold tracking-widest text-white">PER PACK</span></span>
+              <span className="absolute bottom-[4.6%] left-[6%] bg-black px-1 text-[8px] font-bold text-neutral-300 sm:text-[10px]">5 CARDS · © FROGY PIXEL</span>
+            </span>
+            <span className="mt-3 block font-black" style={{color:TIER_GLOW[packTier]}}>{stage==='sealed' ? 'TAP TO TEAR OPEN' : 'OPENING…'}</span>
+          </button>
+        </div>}
         <div className={`mx-auto mt-6 grid max-w-5xl grid-cols-2 gap-3 sm:grid-cols-5 ${stage==='revealing'?'':'hidden'}`}>
           {pack.tokenIds.map((id, i) => (
-            <figure key={id} className="rounded-xl border border-lime-400/50 bg-neutral-900 p-2 text-center shadow-[0_0_30px_rgba(163,230,53,.35)]" style={{animation:'pop .55s both',display:i<shown?'block':'none'}}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <span className="relative block aspect-square w-full bg-neutral-900">
-                <span className="absolute inset-0 grid place-items-center text-xs text-neutral-500">Loading #{id}…</span>
-                <img alt={`Frogy Pixel #${id}`} loading="eager" decoding="async"
-                  className="relative aspect-square w-full object-contain"
+            <figure key={id} className="rounded-xl border bg-neutral-900 p-2 text-center" style={{animation:'pop .55s both',display:i<shown?'block':'none',borderColor:TIER_GLOW[packTier],boxShadow:`0 0 30px ${TIER_GLOW[packTier]}55`}}>
+              <span className="relative block aspect-square w-full overflow-hidden rounded-lg border border-dashed border-neutral-700 bg-neutral-950">
+                {!loadedIds[id] && <span className="absolute inset-0 grid animate-pulse place-items-center px-2 text-xs font-bold text-neutral-400">Loading #{id}…</span>}
+                <img alt={`Frogy Pixel #${id}`} loading="eager" decoding="async" onLoad={()=>setLoadedIds(r=>({...r,[id]:true}))}
+                  className={`relative aspect-square w-full object-contain transition-opacity duration-300 ${loadedIds[id] ? 'opacity-100' : 'opacity-0'}`}
                   onError={() => setImgRetry(r => ({ ...r, [id]: (r[id] || 0) + 1 }))}
                   src={`https://cdn.jsdelivr.net/gh/Huaminyo/frogy-pixel-assets@main/images/${id}.gif${imgRetry[id] ? `?retry=${imgRetry[id]}` : ''}`} />
               </span>
               <figcaption className="mt-1 text-sm">#{id} · {pack.rarities[i]}<br />
-                <a className="text-lime-400 underline"
-                  href={`https://sepolia.etherscan.io/nft/${CONTRACT}/${id}`}>Etherscan</a>
+                <a className="text-lime-400 underline" href={`https://sepolia.etherscan.io/nft/${CONTRACT}/${id}`}>Etherscan</a>
               </figcaption>
             </figure>))}
         </div>
-      {shown>=5&&<button className={`${btn} mt-6`} onClick={()=>setStage('idle')}>Collect all 5</button>}</div>}
+      {shown>=5&&<button className={`${btn} mt-6`} onClick={()=>closePack()}>{isPreview ? 'Close preview' : 'Collect all 5'}</button>}</div>}
 
       <div className="mt-8 space-y-1 text-sm text-neutral-300">
         {log.map((l, i) => <p key={i}>{l}</p>)}
