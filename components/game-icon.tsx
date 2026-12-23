@@ -17,7 +17,7 @@ export function GameIcon({ id, className = '' }: { id: GameIconId; className?: s
       // eslint-disable-next-line @next/next/no-img-element
       <img
         src="/game-assets/trading-candles.gif"
-        alt="Animated green and red trading candles"
+        alt="Green and red trading candles"
         className={`block h-full w-full object-cover ${className}`}
       />
     )
@@ -28,7 +28,7 @@ export function GameIcon({ id, className = '' }: { id: GameIconId; className?: s
       // eslint-disable-next-line @next/next/no-img-element
       <img
         src="/game-assets/aim-trainer.gif"
-        alt="Animated first person Aim Trainer shooting range with bullseye targets and a handheld pistol"
+        alt="First person Aim Trainer shooting range with bullseye targets and a handheld pistol"
         className={`block h-full w-full object-cover ${className}`}
       />
     )
@@ -38,7 +38,7 @@ export function GameIcon({ id, className = '' }: { id: GameIconId; className?: s
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src="/game-assets/kart-arena.gif"
-      alt="Animated top-down Kart Arena race with green, red, and blue karts"
+      alt="Top-down Kart Arena race with green, red, and blue karts"
       className={`block h-full w-full object-cover ${className}`}
     />
   )

@@ -179,7 +179,7 @@ export default function TestnetPage() {
           1 NFT per pack, because the live staging contract still mints 5. Preview opening
           below is a demo only. Mythic release is pending final decision and Mythic is not sold as a pack tier. Claim fee was 0.001 Sepolia ETH plus gas in staging.
           Test FPUSD has no value and cannot be withdrawn.</p>
-        <p>Example reveal: token 11 metadata and GIF are public at{' '}
+        <p>Example reveal: token 11 metadata and image are public at{' '}
           <a className="text-lime-400 underline" href="https://cdn.jsdelivr.net/gh/Huaminyo/frogy-pixel-website@main/public/testnet-metadata/11.json">metadata JSON</a>.</p>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img alt="Frogy Pixel #11 example" className="mt-2 aspect-square w-32 object-contain"

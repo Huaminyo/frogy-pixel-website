@@ -220,7 +220,7 @@ export function CollectionExplorer() {
         <div className="section-heading split-heading">
           <div>
             <h2 id="collection-title">Collection</h2>
-            <p className="section-intro">10,000 animated GIF NFTs.</p>
+            <p className="section-intro">10,000 NFT collection.</p>
           </div>
         </div>
 
