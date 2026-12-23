@@ -10,7 +10,10 @@ import { db } from '@/lib/db'
 export const TESTNET_CONTRACT = (process.env.NEXT_PUBLIC_TESTNET_CONTRACT ||
   '0x11fb19f6fA8602f9ADAffC3C6E50Bae626Aa6d0d') as Address
 export const TEST_GRANT_FP = 30000
-// staging test costs only, not final economy numbers
+// Pack size decision: 1 NFT per pack. Old staging costs below are pending
+// recalculation for single-NFT packs and are not final economy numbers.
+export const PACK_SIZE = 1
+export const REDEEM_PAUSED = true // live Sepolia contract still mints 5; redeploy required
 export const TEST_PACK_COSTS = [1000, 2500, 6000, 15000] as const // Common Rare Epic Legendary
 export const TIER_NAMES = ['Common', 'Rare', 'Epic', 'Legendary', 'Mythic'] as const
 
@@ -66,7 +69,7 @@ export async function getState(walletRaw: string) {
     FROM testnet_events WHERE wallet = ${wallet} ORDER BY id DESC LIMIT 20`) as
     { rows: Record<string, unknown>[] }).rows
   return { wallet, fp: Number(rows[0]?.fp ?? 0), contract: TESTNET_CONTRACT,
-    packCostsTest: TEST_PACK_COSTS, events }
+    packSize: PACK_SIZE, redeemPaused: REDEEM_PAUSED, packCostsTest: TEST_PACK_COSTS, events }
 }
 
 export async function questSim(walletRaw: string) {
@@ -113,6 +116,9 @@ async function loadIndex(): Promise<IndexItem[]> {
 }
 
 export async function redeemPack(walletRaw: string, tier: number) {
+  // Do not issue 5-token vouchers after the 1 NFT decision. Redeploy the
+  // Sepolia contract (PACK_SIZE 1, single-token voucher) before re-enabling.
+  if (REDEEM_PAUSED) return { ok: false, error: 'Pack redeem is paused until the Sepolia contract is redeployed for 1 NFT per pack.' }
   await ensureTables()
   const wallet = walletRaw.toLowerCase()
   if (![0, 1, 2, 3].includes(tier)) return { ok: false, error: 'Tier must be 0-3. Mythic is never sold.' }

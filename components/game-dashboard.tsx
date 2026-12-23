@@ -51,8 +51,8 @@ export function GameDashboard() {
           <div className="economy-brief-copy">
             <p className="eyebrow">MATCH ECONOMY / PACKS</p>
             <h3 id="economy-title">Stake points. Win points. Redeem packs.</h3>
-            <p>Matches stake points. Winners earn points. Points are redeemed for packs in four tiers.</p>
-            <p className="economy-fine">Packs come from match points. They are not bought and not a free mint. A claim fee applies only at claim. Contents, odds, stock, and fee amounts are pending review.</p>
+            <p>Matches stake points. Winners earn points. Points are redeemed for packs in four tiers. Each pack holds 1 NFT, guaranteed at least the pack rarity.</p>
+            <p className="economy-fine">Packs come from match points. They are not bought and not a free mint. A claim fee applies only at claim. Prices, odds, stock, and fee amounts are being recalculated for single-NFT packs and are pending review.</p>
             <p className="economy-tagline">Not bought. Won.</p>
           </div>
           <ul className="pack-tier-list" aria-label="Pack tiers">
@@ -60,7 +60,7 @@ export function GameDashboard() {
               <li key={tier.name} style={{ '--tier-color': tier.color } as CSSProperties}>
                 <span className="pack-tier-index">{String(index + 1).padStart(2, '0')}</span>
                 <strong>{tier.name}</strong>
-                <small>Redeem with points</small>
+                <small>1 NFT · redeem with points</small>
               </li>
             ))}
           </ul>

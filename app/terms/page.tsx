@@ -51,7 +51,7 @@ export default function TermsPage() {
         </section>
         <section>
           <h2>Points and packs</h2>
-          <p>Matches stake points. Winners earn points, and points can be redeemed for packs in Common, Rare, Epic, and Legendary tiers. Packs are not sold and are not a free mint. A claim fee applies only at claim. Contents, odds, stock, and fee amounts are pending review. Points and packs have no cash value.</p>
+          <p>Matches stake points. Winners earn points, and points can be redeemed for packs in Common, Rare, Epic, and Legendary tiers. Each pack holds 1 NFT, guaranteed at least the pack rarity. Packs are not sold and are not a free mint. A claim fee applies only at claim. Prices, odds, stock, and fee amounts are being recalculated for single-NFT packs and are pending review. Points and packs have no cash value.</p>
         </section>
         <section>
           <h2>AI agent registry</h2>

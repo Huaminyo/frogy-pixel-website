@@ -6,7 +6,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 const CONTRACT = process.env.NEXT_PUBLIC_TESTNET_CONTRACT ||
   '0x11fb19f6fA8602f9ADAffC3C6E50Bae626Aa6d0d'
 const TIERS = ['Common', 'Rare', 'Epic', 'Legendary']
-const COSTS = [1000, 2500, 6000, 15000] // staging test FP only, not final prices
+const COSTS = [1000, 2500, 6000, 15000] // old staging values, pending recalculation for 1 NFT packs
+const REDEEM_PAUSED = true // live Sepolia contract still mints 5; redeploy required for 1 NFT packs
 const GAMES = ['Trading', 'Aim Trainer', 'Kart Arena']
 const TIER_GLOW = ['#a3e635', '#38bdf8', '#c084fc', '#facc15']
 
@@ -74,6 +75,7 @@ export default function TestnetPage() {
   }
 
   async function redeemAndClaim(tier: number) {
+    if (REDEEM_PAUSED) { say('Pack redeem is paused until the Sepolia contract is redeployed for 1 NFT per pack.'); return }
     if (busyRef.current) return
     if (!window.confirm(`Redeem ${TIERS[tier]} pack for ${COSTS[tier].toLocaleString('en-US')} test FP? This burns test FP once.`)) return
     busyRef.current = true
@@ -122,7 +124,7 @@ export default function TestnetPage() {
 
   function openPreview(i: number) {
     setPackTier(i); setIsPreview(true); setPackLoaded(false); setLoadedIds({})
-    setPack({ tokenIds: [11, 13, 14, 15, 17], rarities: ['Rare', 'Common', 'Common', 'Common', 'Common'] })
+    setPack({ tokenIds: [[3417], [4493], [2744], [5030]][i], rarities: [TIERS[i]] })
     setStage('sealed'); setShown(0)
   }
 
@@ -130,7 +132,7 @@ export default function TestnetPage() {
     setStage('tearing')
     timersRef.current.push(setTimeout(() => {
       setStage('revealing')
-      for (let n = 1; n <= 5; n++) timersRef.current.push(setTimeout(() => setShown(n), n * 450))
+      timersRef.current.push(setTimeout(() => setShown(1), 450))
     }, 1100))
   }
 
@@ -150,10 +152,12 @@ export default function TestnetPage() {
         <p>Connect on Sepolia (chain 11155111) and sign the login message. You get a one time
           grant of 30,000 test FP. Simulated daily quest pays 130 test FP. Simulated matches
           in Trading, Aim Trainer, and Kart Arena stake 50, 100, or 250 test FP.</p>
-        <p>Packs hold 5 NFTs. First slot guaranteed at least the pack rarity. Staging test FP
-          costs: Common 1,000, Rare 2,500, Epic 6,000, Legendary 15,000. Redeeming a
-          pack burns that test FP once, before the wallet claim. Claim fee is
-          0.001 Sepolia ETH plus gas. Test FP has no value and cannot be withdrawn.</p>
+        <p>Each pack holds 1 NFT, guaranteed at least the pack rarity. Prices and odds are
+          being recalculated for single-NFT packs; the old staging costs are not final.
+          Pack redeem and claim are paused until the Sepolia contract is redeployed for
+          1 NFT per pack, because the live staging contract still mints 5. Preview opening
+          below is a demo only. Claim fee was 0.001 Sepolia ETH plus gas in staging.
+          Test FP has no value and cannot be withdrawn.</p>
         <p>Example reveal: token 11 metadata and GIF are public at{' '}
           <a className="text-lime-400 underline" href="https://cdn.jsdelivr.net/gh/Huaminyo/frogy-pixel-website@main/public/testnet-metadata/11.json">metadata JSON</a>.</p>
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -161,7 +165,7 @@ export default function TestnetPage() {
           src="https://cdn.jsdelivr.net/gh/Huaminyo/frogy-pixel-assets@main/images/11.gif" />
       </section>
 
-      <section className="mt-8"><h2 className="text-xl font-bold">Pack preview <span className="ml-1 rounded-full border border-amber-300 px-2 py-0.5 align-middle text-xs font-black uppercase tracking-wide text-amber-300">Preview demo</span></h2><p className="mt-1 text-sm text-neutral-400">Demo only. No FP is burned and no NFT is minted.</p><div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">{TIERS.map((t,i)=><button key={t} onClick={()=>openPreview(i)} className="group text-left"><span className="relative block overflow-hidden rounded-xl bg-neutral-900" style={{boxShadow:`0 0 35px ${TIER_GLOW[i]}55`}}><img alt={`${t} Frogy Pixel pack, 5 cards`} src={`/packs/${t.toLowerCase()}.webp`} className="aspect-[4/7] w-full object-cover transition duration-300 group-hover:-translate-y-2 group-hover:rotate-1"/><span className="absolute bottom-[15%] left-1/2 w-[52%] -translate-x-1/2 rounded border bg-black px-1 py-1 text-center text-[11px] font-black leading-tight sm:text-xs" style={{borderColor:TIER_GLOW[i],color:TIER_GLOW[i]}}>5 CARDS<span className="block text-[8px] font-bold text-white">PER PACK</span></span><span className="absolute bottom-[4.6%] left-[6%] bg-black px-1 text-[7px] font-bold text-neutral-300">5 CARDS · © FROGY PIXEL</span></span><span className="mt-1 block text-sm font-bold">{t} · tap to open</span></button>)}</div></section>
+      <section className="mt-8"><h2 className="text-xl font-bold">Pack preview <span className="ml-1 rounded-full border border-amber-300 px-2 py-0.5 align-middle text-xs font-black uppercase tracking-wide text-amber-300">Preview demo</span></h2><p className="mt-1 text-sm text-neutral-400">Demo only. No FP is burned and no NFT is minted.</p><div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">{TIERS.map((t,i)=><button key={t} onClick={()=>openPreview(i)} className="group text-left"><span className="relative block overflow-hidden rounded-xl bg-neutral-900" style={{boxShadow:`0 0 35px ${TIER_GLOW[i]}55`}}><img alt={`${t} Frogy Pixel pack, 1 card`} src={`/packs/${t.toLowerCase()}.webp`} className="aspect-[4/7] w-full object-cover transition duration-300 group-hover:-translate-y-2 group-hover:rotate-1"/><span className="absolute bottom-[15%] left-1/2 w-[52%] -translate-x-1/2 rounded border bg-black px-1 py-1 text-center text-[11px] font-black leading-tight sm:text-xs" style={{borderColor:TIER_GLOW[i],color:TIER_GLOW[i]}}>1 CARD<span className="block text-[8px] font-bold text-white">PER PACK</span></span><span className="absolute bottom-[4.6%] left-[6%] bg-black px-1 text-[7px] font-bold text-neutral-300">1 CARD · © FROGY PIXEL</span></span><span className="mt-1 block text-sm font-bold">{t} · tap to open</span></button>)}</div></section>
       {!wallet
         ? <button className={`${btn} mt-6`} disabled={busy} onClick={connect}>Connect wallet on Sepolia</button>
         : <p className="mt-6">Wallet {wallet}<br />Test FP: <b>{fp ?? '…'}</b></p>}
@@ -179,12 +183,13 @@ export default function TestnetPage() {
         </div>
 
         <h2 className="mt-8 text-xl font-bold">Open a pack</h2>
-        <p className="text-sm text-neutral-400">5 NFTs per pack. First slot guaranteed at least
-          the pack rarity. Claim fee 0.001 Sepolia ETH. Test FP costs are staging values.</p>
+        <p className="text-sm text-neutral-400">1 NFT per pack, guaranteed at least the pack
+          rarity. Redeem is paused until the Sepolia contract is redeployed for single-NFT
+          packs. Prices and odds are pending recalculation.</p>
         <div className="mt-2 flex flex-wrap gap-2">
           {TIERS.map((t, i) =>
-            <button key={t} className={btn} disabled={busy} onClick={() => redeemAndClaim(i)}>
-              {busy ? 'Processing…' : `${t} pack · ${COSTS[i].toLocaleString('en-US')} test FP`}</button>)}
+            <button key={t} className={btn} disabled={busy || REDEEM_PAUSED} onClick={() => redeemAndClaim(i)}>
+              {REDEEM_PAUSED ? `${t} pack · 1 NFT · redeploy pending` : busy ? 'Processing…' : `${t} pack · ${COSTS[i].toLocaleString('en-US')} test FP`}</button>)}
         </div>
       </>}
 
@@ -201,14 +206,14 @@ export default function TestnetPage() {
           <button type="button" disabled={stage==='tearing'} onClick={tearOpen} className="block w-full disabled:cursor-wait">
             <span className="relative block aspect-[4/7] w-full overflow-hidden rounded-2xl border bg-neutral-900" style={{borderColor:TIER_GLOW[packTier], ['--pack-glow']: TIER_GLOW[packTier], animation: stage==='sealed' ? 'packGlow 1.6s infinite' : undefined} as import('react').CSSProperties}>
               {!packLoaded && <span className="absolute inset-0 grid animate-pulse place-items-center bg-neutral-900 text-sm font-black tracking-widest text-neutral-400">LOADING PACK…</span>}
-              <img alt={`${TIERS[packTier]} sealed pack, 5 cards`} src={`/packs/${TIERS[packTier].toLowerCase()}.webp`} onLoad={()=>setPackLoaded(true)} className={`h-full w-full object-cover transition-opacity duration-300 ${packLoaded ? 'opacity-100' : 'opacity-0'}`} style={{animation: stage==='tearing' ? 'tear 1.1s forwards' : undefined}} />
-              <span className="absolute bottom-[15%] left-1/2 w-[52%] -translate-x-1/2 rounded border-2 bg-black px-2 py-1.5 text-center text-base font-black leading-tight sm:text-xl" style={{borderColor:TIER_GLOW[packTier],color:TIER_GLOW[packTier]}}>5 CARDS<span className="block text-[10px] font-bold tracking-widest text-white">PER PACK</span></span>
-              <span className="absolute bottom-[4.6%] left-[6%] bg-black px-1 text-[8px] font-bold text-neutral-300 sm:text-[10px]">5 CARDS · © FROGY PIXEL</span>
+              <img alt={`${TIERS[packTier]} sealed pack, 1 card`} src={`/packs/${TIERS[packTier].toLowerCase()}.webp`} onLoad={()=>setPackLoaded(true)} className={`h-full w-full object-cover transition-opacity duration-300 ${packLoaded ? 'opacity-100' : 'opacity-0'}`} style={{animation: stage==='tearing' ? 'tear 1.1s forwards' : undefined}} />
+              <span className="absolute bottom-[15%] left-1/2 w-[52%] -translate-x-1/2 rounded border-2 bg-black px-2 py-1.5 text-center text-base font-black leading-tight sm:text-xl" style={{borderColor:TIER_GLOW[packTier],color:TIER_GLOW[packTier]}}>1 CARD<span className="block text-[10px] font-bold tracking-widest text-white">PER PACK</span></span>
+              <span className="absolute bottom-[4.6%] left-[6%] bg-black px-1 text-[8px] font-bold text-neutral-300 sm:text-[10px]">1 CARD · © FROGY PIXEL</span>
             </span>
             <span className="mt-3 block font-black" style={{color:TIER_GLOW[packTier]}}>{stage==='sealed' ? 'TAP TO TEAR OPEN' : 'OPENING…'}</span>
           </button>
         </div>}
-        <div className={`mx-auto mt-6 grid max-w-5xl grid-cols-2 gap-3 sm:grid-cols-5 ${stage==='revealing'?'':'hidden'}`}>
+        <div className={`mx-auto mt-6 grid max-w-sm grid-cols-1 gap-3 ${stage==='revealing'?'':'hidden'}`}>
           {pack.tokenIds.map((id, i) => (
             <figure key={id} className="rounded-xl border bg-neutral-900 p-2 text-center" style={{animation:'pop .55s both',display:i<shown?'block':'none',borderColor:TIER_GLOW[packTier],boxShadow:`0 0 30px ${TIER_GLOW[packTier]}55`}}>
               <span className="relative block aspect-square w-full overflow-hidden rounded-lg border border-dashed border-neutral-700 bg-neutral-950">
@@ -223,7 +228,7 @@ export default function TestnetPage() {
               </figcaption>
             </figure>))}
         </div>
-      {shown>=5&&<button className={`${btn} mt-6`} onClick={()=>closePack()}>{isPreview ? 'Close preview' : 'Collect all 5'}</button>}</div>}
+      {shown>=1&&<button className={`${btn} mt-6`} onClick={()=>closePack()}>{isPreview ? 'Close preview' : 'Collect NFT'}</button>}</div>}
 
       <div className="mt-8 space-y-1 text-sm text-neutral-300">
         {log.map((l, i) => <p key={i}>{l}</p>)}

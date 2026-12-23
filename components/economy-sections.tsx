@@ -19,7 +19,7 @@ const rules = [
   {
     label: 'MATCH ECONOMY',
     title: 'Points for matches, packs for points',
-    detail: 'Matches stake points and winners earn points. Points are redeemed for packs in Common, Rare, Epic, and Legendary tiers. Packs are not sold and not a free mint. A claim fee applies only at claim. Contents, odds, stock, and fee amounts are pending review.',
+    detail: 'Matches stake points and winners earn points. Points are redeemed for packs in Common, Rare, Epic, and Legendary tiers. Each pack holds 1 NFT, guaranteed at least the pack rarity. Packs are not sold and not a free mint. A claim fee applies only at claim. Prices, odds, stock, and fee amounts are being recalculated for single-NFT packs and are pending review.',
   },
   {
     label: 'AI AGENTS',
