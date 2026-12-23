@@ -43,7 +43,7 @@ export default function TermsPage() {
         </header>
         <section>
           <h2>Whitelist applications</h2>
-          <p>One application per email address, X username, and EVM wallet address. Applications are reviewed before approval, and public counts include eligible applications only. A whitelist slot reserves entry into a chosen game when it goes live. It is not an NFT allocation, a token claim, or a promise of either.</p>
+          <p>One application per email address, X username, and EVM wallet address. Applications are reviewed before approval, and public counts include eligible applications only. Complete the required X tasks with the username you submit. A whitelist slot reserves game entry when it goes live. It is not an NFT allocation, a token claim, or a promise of either.</p>
         </section>
         <section>
           <h2>Referrals and fair use</h2>

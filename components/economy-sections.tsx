@@ -4,12 +4,12 @@ const rules = [
   {
     label: 'WHITELIST APPLICATION',
     title: 'Apply without connecting a wallet',
-    detail: 'Email, X username, EVM wallet address, and a game are required. No wallet connection, signature, follow, like, or repost is required. Following @frogypixel is optional.',
+    detail: 'Email, X username, and EVM wallet address are required. Follow @frogypixel, then like, repost, and reply to the pinned post. No wallet connection or signature to apply.',
   },
   {
     label: 'WHITELIST STATUS',
-    title: 'Pending review, unique referral link',
-    detail: 'Every submission starts at pending review and receives its own referral link. A whitelist slot reserves entry into a game when it goes live. It is not an NFT allocation or a promise of one.',
+    title: 'Pending review',
+    detail: 'Every submission starts at pending review. We review the X username against the required tasks. A whitelist slot reserves game entry. It is not an NFT allocation or a promise of one.',
   },
   {
     label: 'REFERRALS',

@@ -1,17 +1,13 @@
 'use client'
 
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import useSWR, { mutate as globalMutate } from 'swr'
 import { shortenAddress, useWalletSession, WHITELIST_STATS_KEY } from '@/components/wallet-session-provider'
 import { getDeviceSignal } from '@/lib/device-signal'
-import { divisions } from '@/lib/games'
-import { WHITELIST_ALLOCATIONS, getDivisionName } from '@/lib/whitelist'
+import { WHITELIST_ALLOCATIONS } from '@/lib/whitelist'
 
 type ApplyApplication = {
   status: string
-  referralCode: string
-  referralUrl: string
-  category: string
   createdAt: string
 }
 
@@ -19,7 +15,6 @@ type ApplyResponse = {
   error?: string
   field?: string
   application?: ApplyApplication
-  referralRecorded?: boolean
 }
 
 type Stats = {
@@ -45,9 +40,15 @@ const initialValues = {
   email: '',
   xUsername: '',
   walletAddress: '',
-  category: '',
-  referralCode: '',
 }
+
+const X_TASKS = [
+  { id: 'follow', label: 'Follow @frogypixel', href: 'https://x.com/frogypixel' },
+  { id: 'like', label: 'Like the pinned post', href: 'https://x.com/frogypixel' },
+  { id: 'repost', label: 'Repost the pinned post', href: 'https://x.com/frogypixel' },
+  { id: 'reply', label: 'Reply to the pinned post', href: 'https://x.com/frogypixel' },
+] as const
+type XTaskId = (typeof X_TASKS)[number]['id']
 
 function focusField(form: HTMLFormElement | null, field: string) {
   window.requestAnimationFrame(() => {
@@ -62,21 +63,10 @@ export function WhitelistConsole() {
   const [formError, setFormError] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [result, setResult] = useState<ApplyApplication | null>(null)
-  const [referralRecorded, setReferralRecorded] = useState(false)
-  const [referralPrefill, setReferralPrefill] = useState('')
-  const [followClicked, setFollowClicked] = useState(false)
-  const [copiedKey, setCopiedKey] = useState('')
+  const [tasks, setTasks] = useState<Record<XTaskId, boolean>>({ follow: false, like: false, repost: false, reply: false })
   const { data: stats } = useSWR<Stats>(WHITELIST_STATS_KEY, statsFetcher, { refreshInterval: 15000 })
   const { session, sessionLoading, sessionError, sessionBusy, connectAndSignIn, disconnect } = useWalletSession()
 
-  useEffect(() => {
-    const code = new URLSearchParams(window.location.search).get('ref')
-    if (code && /^[a-f0-9]{24}$/i.test(code)) {
-      const normalized = code.toLowerCase()
-      setReferralPrefill(normalized)
-      setValues((current) => (current.referralCode ? current : { ...current, referralCode: normalized }))
-    }
-  }, [])
 
   function updateValue(field: keyof typeof initialValues, value: string) {
     setValues((current) => ({ ...current, [field]: value }))
@@ -88,20 +78,11 @@ export function WhitelistConsole() {
     })
   }
 
-  async function copyText(text: string, key: string) {
-    try {
-      await navigator.clipboard.writeText(text)
-      setCopiedKey(key)
-      window.setTimeout(() => setCopiedKey((current) => (current === key ? '' : current)), 2000)
-    } catch {
-      setCopiedKey('unavailable')
-    }
-  }
 
   function resetForm() {
     setResult(null)
-    setReferralRecorded(false)
-    setValues({ ...initialValues, referralCode: referralPrefill })
+    setValues(initialValues)
+    setTasks({ follow: false, like: false, repost: false, reply: false })
     setFieldErrors({})
     setFormError('')
   }
@@ -113,14 +94,12 @@ export function WhitelistConsole() {
     const email = values.email.trim().toLowerCase()
     const xUsername = values.xUsername.trim().replace(/^@/, '').toLowerCase()
     const walletAddress = values.walletAddress.trim()
-    const referralCode = values.referralCode.trim().toLowerCase()
     const errors: Record<string, string> = {}
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) errors.email = 'Enter a valid email address.'
     if (!/^[a-z0-9_]{1,15}$/.test(xUsername)) errors.xUsername = 'Enter a valid X username: 1-15 letters, numbers, or underscores.'
     if (!/^0x[a-fA-F0-9]{40}$/.test(walletAddress)) errors.walletAddress = 'Enter a valid EVM wallet address: 0x followed by 40 hex characters.'
-    if (!values.category) errors.category = 'Choose a game category.'
-    if (referralCode && !/^[a-f0-9]{24}$/.test(referralCode)) errors.referralCode = 'Referral code must be 24 hexadecimal characters.'
+    if (!X_TASKS.every((task) => tasks[task.id])) errors.tasks = 'Complete and confirm all four X tasks.'
 
     const firstError = Object.keys(errors)[0]
     if (firstError) {
@@ -141,9 +120,8 @@ export function WhitelistConsole() {
           email,
           xUsername,
           walletAddress,
-          category: values.category,
-          referralCode: referralCode || undefined,
-          followClicked,
+          tasksAttested: tasks,
+          followClicked: tasks.follow,
           deviceSignal: getDeviceSignal(),
         }),
       })
@@ -159,7 +137,6 @@ export function WhitelistConsole() {
         return
       }
       setResult(data.application)
-      setReferralRecorded(Boolean(data.referralRecorded))
       await globalMutate(WHITELIST_STATS_KEY)
     } catch {
       setFormError('Could not submit this whitelist application. Check your connection and try again.')
@@ -178,7 +155,7 @@ export function WhitelistConsole() {
           <div>
             <p className="eyebrow">APPLY FOR WHITELIST / UNDER 30 SECONDS</p>
             <h2 id="whitelist-title">Save your <span>seat.</span></h2>
-            <p className="section-intro">No wallet connection and no signature to apply. Enter your email, X username, EVM wallet address, and game.</p>
+            <p className="section-intro">No wallet connection and no signature to apply. Enter your email, X username, and EVM wallet address. Complete the X tasks below.</p>
           </div>
           <span className="stamp-chip">OPEN / NO WALLET GATE</span>
         </div>
@@ -191,23 +168,10 @@ export function WhitelistConsole() {
                 <h3>Your seat is <span>pending review.</span></h3>
                 <div className="whitelist-success-status">
                   <span className="status-badge" data-status={result.status}>{statusLabel}</span>
-                  <span className="mono">GAME / {getDivisionName(result.category).toUpperCase()}</span>
                 </div>
                 <p className="whitelist-success-copy">
-                  We review whitelist applications before the games go live. A whitelist slot reserves entry to your chosen game when it launches. It is not an NFT allocation or a promise of one.
+                  We review your X username and application before the games go live. A whitelist slot reserves game entry. It is not an NFT allocation or a promise of one.
                 </p>
-                {referralRecorded ? <p className="form-feedback" role="status">Referral recorded for the wallet that invited you.</p> : null}
-                <div className="whitelist-referral">
-                  <span className="whitelist-referral-label">YOUR UNIQUE REFERRAL LINK</span>
-                  <div className="generated-link">
-                    <a href={result.referralUrl}>{result.referralUrl}</a>
-                    <button type="button" onClick={() => void copyText(result.referralUrl, 'success')}>
-                      {copiedKey === 'success' ? 'COPIED' : 'COPY'}
-                    </button>
-                  </div>
-                  <p>Referrals count when an eligible invitee applies through your link.</p>
-                  {copiedKey === 'unavailable' ? <p className="form-feedback" role="status">Clipboard is unavailable. Select and copy the link manually.</p> : null}
-                </div>
                 <button type="button" className="outline-button" onClick={resetForm}>APPLY ANOTHER APPLICATION</button>
               </div>
             ) : (
@@ -271,53 +235,27 @@ export function WhitelistConsole() {
                   {fieldErrors.walletAddress ? <p className="field-error" id="whitelist-wallet-error">{fieldErrors.walletAddress}</p> : null}
                 </div>
 
-                <div className="form-field">
-                  <label htmlFor="whitelist-category">GAME CATEGORY <span className="field-required">REQUIRED</span></label>
-                  <select
-                    id="whitelist-category"
-                    name="category"
-                    required
-                    value={values.category}
-                    onChange={(event) => updateValue('category', event.target.value)}
-                    aria-invalid={Boolean(fieldErrors.category)}
-                    aria-describedby={fieldErrors.category ? 'whitelist-category-error' : undefined}
-                  >
-                    <option value="">Select a game</option>
-                    {divisions.map((division) => <option key={division.id} value={division.id}>{division.name}</option>)}
-                  </select>
-                  {fieldErrors.category ? <p className="field-error" id="whitelist-category-error">{fieldErrors.category}</p> : null}
-                </div>
-
-                <div className="form-field">
-                  <label htmlFor="whitelist-referral">REFERRAL CODE <span className="field-optional">OPTIONAL</span></label>
-                  <input
-                    id="whitelist-referral"
-                    name="referralCode"
-                    type="text"
-                    autoComplete="off"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    maxLength={24}
-                    value={values.referralCode}
-                    onChange={(event) => updateValue('referralCode', event.target.value)}
-                    aria-invalid={Boolean(fieldErrors.referralCode)}
-                    aria-describedby={fieldErrors.referralCode ? 'whitelist-referral-error' : 'whitelist-referral-help'}
-                  />
-                  <p className="field-help" id="whitelist-referral-help">Leave empty if nobody referred you.</p>
-                  {fieldErrors.referralCode ? <p className="field-error" id="whitelist-referral-error">{fieldErrors.referralCode}</p> : null}
-                </div>
-
-                <div className="whitelist-follow-row">
-                  <a
-                    className="outline-button whitelist-follow-button"
-                    href="https://x.com/frogypixel"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => setFollowClicked(true)}
-                  >
-                    {followClicked ? 'FOLLOW @frogypixel OPENED' : 'FOLLOW @frogypixel (OPTIONAL)'} <span aria-hidden="true">↗</span>
-                  </a>
-                  <p>Optional. Following @frogypixel improves your chances. It is never required to apply.</p>
+                <div className="form-field whitelist-tasks">
+                  <span className="whitelist-tasks-title">X TASKS <span className="field-required">REQUIRED</span></span>
+                  {X_TASKS.map((task) => (
+                    <div className="whitelist-task-row" key={task.id}>
+                      <label className="whitelist-task-check">
+                        <input
+                          type="checkbox"
+                          name={task.id === 'follow' ? 'tasks' : undefined}
+                          checked={tasks[task.id]}
+                          onChange={(event) => {
+                            setTasks((current) => ({ ...current, [task.id]: event.target.checked }))
+                            setFieldErrors((current) => { const next = { ...current }; delete next.tasks; return next })
+                          }}
+                        />
+                        <span>{task.label}</span>
+                      </label>
+                      <a href={task.href} target="_blank" rel="noopener noreferrer">OPEN X ↗</a>
+                    </div>
+                  ))}
+                  <p className="field-help">Confirm each task. We review your X username. This is not automatic X verification.</p>
+                  {fieldErrors.tasks ? <p className="field-error" role="alert">{fieldErrors.tasks}</p> : null}
                 </div>
 
                 {formError ? <p className="form-error" role="alert">{formError}</p> : null}
@@ -325,7 +263,7 @@ export function WhitelistConsole() {
                 <button type="submit" className="lime-button whitelist-submit" disabled={submitting}>
                   {submitting ? 'SUBMITTING APPLICATION…' : 'APPLY FOR WHITELIST'} <span aria-hidden="true">↗</span>
                 </button>
-                <p className="whitelist-form-note">Status becomes pending review after submission. Every application receives its own referral link.</p>
+                <p className="whitelist-form-note">Status becomes pending review after submission.</p>
               </form>
             )}
           </div>
@@ -340,11 +278,6 @@ export function WhitelistConsole() {
                 <span>GAME WHITELIST</span>
                 <strong className="mono">{WHITELIST_ALLOCATIONS.game.toLocaleString('en-US')}</strong>
                 <small>{stats ? `${stats.whitelistApplications.toLocaleString('en-US')} applications` : '…'}</small>
-              </div>
-              <div className="allocation-row">
-                <span>REFERRAL</span>
-                <strong className="mono">{WHITELIST_ALLOCATIONS.referral.toLocaleString('en-US')}</strong>
-                <small>{stats ? `${stats.referralSignups.toLocaleString('en-US')} referral signups` : '…'}</small>
               </div>
               <div className="allocation-row">
                 <span>AI AGENTS ONLY</span>
@@ -374,18 +307,7 @@ export function WhitelistConsole() {
                   <dl className="status-facts">
                     <div><dt>EMAIL</dt><dd>{session.email}</dd></div>
                     <div><dt>X USERNAME</dt><dd>@{session.xUsername}</dd></div>
-                    <div><dt>GAME</dt><dd>{session.categoryName}</dd></div>
-                    <div><dt>REFERRALS</dt><dd>{session.referralCount}</dd></div>
                   </dl>
-                  <div className="whitelist-referral compact">
-                    <span className="whitelist-referral-label">YOUR REFERRAL LINK</span>
-                    <div className="generated-link">
-                      <a href={session.referralUrl}>{session.referralUrl}</a>
-                      <button type="button" onClick={() => void copyText(session.referralUrl, 'session')}>
-                        {copiedKey === 'session' ? 'COPIED' : 'COPY'}
-                      </button>
-                    </div>
-                  </div>
                   <button type="button" className="outline-button" onClick={() => void disconnect()} disabled={sessionBusy}>
                     {sessionBusy ? 'DISCONNECTING…' : 'DISCONNECT & CLEAR SESSION'}
                   </button>

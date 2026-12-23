@@ -75,15 +75,18 @@ export async function POST(request: Request) {
       throw new ApplyError(400, 'Enter a valid EVM wallet address: 0x followed by 40 hex characters.', 'walletAddress')
     }
 
-    if (!isGameCategory(body.category)) throw new ApplyError(400, 'Choose a game category.', 'category')
-    const category = body.category
-
+    // Game category and referral code are no longer asked. The legacy
+    // category column is NOT NULL with a check constraint, so new rows keep
+    // a neutral internal value that is never shown. Old clients that still
+    // send a valid category or referral code keep working unchanged.
+    const category = isGameCategory(body.category) ? body.category : 'trading-sim'
     const referralInput = normalizeReferralCodeInput(body.referralCode)
-    if (referralInput.state === 'invalid') {
-      throw new ApplyError(400, 'This referral code is not valid.', 'referralCode')
-    }
     const referredByCode = referralInput.state === 'valid' ? referralInput.code : null
-    const followClicked = body.followClicked === true
+    const tasks = isRecord(body.tasksAttested) ? body.tasksAttested : {}
+    if (tasks.follow !== true || tasks.like !== true || tasks.repost !== true || tasks.reply !== true) {
+      throw new ApplyError(400, 'Complete and confirm all four X tasks.', 'tasks')
+    }
+    const followClicked = true
     const origin = new URL(request.url).origin
 
     const rawDeviceSignal = typeof body.deviceSignal === 'string' ? body.deviceSignal.trim().slice(0, 1024) : ''
@@ -101,8 +104,7 @@ export async function POST(request: Request) {
           .from(whitelistApplications)
           .where(eq(whitelistApplications.referralCode, referredByCode))
           .limit(1)
-        if (!found) throw new ApplyError(400, 'This referral code was not found.', 'referralCode')
-        inviter = found
+        inviter = found ?? null
       }
 
       const [identityMatch] = await tx.select({ id: whitelistApplications.id })

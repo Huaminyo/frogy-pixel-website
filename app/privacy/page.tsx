@@ -47,7 +47,7 @@ export default function PrivacyPage() {
         </section>
         <section>
           <h2>Whitelist applications</h2>
-          <p>Applying for the whitelist stores your email address, X username, EVM wallet address, chosen game, optional referral code, whether the optional follow link was clicked, a one-way hash of your IP address, and a one-way hash of a device signal. Raw IP addresses and device signals are not stored. These records are stored in Neon, a PostgreSQL database, and are used to review applications, detect duplicate or automated submissions, and count eligible applications and referrals. Public views show eligible aggregate counts only; the site never publishes a list of applicants.</p>
+          <p>Applying for the whitelist stores your email address, X username, EVM wallet address, your confirmation of the required X tasks, a one-way hash of your IP address, and a one-way hash of a device signal. Raw IP addresses and device signals are not stored. These records are stored in Neon, a PostgreSQL database, and are used to review applications, detect duplicate or automated submissions, and count eligible applications and referrals. Public views show eligible aggregate counts only; the site never publishes a list of applicants.</p>
         </section>
         <section>
           <h2>Optional status session</h2>

@@ -861,6 +861,12 @@ html.game-view-open #arcade-run .asset-game-exit:hover {
 .whitelist-follow-row { display: grid; gap: 7px; padding-top: 4px; }
 .whitelist-follow-button { margin-top: 0; min-height: 44px; font-size: 9px; }
 .whitelist-follow-row p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
+.whitelist-tasks { gap: 8px; }
+.whitelist-tasks-title { display: flex; align-items: baseline; gap: 8px; color: var(--foreground); font: 700 9px var(--mono); letter-spacing: .06em; }
+.whitelist-task-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 0 13px; border: 1px solid var(--line-strong); background: var(--background); }
+.whitelist-task-check { display: flex; align-items: center; gap: 10px; cursor: pointer; font: 600 13px var(--sans); letter-spacing: 0; text-transform: none; }
+.whitelist-form .whitelist-task-check input { width: 20px; min-height: 20px; height: 20px; padding: 0; accent-color: var(--accent); flex: none; }
+.whitelist-task-row a { color: var(--accent); font: 700 9px var(--mono); letter-spacing: .06em; white-space: nowrap; }
 .whitelist-submit { width: 100%; min-height: 54px; border: 0; font-size: 12px; }
 .whitelist-form-note { margin: 0; color: var(--muted); font: 10px/1.55 var(--mono); }
 .whitelist-success { display: grid; gap: 4px; }
