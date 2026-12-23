@@ -48,7 +48,7 @@ a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visib
 .feed-status { flex: 0 0 auto; padding: 0 15px; color: var(--muted); font-size: 8px; }
 @keyframes ticker { to { transform: translateX(-50%); } }
 .nav-shell { display: flex; min-height: 64px; align-items: center; justify-content: space-between; gap: 26px; padding: 0 clamp(15px, 3vw, 48px); }
-.wordmark { display: inline-flex; min-width: max-content; align-items: center; gap: 9px; font-size: 13px; font-weight: 900; letter-spacing: -.025em; }
+.wordmark { display: inline-flex; min-width: max-content; align-items: center; gap: 9px; font-size: 13px; font-weight: 900; letter-spacing: -.025em; word-spacing: .18em; }
 .wordmark-mark { display: grid; width: 25px; height: 25px; place-items: center; background: var(--accent); color: var(--background); font-family: var(--display); font-size: 20px; line-height: 1; clip-path: polygon(0 0, 100% 0, 100% 73%, 73% 73%, 73% 100%, 0 100%); }
 .wordmark-divider { color: var(--accent); }
 .primary-nav { display: flex; height: 64px; align-items: center; gap: clamp(13px, 2.1vw, 31px); }
