@@ -69,10 +69,8 @@ const KEYFRAMES = `
 @keyframes frogy-impact{from{transform:translate(-50%,-50%) scale(.35);opacity:1}to{transform:translate(-50%,-50%) scale(2.2);opacity:0}}
 @keyframes frogy-target-in{from{transform:translate(-50%,-50%) scale(.35) rotate(-18deg)}to{transform:translate(-50%,-50%) scale(1) rotate(0)}}
 .frogy-target-in{animation:frogy-target-in .18s ease-out both}
-/* Phone portrait: force the whole game sideways into landscape, no prompt. */
-@media (orientation:portrait) and (max-width:900px){
-  .frogy-game-shell{inset:auto!important;top:50%!important;left:50%!important;width:100dvh!important;height:100dvw!important;transform:translate(-50%,-50%) rotate(90deg);transform-origin:center}
-}
+/* Stage is a fixed 960x540 design scaled to fit the visible viewport. */
+.frogy-game-stage{position:absolute;top:50%;left:50%;width:960px;height:540px;transform-origin:center;flex:none}
 `
 function TimerBar({ left }: { left: number }) {
   return <div className="mt-2 h-2 shrink-0 overflow-hidden rounded-full bg-neutral-800" aria-hidden>
@@ -123,7 +121,7 @@ function LoadingScreen({ active }: { active: typeof GAMES[number] }) {
   const phase = progress < 28 ? 'WARMING UP' : progress < 56 ? 'CHARGING THE ARENA' : progress < 84 ? 'SYNCING YOUR RIVAL' : progress < 100 ? 'OPENING THE GATE' : 'READY'
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden bg-[#030712] text-white" role="status" aria-label="Loading Frogy Pixel games" aria-live="polite">
+    <div className="absolute inset-0 z-50 overflow-hidden bg-[#030712] text-white" role="status" aria-label="Loading Frogy Pixel games" aria-live="polite">
       <div aria-hidden className="absolute inset-0 bg-[radial-gradient(circle_at_50%_28%,rgba(101,163,13,.42),transparent_34%),radial-gradient(circle_at_14%_16%,rgba(56,189,248,.2),transparent_28%),radial-gradient(circle_at_86%_12%,rgba(217,70,239,.16),transparent_26%),linear-gradient(180deg,#020617_0%,#07130a_52%,#020617_100%)]" />
       <div aria-hidden className="absolute inset-0 opacity-[.13] [background-image:linear-gradient(rgba(163,230,53,.55)_1px,transparent_1px),linear-gradient(90deg,rgba(163,230,53,.55)_1px,transparent_1px)] [background-size:34px_34px]" />
       {LOADING_STARS.map((star, i) => (
@@ -142,20 +140,20 @@ function LoadingScreen({ active }: { active: typeof GAMES[number] }) {
         ))}
       </div>
       <div aria-hidden className="absolute inset-x-[-25%] bottom-[-13%] h-[38%] origin-bottom border-t-4 border-lime-300/70 bg-[#06130a] opacity-95" style={{ transform: 'perspective(460px) rotateX(62deg)', backgroundImage: 'linear-gradient(rgba(163,230,53,.5) 2px,transparent 2px),linear-gradient(90deg,rgba(163,230,53,.42) 2px,transparent 2px)', backgroundSize: '56px 56px', animation: 'frogy-floor 1.15s linear infinite', boxShadow: '0 -18px 70px rgba(132,204,22,.35)' }} />
-      <div aria-hidden className="absolute bottom-[7%] left-1/2 h-24 w-[min(78vw,620px)] rounded-[50%] border-4 border-lime-300/70 shadow-[0_0_45px_rgba(163,230,53,.65),inset_0_0_45px_rgba(163,230,53,.28)]" style={{ animation: 'frogy-ring 1.8s ease-in-out infinite' }} />
+      <div aria-hidden className="absolute bottom-[7%] left-1/2 h-24 w-[620px] rounded-[50%] border-4 border-lime-300/70 shadow-[0_0_45px_rgba(163,230,53,.65),inset_0_0_45px_rgba(163,230,53,.28)]" style={{ animation: 'frogy-ring 1.8s ease-in-out infinite' }} />
       {LOADING_PARTICLES.map((particle, i) => (
         <span key={i} aria-hidden className="absolute bottom-[8%]" style={{ left: `${particle.left}%`, width: particle.size, height: particle.size, background: particle.color, boxShadow: `0 0 12px ${particle.color}`, '--drift': particle.drift, animation: `frogy-particle ${particle.duration}s linear ${particle.delay}s infinite` } as CSSProperties} />
       ))}
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-transparent via-lime-300/10 to-transparent" style={{ animation: 'frogy-scan 3.8s linear infinite' }} />
 
-      <div className="relative z-10 mx-auto flex h-dvh w-full max-w-5xl flex-col items-center justify-center overflow-hidden px-4 py-2 text-center">
+      <div className="relative z-10 mx-auto flex h-full w-full max-w-5xl flex-col items-center justify-center overflow-hidden px-4 py-2 text-center">
         <div className="mb-1 flex items-center gap-2 text-[10px] font-black tracking-[.38em] text-lime-300 sm:text-xs">
           <span className="h-2 w-2 animate-pulse bg-lime-300 shadow-[0_0_12px_#a3e635]" /> ARENA ONLINE <span className="h-2 w-2 animate-pulse bg-lime-300 shadow-[0_0_12px_#a3e635]" />
         </div>
         <div className="relative flex items-end justify-center">
           <div className="relative">
             <div aria-hidden className="absolute left-1/2 top-1/2 h-52 w-52 -translate-x-1/2 -translate-y-1/2 rounded-full bg-lime-400/25 blur-3xl sm:h-72 sm:w-72" />
-            <GameIcon id={active.id} className="relative aspect-[16/10] w-[min(62vw,420px,52dvh)] overflow-hidden rounded-2xl border-2 border-lime-300/50 shadow-[0_18px_45px_rgba(0,0,0,.75)]" />
+            <GameIcon id={active.id} className="relative aspect-[16/10] w-[380px] overflow-hidden rounded-2xl border-2 border-lime-300/50 shadow-[0_18px_45px_rgba(0,0,0,.75)]" />
             <div aria-hidden className="absolute -bottom-2 left-1/2 h-5 w-44 rounded-[50%] bg-black blur-md" style={{ animation: 'frogy-shadow 1.7s ease-in-out infinite' }} />
           </div>
         </div>
@@ -213,6 +211,23 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
   const [boot, setBoot] = useState(true)
   const [count, setCount] = useState(-1) // 3,2,1 then 0=GO flash, -1 idle
   const settledRef = useRef(0)
+  const [fit, setFit] = useState({ scale: 0, portrait: false })
+  useEffect(() => {
+    const update = () => {
+      const vv = window.visualViewport
+      const vw = vv?.width ?? window.innerWidth
+      const vh = vv?.height ?? window.innerHeight
+      const portrait = vh > vw
+      // Fit the whole 960x540 stage inside the visible area: never crop.
+      const scale = portrait ? Math.min(vh / 960, vw / 540) : Math.min(vw / 960, vh / 540)
+      setFit({ scale: Math.max(0.1, scale), portrait })
+    }
+    update()
+    window.addEventListener('resize', update)
+    window.addEventListener('orientationchange', update)
+    window.visualViewport?.addEventListener('resize', update)
+    return () => { window.removeEventListener('resize', update); window.removeEventListener('orientationchange', update); window.visualViewport?.removeEventListener('resize', update) }
+  }, [])
 
   useEffect(() => {
     const raw = localStorage.getItem(FP_KEY) ?? localStorage.getItem('frogy-practice-fp')
@@ -261,11 +276,13 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
 
   const active = GAMES.find(g => g.id === game)!
   return (
-    <main className="frogy-game-shell fixed inset-0 flex h-dvh w-full flex-col overflow-hidden bg-[radial-gradient(ellipse_at_top,#1a2e05_0%,#0a0a0a_55%)] text-neutral-100">
+    <main className="fixed inset-0 overflow-hidden bg-black text-neutral-100">
       <style>{KEYFRAMES}</style>
+      <div className="frogy-game-stage flex flex-col overflow-hidden bg-[radial-gradient(ellipse_at_top,#1a2e05_0%,#0a0a0a_55%)]"
+        style={{ transform: `translate(-50%,-50%) rotate(${fit.portrait ? 90 : 0}deg) scale(${fit.scale})` }}>
       {boot && <LoadingScreen active={active} />}
       {count >= 0 && (
-        <div className="pointer-events-none fixed inset-0 z-40 grid place-items-center bg-black/45">
+        <div className="pointer-events-none absolute inset-0 z-40 grid place-items-center bg-black/45">
           <span key={count} className={`frogy-pop text-8xl font-black drop-shadow-[0_0_30px_#a3e635] sm:text-9xl ${count === 0 ? 'text-lime-300' : 'text-white'}`}>{count === 0 ? 'GO!' : count}</span>
         </div>
       )}
@@ -285,7 +302,7 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
       </header>
 
       <section className="relative min-h-0 flex-1 px-2 pb-2 sm:px-3 sm:pb-3">
-        {result && <div role="status" className={`frogy-pop absolute left-1/2 top-3 z-30 w-[min(92vw,560px)] -translate-x-1/2 overflow-hidden rounded-xl border px-4 py-3 text-center font-black shadow-2xl ${result.startsWith('WIN') ? 'border-lime-400/60 bg-[#16290a]/95 text-lime-200' : 'border-red-500/40 bg-[#2a0d0d]/95 text-red-200'}`}>
+        {result && <div role="status" className={`frogy-pop absolute left-1/2 top-3 z-30 w-[560px] max-w-[92%] -translate-x-1/2 overflow-hidden rounded-xl border px-4 py-3 text-center font-black shadow-2xl ${result.startsWith('WIN') ? 'border-lime-400/60 bg-[#16290a]/95 text-lime-200' : 'border-red-500/40 bg-[#2a0d0d]/95 text-red-200'}`}>
           {result.startsWith('WIN') && Array.from({ length: 24 }).map((_, i) => (
             <span key={i} aria-hidden className="absolute top-0 h-2 w-1.5" style={{ left: `${(i * 41) % 100}%`, background: ['#a3e635', '#facc15', '#38bdf8', '#f472b6'][i % 4], animation: `frogy-confetti ${0.9 + (i % 5) * 0.15}s ease-in ${i * 0.04}s both` }} />
           ))}
@@ -299,6 +316,7 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
           : game === 'aim' ? <Aim key={matchId} onFinish={finish} />
           : <Kart key={matchId} onFinish={finish} />}
       </section>
+      </div>
     </main>
   )
 }
@@ -477,7 +495,7 @@ function Aim({ onFinish }: { onFinish: Finish }) {
     if (!r) return { x: 50, y: 50 }
     // Portrait phones render the shell rotated 90deg (forced landscape):
     // local +x runs down the screen, local +y runs right-to-left.
-    if (window.matchMedia('(orientation: portrait) and (max-width: 900px)').matches) {
+    if (window.innerHeight > window.innerWidth) {
       return { x: Math.min(100, Math.max(0, (e.clientY - r.top) / r.height * 100)), y: Math.min(100, Math.max(0, (r.right - e.clientX) / r.width * 100)) }
     }
     return { x: Math.min(100, Math.max(0, (e.clientX - r.left) / r.width * 100)), y: Math.min(100, Math.max(0, (e.clientY - r.top) / r.height * 100)) }
