@@ -71,7 +71,7 @@ a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visib
 @keyframes music-meter { to { height: 12px; } }
 
 /* Arena hero */
-.hero-chapter { position: relative; isolation: isolate; display: flex; min-height: clamp(520px, calc(100svh - 91px), 640px); align-items: center; overflow: hidden; background: var(--background); }
+.hero-chapter { position: relative; isolation: isolate; display: flex; min-height: clamp(500px, calc(100svh - 91px), 600px); align-items: center; overflow: hidden; background: var(--background); }
 .hero-grid-bg { position: absolute; z-index: 0; inset: 0; background: url('/frogy-pixel-grid-10000.webp?v=20261223-hero-visible') center / cover no-repeat; opacity: .52; filter: saturate(.96) brightness(1.04); transform: scale(1.02); }
 .hero-scrim { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; pointer-events: none; background: radial-gradient(ellipse 62% 72% at 24% 58%, rgba(10,10,10,.72) 0%, rgba(10,10,10,.42) 52%, transparent 78%), linear-gradient(180deg, rgba(10,10,10,.16), transparent 38%, rgba(10,10,10,.34) 100%); }
 .hero-copy { position: relative; z-index: 2; width: min(780px, 76vw); padding: 36px 48px 40px clamp(44px, 7vw, 112px); animation: hero-copy-entry .72s cubic-bezier(.2,.75,.25,1) both; }
@@ -479,7 +479,7 @@ a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visib
   .primary-nav.is-open { display: flex; }
   .primary-nav > a { min-height: 41px; padding: 0 17px; border-bottom: 1px solid var(--line); font: 9px var(--mono); }
   .primary-nav .nav-enter { justify-content: space-between; margin: 0; }
-  .hero-chapter { min-height: clamp(500px, calc(100svh - 83px), 560px); align-items: center; }
+  .hero-chapter { min-height: clamp(480px, calc(100svh - 83px), 520px); align-items: center; }
   .hero-grid-bg { opacity: .55; filter: saturate(1) brightness(1.08); background-position: center 24%; }
   .hero-scrim { background: radial-gradient(ellipse 100% 62% at 38% 50%, rgba(10,10,10,.72) 0%, rgba(10,10,10,.42) 56%, transparent 84%), linear-gradient(180deg, rgba(10,10,10,.1) 0%, transparent 42%, rgba(10,10,10,.34) 100%); }
   .hero-copy { width: 100%; padding: 28px 20px 32px; }
@@ -1046,7 +1046,7 @@ img, video, canvas, svg { max-width: 100%; }
   .ticker-item { padding: 0 18px; }
   .feed-status { display: none; }
   .nav-shell { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; min-height: 56px; gap: 8px; padding: 0 16px; }
-  .wordmark { min-width: 0; font-size: 11px; letter-spacing: -.04em; white-space: nowrap; }
+  .wordmark { min-width: 0; font-size: 11px; letter-spacing: 0; white-space: nowrap; }
   .wordmark > span:last-child { display: inline; }
   .mobile-menu-trigger { min-height: 36px; padding: 0 10px; }
   .header-actions { justify-self: end; }
