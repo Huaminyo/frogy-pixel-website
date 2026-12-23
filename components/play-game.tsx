@@ -1,7 +1,6 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { GameIcon } from '@/components/game-icon'
 
 type GameId = 'trading' | 'aim' | 'kart'
 const GAMES: { id: GameId; name: string; rule: string }[] = [
@@ -200,23 +199,21 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
         </div>
       )}
       {inMenu ? (
-        /* Elegant game menu: big preview, compact choices, details in modals. */
+        /* Static game menu. Animated previews stay on the homepage games list. */
         <div className="relative flex min-h-0 flex-1 bg-[#070907]">
-          <div className="relative min-w-0 flex-1 overflow-hidden">
-            <GameIcon id={active.id} className="absolute inset-0 block h-full w-full" />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/5 to-black/25" />
-            <a href="/play" aria-label="Back to games" className="absolute left-5 top-5 grid h-11 w-11 place-items-center rounded-full bg-black/55 text-xl font-black text-white backdrop-blur transition hover:bg-black/75">←</a>
-            <div className="absolute bottom-0 left-0 right-0 p-7">
+          <div className="relative flex min-w-0 flex-1 flex-col p-10">
+            <a href="/play" aria-label="Back to games" className="grid h-11 w-11 place-items-center rounded-full border border-neutral-800 bg-neutral-900 text-xl font-black text-white transition hover:border-lime-400 hover:text-lime-300">←</a>
+            <div className="my-auto max-w-[500px]">
               <p className="text-xs font-black uppercase tracking-[.3em] text-lime-300">{game === 'trading' ? '60 seconds' : '30 seconds'} · {mode === 'practice' ? 'Practice' : mode === '1v1' ? '1v1 · win 1.9x' : 'Arena · win 3.6x'}</p>
-              <h1 className="mt-2 text-6xl font-black leading-none tracking-tight text-white">{active.name}</h1>
-              <p className="mt-3 max-w-[470px] text-lg font-medium leading-snug text-neutral-200">{active.rule}</p>
+              <h1 className="mt-3 text-6xl font-black leading-none tracking-tight text-white">{active.name}</h1>
+              <p className="mt-4 text-lg font-medium leading-snug text-neutral-300">{active.rule}</p>
             </div>
           </div>
           <aside className="flex w-[372px] shrink-0 flex-col bg-[#0d100d] px-7 py-6">
             <div className="flex items-center gap-3">
               <div>
                 <p className="text-xs font-bold uppercase tracking-[.22em] text-neutral-500">Balance</p>
-                <p key={balance} className="frogy-pop mt-1 text-3xl font-black text-white">${balance.toLocaleString('en-US')}</p>
+                <p className="mt-1 text-3xl font-black text-white">${balance.toLocaleString('en-US')}</p>
               </div>
               <div className="ml-auto flex gap-2">
                 <button aria-label="How to play" title="How to play" onClick={() => setModal('how')} className="grid h-11 w-11 place-items-center rounded-full border border-neutral-800 bg-neutral-900 text-lg font-black text-neutral-200 transition hover:border-lime-400 hover:text-lime-300">?</button>
@@ -255,7 +252,7 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
           </aside>
           {modal && (
             <div className="absolute inset-0 z-40 grid place-items-center bg-black/70 p-6 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={modal === 'how' ? 'How to play' : 'Settings'}>
-              <div className="frogy-pop w-[460px] max-w-full rounded-3xl border border-neutral-800 bg-[#111511] p-7 shadow-2xl">
+              <div className="w-[460px] max-w-full rounded-3xl border border-neutral-800 bg-[#111511] p-7 shadow-2xl">
                 <div className="flex items-center justify-between">
                   <h2 className="text-2xl font-black text-white">{modal === 'how' ? 'How to play' : 'Settings'}</h2>
                   <button aria-label="Close" onClick={() => setModal(null)} className="grid h-10 w-10 place-items-center rounded-full bg-neutral-900 text-lg font-black text-neutral-200 hover:text-lime-300">×</button>
