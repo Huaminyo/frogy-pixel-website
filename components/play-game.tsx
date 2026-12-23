@@ -102,9 +102,10 @@ function opponentFor(game: GameId, mode: Mode = '1v1') {
 }
 
 
-function forceLandscapeFullscreen() {
-  // Best effort: browsers only grant this after a user gesture, so this is
-  // retried on the first tap. The CSS rotation covers portrait regardless.
+function manualFullscreen() {
+  // Manual Settings action only. Entering a game never requests fullscreen:
+  // Android Chrome shows a system toast for it, and the CSS-rotated
+  // 960x540 stage already forces landscape in portrait.
   try {
     const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => Promise<void> }
     const fs = document.fullscreenElement ? Promise.resolve() : (el.requestFullscreen?.() ?? el.webkitRequestFullscreen?.())
@@ -176,11 +177,6 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
         if (typeof data.balance === 'number') setBalance(data.balance)
       }).catch(() => {})
     setLoaded(true)
-    forceLandscapeFullscreen()
-    const onGesture = () => forceLandscapeFullscreen()
-    window.addEventListener('pointerdown', onGesture, { once: true })
-    window.addEventListener('keydown', onGesture, { once: true })
-    return () => { window.removeEventListener('pointerdown', onGesture); window.removeEventListener('keydown', onGesture) }
   }, [])
   useEffect(() => {
     if (count <= 0) return
@@ -284,7 +280,7 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
 
   async function start() {
     if (playing || count >= 0 || balance < effStake || onlineBusy) return
-    forceLandscapeFullscreen(); sfx.click(); setOnlineError('')
+    sfx.click(); setOnlineError('')
     if (!isOnline) {
       setResult(''); settledRef.current = -1; scoreRef.current = 0; setMyScore(0)
       setMatchId(m => m + 1); setCount(3); return
@@ -441,7 +437,7 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
                     </div>
                     <div className="flex items-center justify-between rounded-2xl bg-neutral-900 px-4 py-3">
                       <span className="font-bold">Screen</span>
-                      <button className={ghost + ' px-4 py-1.5'} onClick={forceLandscapeFullscreen}>Fullscreen</button>
+                      <button className={ghost + ' px-4 py-1.5'} onClick={manualFullscreen}>Fullscreen</button>
                     </div>
                     <p className="px-1 pt-1 text-sm leading-relaxed text-neutral-400">{CONTROLS[game]}</p>
                   </div>
