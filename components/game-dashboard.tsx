@@ -12,7 +12,7 @@ export function GameDashboard() {
           <div>
             <p className="eyebrow">3 GAMES / ALL COMING SOON</p>
             <h2 id="divisions-title">Three games. <span>Coming soon.</span></h2>
-            <p className="section-intro">Every game is coming soon. Each will launch with Single (1v1), Arena, and Tournament modes. No scores, rankings, or results are recorded until launch.</p>
+            <p className="section-intro">Single (1v1), Arena, and Tournament modes.</p>
           </div>
           <span className="stamp-chip">3 / COMING SOON</span>
         </div>
@@ -47,7 +47,6 @@ export function GameDashboard() {
             <p className="eyebrow">MATCH ECONOMY / PACKS</p>
             <h3 id="economy-title">Stake points. Win points. Redeem packs.</h3>
             <p>Matches stake points. Winners earn points. Points are redeemed for packs in four tiers. Each pack holds 1 NFT, guaranteed at least the pack rarity.</p>
-            <p className="economy-fine">Packs come from match points. A claim fee applies only at claim, plus network gas.</p>
             <p className="economy-tagline">Not bought. Won.</p>
           </div>
           <PackPreview />
@@ -60,7 +59,7 @@ export function GameDashboard() {
             <p>FP means Frog Points. FP cannot be transferred or withdrawn. FP is used for match stakes and pack redemption.</p>
           </div>
           <ol className="mechanics-flow">
-            <li><span>01</span><strong>Apply</strong><p>Submit email, X username, and EVM wallet. Complete the X tasks. No wallet connection is needed to apply.</p></li>
+            <li><span>01</span><strong>Apply</strong><p>Submit email, X username, and EVM wallet. Complete the X tasks.</p></li>
             <li><span>02</span><strong>Sign in</strong><p>Connect and sign with the registered wallet when games open. The session is saved.</p></li>
             <li><span>03</span><strong>Do quests</strong><p>Daily quests pay up to 130 FP. Weekly quests pay up to 500 FP. A weekly streak adds 40 FP.</p></li>
             <li><span>04</span><strong>Stake matches</strong><p>Arena stakes are 50, 100, or 250 FP. Tournament entry is 250 FP. Winners earn FP from the pool.</p></li>
@@ -77,10 +76,6 @@ export function GameDashboard() {
           </div>
         </div>
 
-        <div className="dashboard-note">
-          <p>Whitelist slots reserve entry to one game when it goes live. No game is playable today.</p>
-          <a className="hero-secondary" href="#whitelist">APPLY FOR WHITELIST <span aria-hidden="true">↑</span></a>
-        </div>
       </div>
     </section>
   )

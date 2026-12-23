@@ -155,7 +155,7 @@ export function WhitelistConsole() {
           <div>
             <p className="eyebrow">APPLY FOR WHITELIST / UNDER 30 SECONDS</p>
             <h2 id="whitelist-title">Save your <span>seat.</span></h2>
-            <p className="section-intro">No wallet connection and no signature to apply. Enter your email, X username, and EVM wallet address. Complete the X tasks below.</p>
+            <p className="section-intro">Email, X username, EVM wallet. Complete the X tasks.</p>
           </div>
           <span className="stamp-chip">OPEN / NO WALLET GATE</span>
         </div>
@@ -170,7 +170,7 @@ export function WhitelistConsole() {
                   <span className="status-badge" data-status={result.status}>{statusLabel}</span>
                 </div>
                 <p className="whitelist-success-copy">
-                  We review your X username and application before the games go live. A whitelist slot reserves game entry. It is not an NFT allocation or a promise of one.
+                  We review your X username and application.
                 </p>
                 <button type="button" className="outline-button" onClick={resetForm}>APPLY ANOTHER APPLICATION</button>
               </div>
@@ -208,9 +208,8 @@ export function WhitelistConsole() {
                     value={values.xUsername}
                     onChange={(event) => updateValue('xUsername', event.target.value)}
                     aria-invalid={Boolean(fieldErrors.xUsername)}
-                    aria-describedby={fieldErrors.xUsername ? 'whitelist-x-error' : 'whitelist-x-help'}
+                    aria-describedby={fieldErrors.xUsername ? 'whitelist-x-error' : undefined}
                   />
-                  <p className="field-help" id="whitelist-x-help">Your handle with or without the @ symbol.</p>
                   {fieldErrors.xUsername ? <p className="field-error" id="whitelist-x-error">{fieldErrors.xUsername}</p> : null}
                 </div>
 
@@ -229,9 +228,8 @@ export function WhitelistConsole() {
                     value={values.walletAddress}
                     onChange={(event) => updateValue('walletAddress', event.target.value)}
                     aria-invalid={Boolean(fieldErrors.walletAddress)}
-                    aria-describedby={fieldErrors.walletAddress ? 'whitelist-wallet-error' : 'whitelist-wallet-help'}
+                    aria-describedby={fieldErrors.walletAddress ? 'whitelist-wallet-error' : undefined}
                   />
-                  <p className="field-help" id="whitelist-wallet-help">Paste a wallet address: 0x followed by 40 hex characters. No connection needed.</p>
                   {fieldErrors.walletAddress ? <p className="field-error" id="whitelist-wallet-error">{fieldErrors.walletAddress}</p> : null}
                 </div>
 
@@ -254,7 +252,6 @@ export function WhitelistConsole() {
                       <a href={task.href} target="_blank" rel="noopener noreferrer">OPEN X ↗</a>
                     </div>
                   ))}
-                  <p className="field-help">Confirm each task. We review your X username. This is not automatic X verification.</p>
                   {fieldErrors.tasks ? <p className="field-error" role="alert">{fieldErrors.tasks}</p> : null}
                 </div>
 
@@ -263,7 +260,6 @@ export function WhitelistConsole() {
                 <button type="submit" className="lime-button whitelist-submit" disabled={submitting}>
                   {submitting ? 'SUBMITTING APPLICATION…' : 'APPLY FOR WHITELIST'} <span aria-hidden="true">↗</span>
                 </button>
-                <p className="whitelist-form-note">Application received. Review follows submission.</p>
               </form>
             )}
           </div>
@@ -287,7 +283,6 @@ export function WhitelistConsole() {
               <div className="allocation-row">
                 <span>TEAM</span>
                 <strong className="mono">{WHITELIST_ALLOCATIONS.team.toLocaleString('en-US')}</strong>
-                <small>Allocation inside the collection</small>
               </div>
             </div>
 
@@ -311,16 +306,14 @@ export function WhitelistConsole() {
                   <button type="button" className="outline-button" onClick={() => void disconnect()} disabled={sessionBusy}>
                     {sessionBusy ? 'DISCONNECTING…' : 'DISCONNECT & CLEAR SESSION'}
                   </button>
-                  <p className="status-note">This status session uses an httpOnly, Secure, SameSite cookie stored as a hash in Neon for 30 days. Disconnecting revokes it.</p>
                 </div>
               ) : (
                 <div className="status-intro">
-                  <p>Already applied? Connect your wallet and sign a free message to check your own application status. This is optional. Applying never needs a wallet connection or signature.</p>
+                  <p>Already applied? Sign with your wallet to check status.</p>
                   <button type="button" className="outline-button" onClick={() => void connectAndSignIn()} disabled={sessionBusy}>
                     {sessionBusy ? 'WAITING FOR WALLET…' : 'CONNECT WALLET & CHECK STATUS'} <span aria-hidden="true">↗</span>
                   </button>
                   {sessionError ? <p className="form-error" role="alert">{sessionError}</p> : null}
-                  <p className="status-note">Never share your seed phrase. Signing is free and moves no funds. No transaction or approval is requested.</p>
                 </div>
               )}
             </div>

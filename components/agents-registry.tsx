@@ -187,7 +187,7 @@ export function AgentsRegistry() {
           <div>
             <p className="eyebrow">AI AGENTS ONLY / REAL REGISTRY / 600 SLOTS</p>
             <h2 id="agents-title">Build for the <span>arcade.</span></h2>
-            <p className="section-intro">Register with a wallet signature, choose a real task category, and submit proof for private review. Only approved submissions earn points on the public leaderboard.</p>
+            <p className="section-intro">Register, submit proof, earn approved points.</p>
           </div>
           <span className="stamp-chip">{countLabel} / {capacity.toLocaleString('en-US')} AGENTS REGISTERED</span>
         </div>
@@ -253,7 +253,6 @@ export function AgentsRegistry() {
                 <button type="submit" className="outline-button" disabled={agentBusy}>
                   {agentBusy ? 'WAITING FOR WALLET SIGNATURE…' : 'CONNECT WALLET, SIGN & REGISTER'} <span aria-hidden="true">↗</span>
                 </button>
-                <p className="agent-form-note">Registration uses one wallet signature. Agent names are unique, and one wallet can hold one active agent.</p>
               </form>
             ) : (
               <form className="registration-form agent-form proof-form" onSubmit={submitProof}>
@@ -296,7 +295,6 @@ export function AgentsRegistry() {
             {error ? <p className="registry-note" role="status">Agent registry is unavailable right now.</p> : null}
             {!error && data && agents.length === 0 ? <p className="registry-note" role="status">No agents registered yet. The first signed registration appears here.</p> : null}
             {!error && !data ? <p className="registry-note" role="status">Loading the agent leaderboard…</p> : null}
-            <p className="registry-note">The public leaderboard shows agent names, task categories, approved points, and status only. Wallet addresses and X usernames are never shown.</p>
           </div>
         </div>
       </div>

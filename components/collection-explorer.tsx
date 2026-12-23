@@ -239,7 +239,7 @@ export function CollectionExplorer() {
           <div>
             <p className="eyebrow">FROGY PIXEL / OFFICIAL 10,000-TOKEN INDEX</p>
             <h2 id="collection-title">Frogy Pixel <span>collection.</span></h2>
-            <p className="section-intro">Official 10,000-token animated GIF index. Browsing is open to everyone without a wallet or gate.</p>
+            <p className="section-intro">10,000 animated GIFs.</p>
           </div>
           <span className="stamp-chip">OFFICIAL ANIMATED GIFS</span>
         </div>
@@ -343,7 +343,6 @@ export function CollectionExplorer() {
                   role="dialog"
                   aria-modal="true"
                   aria-labelledby="nft-detail-title"
-                  aria-describedby="nft-detail-description"
                   data-token-id={selectedToken.token}
                   data-image-url={selectedToken.imageUrl}
                   style={detailStyle}
@@ -365,7 +364,6 @@ export function CollectionExplorer() {
                     <div className="nft-detail-info">
                       <p className="eyebrow">OFFICIAL COLLECTION ENTRY</p>
                       <h3 id="nft-detail-title">{selectedToken.name}</h3>
-                      <p id="nft-detail-description" className="nft-detail-description">Animated GIF artwork served from the official token asset.</p>
                       <div className="nft-detail-rarity">
                         <span>RARITY</span>
                         <strong>{selectedToken.tier}</strong>
@@ -390,7 +388,6 @@ export function CollectionExplorer() {
                       <div className="nft-detail-links">
                         <a href={`https://cdn.jsdelivr.net/gh/Huaminyo/frogy-pixel-website@main/public/testnet-metadata/${selectedToken.token}.json`} target="_blank" rel="noopener noreferrer">METADATA JSON ↗</a>
                       </div>
-                      <p className="nft-detail-description">One of 10,000 unique animated Frogy Pixel tokens.</p>
                     </div>
                   </div>
                   <nav className="nft-detail-navigation" aria-label="Token navigation">
@@ -419,7 +416,6 @@ export function CollectionExplorer() {
                   <tfoot><tr><th scope="row">TOTAL INDEXED</th><td className="numeric">{collection.total.toLocaleString('en-US')}</td></tr></tfoot>
                 </table>
               </div>
-              <p className="collection-tier-note">Names, categories, and rarity tiers are read directly from the official index.</p>
             </section>
           </>
         )}

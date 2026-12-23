@@ -38,7 +38,6 @@ function Hero() {
         <h1 id="hero-title">10,000 INDEXED<br />FROGY PIXELS.</h1>
         <p className="hero-supporting">The collection is open to everyone. No wallet. No gate.</p>
         <p className="hero-manifesto">Three games are coming soon. <strong>Whitelist is open.</strong></p>
-        <p className="hero-description">Apply in under 30 seconds with your email, X username, and EVM wallet address. No wallet connection and no signature needed to apply.</p>
         <div className="hero-actions">
           <a className="lime-button" href="#whitelist">APPLY FOR WHITELIST <span aria-hidden="true">↗</span></a>
           <a className="hero-secondary" href="#collection">BROWSE COLLECTION <span aria-hidden="true">↓</span></a>
@@ -80,7 +79,6 @@ function Footer() {
         <a href="/privacy">Privacy</a>
         <a href="/terms">Terms</a>
       </nav>
-      <p className="footer-security-note">Never share your seed phrase. Signing is free and moves no funds. No approval or transaction is requested. A whitelist slot is not an NFT allocation.</p>
     </footer>
   )
 }
