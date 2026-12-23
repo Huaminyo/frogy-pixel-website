@@ -9,6 +9,8 @@ const GAMES: { id: GameId; name: string; art: string; rule: string }[] = [
   { id: 'kart', name: 'Kart Arena', art: '/division-art/02-kart-arena-transparent.gif', rule: 'Steer with arrow keys, WASD, or touch buttons. Collect coins, dodge barriers, survive 30 seconds.' },
 ]
 const STAKES = [50, 100, 250]
+const START_FP = 5000
+const FP_KEY = 'frogy-play-fp-v2'
 const btn = 'rounded-lg bg-lime-400 px-4 py-2.5 font-black text-black transition hover:bg-lime-300 disabled:cursor-not-allowed disabled:opacity-40'
 const ghost = 'rounded-lg border border-neutral-700 bg-neutral-900 px-3 py-2 font-bold text-neutral-100 transition hover:border-lime-400 disabled:opacity-40'
 
@@ -21,19 +23,23 @@ function opponentFor(game: GameId) {
 export default function PlayPage() {
   const [game, setGame] = useState<GameId>('trading')
   const [stake, setStake] = useState(50)
-  const [balance, setBalance] = useState(1000)
+  const [balance, setBalance] = useState(START_FP)
+  const [loaded, setLoaded] = useState(false)
   const [matchId, setMatchId] = useState(0)
   const [playing, setPlaying] = useState(false)
   const [result, setResult] = useState('')
   const settledRef = useRef(0)
 
   useEffect(() => {
-    const saved = Number(localStorage.getItem('frogy-practice-fp'))
-    if (Number.isFinite(saved) && saved >= 0) setBalance(saved)
+    const raw = localStorage.getItem(FP_KEY) ?? localStorage.getItem('frogy-practice-fp')
+    const saved = raw === null ? NaN : Number(raw)
+    // New players and anyone stuck below the largest stake start topped up.
+    setBalance(Number.isFinite(saved) && saved >= 250 ? saved : START_FP)
+    setLoaded(true)
     const q = new URLSearchParams(location.search).get('game')
     if (q === 'aim' || q === 'kart' || q === 'trading') setGame(q)
   }, [])
-  useEffect(() => { localStorage.setItem('frogy-practice-fp', String(balance)) }, [balance])
+  useEffect(() => { if (loaded) localStorage.setItem(FP_KEY, String(balance)) }, [balance, loaded])
 
   const finish = useCallback((score: number, opponent: number, label: string) => {
     if (settledRef.current === matchId) return
@@ -57,22 +63,22 @@ export default function PlayPage() {
   const active = GAMES.find(g => g.id === game)!
   return (
     <main className="min-h-screen bg-neutral-950 text-neutral-100">
-      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+      <div className="mx-auto max-w-6xl px-3 py-4 sm:px-6 sm:py-6">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <a href="/" className="font-black tracking-wide">← FROGY PIXEL</a>
           <div className="rounded-full border border-lime-400/50 px-4 py-1.5 font-black text-lime-300">{balance.toLocaleString()} FP</div>
         </header>
-        <h1 className="mt-8 text-4xl font-black sm:text-6xl">Play. Win FP.</h1>
+        <h1 className="mt-5 text-3xl font-black sm:mt-8 sm:text-6xl">Play. Win FP.</h1>
         <p className="mt-2 max-w-2xl text-neutral-400">Pick a game, stake FP, beat the rival score. Winner payout is 1.9x stake after the 5% 1v1 rake.</p>
 
-        <div className="mt-6 grid gap-3 sm:grid-cols-3">
+        <div className="mt-5 grid grid-cols-3 gap-2 sm:mt-6 sm:gap-3">
           {GAMES.map(g => (
             <button key={g.id} disabled={playing} onClick={() => { setGame(g.id); setResult('') }}
               className={`overflow-hidden rounded-2xl border text-left transition disabled:opacity-60 ${game === g.id ? 'border-lime-400 bg-lime-400/10' : 'border-neutral-800 bg-neutral-900 hover:border-neutral-600'}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={g.art} alt="" className="h-28 w-full object-cover" />
-              <span className="block p-4"><span className="block text-xl font-black">{g.name}</span>
-              <span className="mt-1 block text-sm text-neutral-400">{g.rule}</span></span>
+              <span className="block bg-[radial-gradient(circle_at_center,#22330a,#0a0a0a_75%)] p-1.5 sm:p-3"><img src={g.art} alt="" className="mx-auto aspect-square w-full max-w-36 object-contain [image-rendering:pixelated]" /></span>
+              <span className="block p-2.5 text-center sm:p-4 sm:text-left"><span className="block text-sm font-black leading-tight sm:text-xl">{g.name}</span>
+              <span className="mt-1 hidden text-sm text-neutral-400 sm:block">{g.rule}</span></span>
             </button>
           ))}
         </div>
@@ -80,19 +86,19 @@ export default function PlayPage() {
         <section className="mt-5 rounded-2xl border border-neutral-800 bg-neutral-900/70 p-4 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div><h2 className="text-2xl font-black">{active.name}</h2><p className="text-sm text-neutral-400">{active.rule}</p></div>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="grid w-full grid-cols-3 gap-2 sm:w-auto sm:min-w-80">
               {STAKES.map(s => <button key={s} disabled={playing} onClick={() => setStake(s)}
-                className={stake === s ? btn : ghost}>{s} FP</button>)}
-              <button className={btn} disabled={playing || balance < stake} onClick={start}>
+                className={(stake === s ? btn : ghost) + ' px-2'}>{s} FP</button>)}
+              <button className={btn + ' col-span-3 w-full py-3.5 text-base'} disabled={playing || balance < stake} onClick={start}>
                 {playing ? 'MATCH LIVE' : balance < stake ? 'NOT ENOUGH FP' : `START · STAKE ${stake} FP`}
               </button>
-              {balance < 50 && !playing && <button className={ghost} onClick={() => setBalance(1000)}>Reset 1,000 FP</button>}
+              {balance < 250 && !playing && <button className={ghost + ' col-span-3 w-full'} onClick={() => setBalance(START_FP)}>Top up to {START_FP.toLocaleString()} FP</button>}
             </div>
           </div>
           {result && <p role="status" className="mt-4 rounded-xl border border-lime-400/40 bg-lime-400/10 px-4 py-3 font-black text-lime-200">{result}</p>}
           <div className="mt-5">
             {matchId === 0
-              ? <div className="grid min-h-72 place-items-center rounded-xl bg-black/50 text-center text-neutral-400">Choose your stake and start the match.</div>
+              ? <div className="grid min-h-52 place-items-center rounded-xl bg-black/50 px-4 text-center text-neutral-400 sm:min-h-72">Choose your stake and start the match.</div>
               : game === 'trading' ? <Trading key={matchId} onFinish={finish} />
               : game === 'aim' ? <Aim key={matchId} onFinish={finish} />
               : <Kart key={matchId} onFinish={finish} />}
@@ -210,7 +216,7 @@ function Aim({ onFinish }: { onFinish: Finish }) {
       <span className="rounded-lg bg-lime-400 px-3 py-2 text-black">Combo x{combo}</span>
       <button className={ghost} onClick={end}>Finish now</button>
     </div>
-    <div onClick={miss} className="relative mt-4 h-[420px] cursor-crosshair overflow-hidden rounded-xl bg-[radial-gradient(circle_at_center,#1a2e05,#000_70%)] touch-manipulation select-none">
+    <div onClick={miss} className="relative mt-4 h-[min(420px,62dvh)] min-h-72 cursor-crosshair overflow-hidden rounded-xl bg-[radial-gradient(circle_at_center,#1a2e05,#000_70%)] touch-manipulation select-none">
       <button aria-label="Target" onClick={hit}
         className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-lime-300 bg-lime-400/30 shadow-[0_0_35px_#a3e635] transition-all duration-100"
         style={{ left: `${target.x}%`, top: `${target.y}%`, width: target.size, height: target.size }}>
@@ -298,7 +304,7 @@ function Kart({ onFinish }: { onFinish: Finish }) {
       <span className="rounded-lg bg-black px-3 py-2">Speed {hud.speed} km/h</span>
       <button className={ghost} onClick={end}>Finish now</button>
     </div>
-    <canvas ref={canvasRef} width={720} height={440} className="mt-4 w-full rounded-xl bg-green-950" />
+    <canvas ref={canvasRef} width={720} height={440} className="mt-4 aspect-[720/440] w-full rounded-xl bg-green-950" />
     <div className="mt-3 grid grid-cols-3 gap-2 sm:hidden">
       {([['left', '← Left'], ['boost', 'Boost'], ['right', 'Right →']] as const).map(([k, label]) => (
         <button key={k} className={ghost + ' py-4 touch-none select-none'}
