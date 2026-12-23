@@ -72,7 +72,6 @@ function Footer() {
   return (
     <footer className="site-footer">
       <a className="wordmark footer-wordmark" href="#top"><span className="wordmark-mark" aria-hidden="true">F</span><span>FROGY PIXEL</span></a>
-      <span className="footer-statement">10,000 FROGY PIXEL GIFS / 3 GAMES COMING SOON / WHITELIST 8,150 GAME SLOTS</span>
       <a className="back-top" href="#top">BACK TO TOP ↑</a>
       <nav className="footer-links" aria-label="Official links">
         <a href="https://x.com/frogypixel" target="_blank" rel="noopener noreferrer">X @frogypixel</a>
