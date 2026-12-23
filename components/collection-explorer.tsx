@@ -237,6 +237,7 @@ export function CollectionExplorer() {
         <div className="section-heading split-heading">
           <div>
             <h2 id="collection-title">Collection</h2>
+            <p className="section-intro">10,000 animated GIF NFTs.</p>
           </div>
         </div>
 
@@ -395,22 +396,6 @@ export function CollectionExplorer() {
               document.body,
             ) : null}
 
-            <section className="collection-rarity" aria-labelledby="collection-rarity-title">
-              <div className="collection-rarity-heading">
-                <div>
-                  <h3 id="collection-rarity-title">Rarity allocation</h3>
-                </div>
-                <strong className="mono">{collection.total.toLocaleString('en-US')}<small>INDEX TOTAL</small></strong>
-              </div>
-              <div className="rarity-allocation-wrap">
-                <table className="rarity-allocation-table">
-                  <caption className="sr-only">Frogy Pixel rarity counts calculated from the collection.</caption>
-                  <thead><tr><th scope="col">RARITY TIER</th><th scope="col" className="numeric">INDEX COUNT</th></tr></thead>
-                  <tbody>{collection.rarities.map((rarity) => <tr key={rarity}><th scope="row">{rarity}</th><td className="numeric">{collection.filterCounts.All[rarity].toLocaleString('en-US')}</td></tr>)}</tbody>
-                  <tfoot><tr><th scope="row">TOTAL INDEXED</th><td className="numeric">{collection.total.toLocaleString('en-US')}</td></tr></tfoot>
-                </table>
-              </div>
-            </section>
           </>
         )}
       </div>

@@ -39,7 +39,7 @@ function Footer() {
 
 export default function FrogHub() {
   useEffect(() => {
-    const ids = ['top', 'divisions', 'packs', 'collection', 'rules']
+    const ids = ['top', 'divisions', 'packs', 'collection', 'allocation']
     let userScrolled = false
     const markScrolled = () => { userScrolled = true }
     window.addEventListener('wheel', markScrolled, { passive: true })
@@ -48,7 +48,7 @@ export default function FrogHub() {
       const hash = window.location.hash.slice(1)
       if (ids.includes(hash)) document.getElementById(hash)?.scrollIntoView({ block: 'start' })
     }
-    // Direct links to lower sections (#rules) must survive async
+    // Direct links to lower sections (#allocation) must survive async
     // content (collection index, stats) expanding the page after first paint.
     scrollToHash()
     const timers = [100, 400, 1000, 2000].map((ms) =>

@@ -1,5 +1,5 @@
 'use client'
-// Frogy Pixel Sepolia staging. Test FP, simulated quest/match, real testnet mint.
+// Frogy Pixel Sepolia staging. Test virtual USD, simulated quest/match, real testnet mint.
 // No real funds, no seed phrase, never enter a private key here.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -61,7 +61,7 @@ export default function TestnetPage() {
         body: JSON.stringify({ action: 'state', wallet: w, signature }) })
       const data = await res.json()
       if (data.error) say(data.error)
-      else { setFp(data.fp); say(`Connected. Test FP balance ${data.fp}. Grant 30,000 test FP applied once.`) }
+      else { setFp(data.fp); say(`Connected. Test virtual USD balance ${data.fp}. Grant 30,000 test virtual USD applied once.`) }
     } catch { say('Connect or signature cancelled.') }
     setBusy(false)
   }
@@ -70,7 +70,7 @@ export default function TestnetPage() {
     setBusy(true)
     const data = await api(action, extra)
     if (data.error) { if (action === 'quest') setQuestDone(true); say(data.error) }
-    else if (action === 'quest') { setQuestDone(true); say(`Simulated quest claimed. +${data.reward} test FP.`) }
+    else if (action === 'quest') { setQuestDone(true); say(`Simulated quest claimed. +${data.reward} test virtual USD.`) }
     else if (action === 'match') say(`${data.game} simulated match stake ${data.stake}: ${data.win ? `win, payout ${data.payout}` : 'loss'}.`)
     const state = await api('state'); if (!state.error) setFp(state.fp)
     setBusy(false)
@@ -80,7 +80,7 @@ export default function TestnetPage() {
   async function redeemAndClaim(tier: number) {
     if (REDEEM_PAUSED) { say('Pack redeem is paused until the Sepolia contract is redeployed for 1 NFT per pack.'); return }
     if (busyRef.current) return
-    if (!window.confirm(`Redeem ${TIERS[tier]} pack for ${COSTS[tier].toLocaleString('en-US')} test FP? This burns test FP once.`)) return
+    if (!window.confirm(`Redeem ${TIERS[tier]} pack for ${COSTS[tier].toLocaleString('en-US')} test virtual USD? This spends test virtual USD once.`)) return
     busyRef.current = true
     setBusy(true); setPack(null)
     const v = await api('redeem', { tier })
@@ -161,7 +161,7 @@ export default function TestnetPage() {
   return (
     <main className="mx-auto max-w-3xl bg-neutral-950 p-6 text-neutral-100"><style>{`@keyframes frogyFloat{0%,100%{transform:translate3d(0,0,0) rotate(-.4deg)}50%{transform:translate3d(0,-8px,0) rotate(.4deg)}}.frogy-float{animation:frogyFloat 3.2s ease-in-out infinite;will-change:transform}@media (prefers-reduced-motion:reduce){.frogy-float{animation:none}}`}</style>
       <h1 className="text-3xl font-black">Frogy Pixel Testnet</h1><p role="status" className="mt-3 rounded-lg border-2 border-amber-300 bg-amber-300 px-4 py-3 text-center text-base font-black uppercase tracking-wide text-black">Redeem paused · contract redeploy pending</p>
-      <p className="mt-2 text-neutral-400">Ethereum Sepolia staging, chain 11155111. Not Base Sepolia. Test FP only. Quest and match are
+      <p className="mt-2 text-neutral-400">Ethereum Sepolia staging, chain 11155111. Not Base Sepolia. Test virtual USD only. Quest and match are
         simulations. Pack claim mints real testnet NFTs. Never share your seed phrase.</p>
       <p className="mt-2 text-sm">Contract {CONTRACT} ·{' '}
         <a className="text-lime-400 underline" href={`https://sepolia.etherscan.io/address/${CONTRACT}`}>Etherscan</a> ·{' '}
@@ -171,14 +171,14 @@ export default function TestnetPage() {
       <section className="mt-6 rounded border border-neutral-800 p-4 text-sm leading-6">
         <p><b>How staging works</b></p>
         <p>Connect on Sepolia (chain 11155111) and sign the login message. You get a one time
-          grant of 30,000 test FP. Simulated daily quest pays 130 test FP. Simulated matches
-          in Trading, Aim Trainer, and Kart Arena stake 50, 100, or 250 test FP.</p>
+          grant of 30,000 test virtual USD. Simulated daily quest pays 130 test virtual USD. Simulated matches
+          in Trading, Aim Trainer, and Kart Arena stake 50, 100, or 250 test virtual USD.</p>
         <p>Each pack holds 1 NFT, guaranteed at least the pack rarity. Prices and odds are
           being recalculated for single-NFT packs; the old staging costs are not final.
           Pack redeem and claim are paused until the Sepolia contract is redeployed for
           1 NFT per pack, because the live staging contract still mints 5. Preview opening
           below is a demo only. Mythic release is pending final decision and Mythic is not sold as a pack tier. Claim fee was 0.001 Sepolia ETH plus gas in staging.
-          Test FP has no value and cannot be withdrawn.</p>
+          Test virtual USD has no value and cannot be withdrawn.</p>
         <p>Example reveal: token 11 metadata and GIF are public at{' '}
           <a className="text-lime-400 underline" href="https://cdn.jsdelivr.net/gh/Huaminyo/frogy-pixel-website@main/public/testnet-metadata/11.json">metadata JSON</a>.</p>
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -186,21 +186,21 @@ export default function TestnetPage() {
           src="https://cdn.jsdelivr.net/gh/Huaminyo/frogy-pixel-assets@main/images/11.gif" />
       </section>
 
-      <section className="mt-8"><h2 className="text-xl font-bold">Pack preview <span className="ml-1 rounded-full border border-amber-300 px-2 py-0.5 align-middle text-xs font-black uppercase tracking-wide text-amber-300">Preview demo</span></h2><p className="mt-1 text-sm text-neutral-400">Demo only. Each opening shows a random Frogy of that pack rarity, never repeated in this session. No FP is burned and no NFT is minted.</p><div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">{TIERS.map((t,i)=><button key={t} onClick={()=>openPreview(i)} className="group text-center"><span className="frogy-float relative block" style={{animationDelay:`${i*0.35}s`}}><img alt={`${t} Frogy Pixel pack, 1 card`} src={`/packs/${t.toLowerCase()}.webp`} className="aspect-[448/694] w-full object-contain transition duration-300 group-hover:-translate-y-2 group-hover:rotate-1" style={{filter:`drop-shadow(0 18px 28px ${TIER_GLOW[i]}55)`}}/></span><span className="mt-2 block text-center leading-tight"><span className="block text-[15px] font-extrabold tracking-wide" style={{color:TIER_GLOW[i]}}>{t}</span><span className="mt-0.5 block text-[13px] font-semibold text-neutral-300">1 card · tap to open</span></span></button>)}</div></section>
+      <section className="mt-8"><h2 className="text-xl font-bold">Pack preview <span className="ml-1 rounded-full border border-amber-300 px-2 py-0.5 align-middle text-xs font-black uppercase tracking-wide text-amber-300">Preview demo</span></h2><p className="mt-1 text-sm text-neutral-400">Demo only. Each opening shows a random Frogy of that pack rarity, never repeated in this session. No virtual USD is spent and no NFT is minted.</p><div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">{TIERS.map((t,i)=><button key={t} onClick={()=>openPreview(i)} className="group text-center"><span className="frogy-float relative block" style={{animationDelay:`${i*0.35}s`}}><img alt={`${t} Frogy Pixel pack, 1 card`} src={`/packs/${t.toLowerCase()}.webp`} className="aspect-[448/694] w-full object-contain transition duration-300 group-hover:-translate-y-2 group-hover:rotate-1" style={{filter:`drop-shadow(0 18px 28px ${TIER_GLOW[i]}55)`}}/></span><span className="mt-2 block text-center leading-tight"><span className="block text-[15px] font-extrabold tracking-wide" style={{color:TIER_GLOW[i]}}>{t}</span><span className="mt-0.5 block text-[13px] font-semibold text-neutral-300">1 card · tap to open</span></span></button>)}</div></section>
       {!wallet
         ? <button className={`${btn} mt-6`} disabled={busy} onClick={connect}>Connect wallet on Sepolia</button>
-        : <p className="mt-6">Wallet {wallet}<br />Test FP: <b>{fp ?? '…'}</b></p>}
+        : <p className="mt-6">Wallet {wallet}<br />Test virtual USD: <b>{fp ?? '…'}</b></p>}
 
       {wallet && <>
         <h2 className="mt-8 text-xl font-bold">Simulated quest</h2>
         <button className={`${btn} mt-2`} disabled={busy || questDone} onClick={() => act('quest')}>
-          {questDone ? 'Daily quest claimed today' : 'Claim simulated daily quest +130 FP'}</button>
+          {questDone ? 'Daily quest claimed today' : 'Claim simulated daily quest +$130'}</button>
 
         <h2 className="mt-8 text-xl font-bold">Simulated matches</h2>
         <div className="mt-2 flex flex-wrap gap-2">
           {GAMES.map(g => [50, 100, 250].map(stake =>
             <button key={g + stake} className={btn} disabled={busy}
-              onClick={() => act('match', { game: g, stake })}>{g} · {stake} FP</button>))}
+              onClick={() => act('match', { game: g, stake })}>{g} · ${stake}</button>))}
         </div>
 
         <h2 className="mt-8 text-xl font-bold">Open a pack</h2>
@@ -210,7 +210,7 @@ export default function TestnetPage() {
         <div className="mt-2 flex flex-wrap gap-2">
           {TIERS.map((t, i) =>
             <button key={t} className={btn} disabled={busy || REDEEM_PAUSED} onClick={() => redeemAndClaim(i)}>
-              {REDEEM_PAUSED ? `${t} pack · 1 NFT · redeploy pending` : busy ? 'Processing…' : `${t} pack · ${COSTS[i].toLocaleString('en-US')} test FP`}</button>)}
+              {REDEEM_PAUSED ? `${t} pack · 1 NFT · redeploy pending` : busy ? 'Processing…' : `${t} pack · ${COSTS[i].toLocaleString('en-US')} test virtual USD`}</button>)}
         </div>
       </>}
 

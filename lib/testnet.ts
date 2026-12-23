@@ -1,6 +1,6 @@
-// Frogy Pixel Sepolia staging backend. Test FP only, simulated quest/match.
+// Frogy Pixel Sepolia staging backend. Test virtual USD only, simulated quest/match.
 // Tables are prefixed testnet_ and never touch production whitelist/agent data.
-// Real FP prices / claim fee are NOT final and are not published here; the
+// Real virtual USD prices / claim fee are NOT final and are not published here; the
 // numbers below are staging test values only.
 import { sql } from 'drizzle-orm'
 import { keccak256, encodeAbiParameters, recoverMessageAddress, type Address, type Hex } from 'viem'
@@ -58,7 +58,7 @@ export async function getState(walletRaw: string) {
   const wallet = walletRaw.toLowerCase()
   await db.execute(sql`INSERT INTO testnet_players (wallet) VALUES (${wallet})
     ON CONFLICT (wallet) DO NOTHING`)
-  // one-time 30,000 test FP grant for staging testers
+  // one-time 30,000 test virtual USD grant for staging testers
   const grant = await db.execute(sql`UPDATE testnet_players
     SET fp = fp + ${TEST_GRANT_FP}, granted = true
     WHERE wallet = ${wallet} AND granted = false RETURNING fp`)
@@ -91,10 +91,10 @@ export async function matchSim(walletRaw: string, game: string, stake: number) {
   await ensureTables()
   const wallet = walletRaw.toLowerCase()
   if (!['Trading', 'Aim Trainer', 'Kart Arena'].includes(game)) return { ok: false, error: 'Unknown game.' }
-  if (![50, 100, 250].includes(stake)) return { ok: false, error: 'Stake must be 50, 100 or 250 test FP.' }
+  if (![50, 100, 250].includes(stake)) return { ok: false, error: 'Stake must be 50, 100 or 250 test virtual USD.' }
   const debit = await db.execute(sql`UPDATE testnet_players SET fp = fp - ${stake}
     WHERE wallet = ${wallet} AND fp >= ${stake} RETURNING fp`)
-  if (!(debit as { rows?: unknown[] }).rows?.length) return { ok: false, error: 'Not enough test FP.' }
+  if (!(debit as { rows?: unknown[] }).rows?.length) return { ok: false, error: 'Not enough test virtual USD.' }
   const win = Math.random() < 0.5
   const payout = win ? Math.floor(stake * 2 * 0.95) : 0 // 5% rake, simulated
   if (payout) await db.execute(sql`UPDATE testnet_players SET fp = fp + ${payout} WHERE wallet = ${wallet}`)
@@ -127,7 +127,7 @@ export async function redeemPack(walletRaw: string, tier: number) {
   const cost = TEST_PACK_COSTS[tier]
   const debit = await db.execute(sql`UPDATE testnet_players SET fp = fp - ${cost}
     WHERE wallet = ${wallet} AND fp >= ${cost} RETURNING fp`)
-  if (!(debit as { rows?: unknown[] }).rows?.length) return { ok: false, error: 'Not enough test FP.' }
+  if (!(debit as { rows?: unknown[] }).rows?.length) return { ok: false, error: 'Not enough test virtual USD.' }
   try {
     const reserved = new Set<number>()
     const vrows = (await db.execute(sql`SELECT token_ids FROM testnet_vouchers`) as
@@ -162,6 +162,6 @@ export async function redeemPack(walletRaw: string, tier: number) {
       claimFeeEth: '0.001' }
   } catch (e) {
     await db.execute(sql`UPDATE testnet_players SET fp = fp + ${cost} WHERE wallet = ${wallet}`)
-    return { ok: false, error: e instanceof Error ? e.message : 'Redeem failed, test FP refunded.' }
+    return { ok: false, error: e instanceof Error ? e.message : 'Redeem failed, test virtual USD refunded.' }
   }
 }

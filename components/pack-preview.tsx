@@ -6,6 +6,7 @@ import { PREVIEW_RARITY_PACKED } from '@/lib/preview-rarity'
 
 const TIERS = ['Common', 'Rare', 'Epic', 'Legendary']
 const TIER_GLOW = ['#a3e635', '#38bdf8', '#c084fc', '#facc15']
+const TIER_PRICES = ['$1,500', '$4,000', '$10,000', '$25,000']
 
 export function PackPreview() {
   const [stage, setStage] = useState<'idle'|'sealed'|'tearing'|'revealing'>('idle')
@@ -80,7 +81,7 @@ Open a pack
             </span>
             <span className="mt-2 block text-center leading-tight">
               <span className="block text-[15px] font-extrabold tracking-wide" style={{ color: TIER_GLOW[i] }}>{t}</span>
-              <span className="mt-0.5 block text-[13px] font-semibold text-neutral-300">1 card · tap to open</span>
+              <span className="mt-0.5 block text-[13px] font-semibold text-neutral-300">{TIER_PRICES[i]} virtual USD · 1 NFT</span>
             </span>
           </button>
         ))}
