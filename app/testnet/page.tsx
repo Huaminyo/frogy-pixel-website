@@ -132,13 +132,13 @@ export default function TestnetPage() {
     setStage('tearing')
     timersRef.current.push(setTimeout(() => {
       setStage('revealing')
-      timersRef.current.push(setTimeout(() => setShown(1), 450))
-    }, 1100))
+      timersRef.current.push(setTimeout(() => setShown(1), 700))
+    }, 950))
   }
 
   const btn = 'rounded bg-lime-400 px-4 py-2 font-bold text-black disabled:opacity-40'
   return (
-    <main className="mx-auto max-w-3xl bg-neutral-950 p-6 text-neutral-100">
+    <main className="mx-auto max-w-3xl bg-neutral-950 p-6 text-neutral-100"><style>{`@keyframes frogyFloat{0%,100%{transform:translate3d(0,0,0) rotate(-.4deg)}50%{transform:translate3d(0,-8px,0) rotate(.4deg)}}.frogy-float{animation:frogyFloat 3.2s ease-in-out infinite;will-change:transform}@media (prefers-reduced-motion:reduce){.frogy-float{animation:none}}`}</style>
       <h1 className="text-3xl font-black">Frogy Pixel Testnet</h1>
       <p className="mt-2 text-neutral-400">Sepolia staging. Test FP only. Quest and match are
         simulations. Pack claim mints real testnet NFTs. Never share your seed phrase.</p>
@@ -165,7 +165,7 @@ export default function TestnetPage() {
           src="https://cdn.jsdelivr.net/gh/Huaminyo/frogy-pixel-assets@main/images/11.gif" />
       </section>
 
-      <section className="mt-8"><h2 className="text-xl font-bold">Pack preview <span className="ml-1 rounded-full border border-amber-300 px-2 py-0.5 align-middle text-xs font-black uppercase tracking-wide text-amber-300">Preview demo</span></h2><p className="mt-1 text-sm text-neutral-400">Demo only. No FP is burned and no NFT is minted.</p><div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">{TIERS.map((t,i)=><button key={t} onClick={()=>openPreview(i)} className="group text-left"><span className="relative block overflow-hidden rounded-xl bg-neutral-900" style={{boxShadow:`0 0 35px ${TIER_GLOW[i]}55`}}><img alt={`${t} Frogy Pixel pack, 1 card`} src={`/packs/${t.toLowerCase()}.webp`} className="aspect-[4/7] w-full object-cover transition duration-300 group-hover:-translate-y-2 group-hover:rotate-1"/><span className="absolute bottom-[15%] left-1/2 w-[52%] -translate-x-1/2 rounded border bg-black px-1 py-1 text-center text-[11px] font-black leading-tight sm:text-xs" style={{borderColor:TIER_GLOW[i],color:TIER_GLOW[i]}}>1 CARD<span className="block text-[8px] font-bold text-white">PER PACK</span></span><span className="absolute bottom-[4.6%] left-[6%] bg-black px-1 text-[7px] font-bold text-neutral-300">1 CARD · © FROGY PIXEL</span></span><span className="mt-1 block text-sm font-bold">{t} · tap to open</span></button>)}</div></section>
+      <section className="mt-8"><h2 className="text-xl font-bold">Pack preview <span className="ml-1 rounded-full border border-amber-300 px-2 py-0.5 align-middle text-xs font-black uppercase tracking-wide text-amber-300">Preview demo</span></h2><p className="mt-1 text-sm text-neutral-400">Demo only. No FP is burned and no NFT is minted.</p><div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">{TIERS.map((t,i)=><button key={t} onClick={()=>openPreview(i)} className="group text-left"><span className="frogy-float relative block overflow-hidden rounded-xl bg-neutral-900" style={{animationDelay:`${i*0.35}s`,boxShadow:`0 0 35px ${TIER_GLOW[i]}55`}}><img alt={`${t} Frogy Pixel pack, 1 card`} src={`/packs/${t.toLowerCase()}.webp`} className="aspect-[4/7] w-full object-cover transition duration-300 group-hover:-translate-y-2 group-hover:rotate-1"/><span className="absolute bottom-[15%] left-1/2 w-[52%] -translate-x-1/2 rounded border bg-black px-1 py-1 text-center text-[11px] font-black leading-tight sm:text-xs" style={{borderColor:TIER_GLOW[i],color:TIER_GLOW[i]}}>1 CARD<span className="block text-[8px] font-bold text-white">PER PACK</span></span><span className="absolute bottom-[4.6%] left-[6%] bg-black px-1 text-[7px] font-bold text-neutral-300">1 CARD · © FROGY PIXEL</span></span><span className="mt-1 block text-sm font-bold">{t} · tap to open</span></button>)}</div></section>
       {!wallet
         ? <button className={`${btn} mt-6`} disabled={busy} onClick={connect}>Connect wallet on Sepolia</button>
         : <p className="mt-6">Wallet {wallet}<br />Test FP: <b>{fp ?? '…'}</b></p>}
@@ -193,7 +193,17 @@ export default function TestnetPage() {
         </div>
       </>}
 
-      {pack && stage!=='idle' && <div role="dialog" aria-modal="true" aria-label={`${TIERS[packTier]} pack opening`} className="fixed inset-0 z-50 overflow-y-auto bg-black p-4 pb-10 pt-[max(1rem,env(safe-area-inset-top))] text-center text-neutral-100 backdrop-blur-none"><style>{`@keyframes tear{0%{transform:scale(1) rotate(0)}35%{transform:scale(1.04) rotate(-2deg)}70%{clip-path:inset(0 0 45% 0);transform:translateY(-35px) rotate(4deg);opacity:1}100%{clip-path:inset(0 0 100% 0);transform:translateY(-90px) rotate(8deg);opacity:0}}@keyframes pop{from{opacity:0;transform:translateY(50px) scale(.7) rotateY(90deg)}to{opacity:1;transform:none}}@keyframes packGlow{0%,100%{filter:drop-shadow(0 0 18px var(--pack-glow))}50%{filter:drop-shadow(0 0 55px var(--pack-glow))}}`}</style>
+      {pack && stage!=='idle' && <div role="dialog" aria-modal="true" aria-label={`${TIERS[packTier]} pack opening`} className="fixed inset-0 z-50 overflow-y-auto bg-black p-4 pb-10 pt-[max(1rem,env(safe-area-inset-top))] text-center text-neutral-100 backdrop-blur-none"><style>{`
+@keyframes packFloat{0%,100%{transform:translate3d(0,0,0) rotate(-.5deg)}50%{transform:translate3d(0,-10px,0) rotate(.5deg)}}
+@keyframes glowPulse{0%,100%{opacity:.45;transform:scale(.92)}50%{opacity:.9;transform:scale(1.05)}}
+@keyframes tearTop{0%{transform:translate3d(0,0,0) rotate(0);opacity:1}22%{transform:translate3d(0,6px,0) scale(.985,1.01);opacity:1}100%{transform:translate3d(-14px,-46%,0) rotate(-7deg);opacity:0}}
+@keyframes tearBottom{0%{transform:translate3d(0,0,0) rotate(0);opacity:1}22%{transform:translate3d(0,-4px,0) scale(1.01,.99);opacity:1}100%{transform:translate3d(16px,38%,0) rotate(5deg);opacity:0}}
+@keyframes burst{0%{opacity:0;transform:scale(.35)}35%{opacity:1}100%{opacity:0;transform:scale(1.7)}}
+@keyframes flipIn{0%{opacity:0;transform:perspective(900px) translate3d(0,56px,0) rotateY(92deg) scale(.82)}55%{opacity:1;transform:perspective(900px) translate3d(0,-8px,0) rotateY(-10deg) scale(1.03)}78%{transform:perspective(900px) translate3d(0,3px,0) rotateY(4deg) scale(.995)}100%{opacity:1;transform:perspective(900px) translate3d(0,0,0) rotateY(0) scale(1)}}
+@keyframes shine{0%{transform:translateX(-130%) skewX(-18deg)}100%{transform:translateX(230%) skewX(-18deg)}}
+.pack-anim{will-change:transform,opacity;transform:translateZ(0);backface-visibility:hidden}
+@media (prefers-reduced-motion:reduce){.pack-anim{animation:none!important;transition:none!important}}
+`}</style>
         <div className="mx-auto flex max-w-5xl items-start justify-between gap-3">
           <button type="button" onClick={() => closePack()} className="rounded-full border border-neutral-600 bg-neutral-900 px-4 py-2 text-sm font-bold">← Back</button>
           <div className="min-w-0 flex-1 px-1 pt-1">
@@ -203,19 +213,23 @@ export default function TestnetPage() {
           <button type="button" aria-label="Close pack" onClick={() => closePack()} className="rounded-full border border-neutral-600 bg-neutral-900 px-4 py-2 text-sm font-bold">Close ×</button>
         </div>
         {(stage==='sealed' || stage==='tearing') && <div className="mx-auto mt-4 w-[min(92vw,calc(68vh*4/7))]">
-          <button type="button" disabled={stage==='tearing'} onClick={tearOpen} className="block w-full disabled:cursor-wait">
-            <span className="relative block aspect-[4/7] w-full overflow-hidden rounded-2xl border bg-neutral-900" style={{borderColor:TIER_GLOW[packTier], ['--pack-glow']: TIER_GLOW[packTier], animation: stage==='sealed' ? 'packGlow 1.6s infinite' : undefined} as import('react').CSSProperties}>
+          <button type="button" disabled={stage==='tearing'} onClick={tearOpen} className="pack-anim block w-full touch-manipulation transition-transform duration-150 ease-out active:scale-[.96] disabled:cursor-wait">
+            <span className="pack-anim relative block aspect-[4/7] w-full" style={{animation: stage==='sealed' ? 'packFloat 3.2s ease-in-out infinite' : undefined}}>
+              <span aria-hidden className="pack-anim absolute -inset-6 rounded-full" style={{background:`radial-gradient(circle, ${TIER_GLOW[packTier]}66 0%, transparent 65%)`,animation: stage==='tearing' ? 'burst .95s cubic-bezier(.16,1,.3,1) forwards' : 'glowPulse 2.4s ease-in-out infinite'}} />
+              <span className="relative block h-full w-full overflow-hidden rounded-2xl border bg-neutral-900" style={{borderColor:TIER_GLOW[packTier],boxShadow:`0 24px 60px ${TIER_GLOW[packTier]}44`}}>
               {!packLoaded && <span className="absolute inset-0 grid animate-pulse place-items-center bg-neutral-900 text-sm font-black tracking-widest text-neutral-400">LOADING PACK…</span>}
-              <img alt={`${TIERS[packTier]} sealed pack, 1 card`} src={`/packs/${TIERS[packTier].toLowerCase()}.webp`} onLoad={()=>setPackLoaded(true)} className={`h-full w-full object-cover transition-opacity duration-300 ${packLoaded ? 'opacity-100' : 'opacity-0'}`} style={{animation: stage==='tearing' ? 'tear 1.1s forwards' : undefined}} />
-              <span className="absolute bottom-[15%] left-1/2 w-[52%] -translate-x-1/2 rounded border-2 bg-black px-2 py-1.5 text-center text-base font-black leading-tight sm:text-xl" style={{borderColor:TIER_GLOW[packTier],color:TIER_GLOW[packTier]}}>1 CARD<span className="block text-[10px] font-bold tracking-widest text-white">PER PACK</span></span>
-              <span className="absolute bottom-[4.6%] left-[6%] bg-black px-1 text-[8px] font-bold text-neutral-300 sm:text-[10px]">1 CARD · © FROGY PIXEL</span>
+              {(['top','bottom'] as const).map(half=><img key={half} alt={half==='top'?`${TIERS[packTier]} sealed pack, 1 card`:''} aria-hidden={half==='bottom'} src={`/packs/${TIERS[packTier].toLowerCase()}.webp`} onLoad={()=>setPackLoaded(true)} className={`pack-anim absolute inset-0 h-full w-full object-cover transition-opacity duration-300 ${packLoaded ? 'opacity-100' : 'opacity-0'}`} style={{clipPath:half==='top'?'polygon(0 0,100% 0,100% 47%,92% 50%,84% 47%,76% 51%,68% 47%,60% 50%,52% 47%,44% 51%,36% 47%,28% 50%,20% 47%,12% 51%,0 48%)':'polygon(0 48%,12% 51%,20% 47%,28% 50%,36% 47%,44% 51%,52% 47%,60% 50%,68% 47%,76% 51%,84% 47%,92% 50%,100% 47%,100% 100%,0 100%)',animation:stage==='tearing'?`${half==='top'?'tearTop':'tearBottom'} .95s cubic-bezier(.22,.9,.28,1) forwards`:undefined}} />)}
+              {stage==='sealed'&&<span aria-hidden className="pack-anim pointer-events-none absolute inset-y-0 w-1/3 bg-white/15 blur-md" style={{animation:'shine 2.8s ease-in-out infinite'}} />}
+              <span className={`absolute bottom-[15%] left-1/2 w-[52%] -translate-x-1/2 rounded border-2 bg-black px-2 py-1.5 text-center text-base font-black leading-tight transition-opacity duration-200 sm:text-xl ${stage==='tearing'?'opacity-0':'opacity-100'}`} style={{borderColor:TIER_GLOW[packTier],color:TIER_GLOW[packTier]}}>1 CARD<span className="block text-[10px] font-bold tracking-widest text-white">PER PACK</span></span>
+              <span className={`absolute bottom-[4.6%] left-[6%] bg-black px-1 text-[8px] font-bold text-neutral-300 transition-opacity duration-200 sm:text-[10px] ${stage==='tearing'?'opacity-0':'opacity-100'}`}>1 CARD · © FROGY PIXEL</span>
+              </span>
             </span>
             <span className="mt-3 block font-black" style={{color:TIER_GLOW[packTier]}}>{stage==='sealed' ? 'TAP TO TEAR OPEN' : 'OPENING…'}</span>
           </button>
         </div>}
         <div className={`mx-auto mt-6 grid max-w-sm grid-cols-1 gap-3 ${stage==='revealing'?'':'hidden'}`}>
           {pack.tokenIds.map((id, i) => (
-            <figure key={id} className="rounded-xl border bg-neutral-900 p-2 text-center" style={{animation:'pop .55s both',display:i<shown?'block':'none',borderColor:TIER_GLOW[packTier],boxShadow:`0 0 30px ${TIER_GLOW[packTier]}55`}}>
+            <figure key={id} className="pack-anim rounded-xl border bg-neutral-900 p-2 text-center" style={{animation:'flipIn .8s cubic-bezier(.16,1,.3,1) both',display:stage==='revealing'?'block':'none',borderColor:TIER_GLOW[packTier],boxShadow:`0 0 30px ${TIER_GLOW[packTier]}55`}}>
               <span className="relative block aspect-square w-full overflow-hidden rounded-lg border border-dashed border-neutral-700 bg-neutral-950">
                 {!loadedIds[id] && <span className="absolute inset-0 grid animate-pulse place-items-center px-2 text-xs font-bold text-neutral-400">Loading #{id}…</span>}
                 <img alt={`Frogy Pixel #${id}`} loading="eager" decoding="async" onLoad={()=>setLoadedIds(r=>({...r,[id]:true}))}
