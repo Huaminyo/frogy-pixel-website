@@ -72,6 +72,7 @@ export function CollectionExplorer() {
   const [tokenSearch, setTokenSearch] = useState('')
   const [searchError, setSearchError] = useState('')
   const [traits, setTraits] = useState<{ trait_type: string; value: string | number }[] | null>(null)
+  const [traitsError, setTraitsError] = useState(false)
   const [selectedTokenId, setSelectedTokenId] = useState<number | null>(null)
   const [isClosing, setIsClosing] = useState(false)
   const dialogRef = useRef<HTMLDivElement>(null)
@@ -162,7 +163,7 @@ export function CollectionExplorer() {
         return
       }
       if (event.key !== 'Tab' || !dialogRef.current) return
-      const focusable = Array.from(dialogRef.current.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'))
+      const focusable = Array.from(dialogRef.current.querySelectorAll<HTMLElement>('button:not(:disabled), a[href]'))
       const first = focusable[0]
       const last = focusable[focusable.length - 1]
       if (!first || !last) return
@@ -186,13 +187,13 @@ export function CollectionExplorer() {
   }, [slideCount])
 
   useEffect(() => {
-    setTraits(null)
+    setTraits(null); setTraitsError(false)
     if (!selectedTokenId) return
     let live = true
     fetch(`https://cdn.jsdelivr.net/gh/Huaminyo/frogy-pixel-website@main/public/testnet-metadata/${selectedTokenId}.json`)
-      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json() })
       .then((d) => { if (live && d?.attributes) setTraits(d.attributes) })
-      .catch(() => {})
+      .catch(() => { if (live) setTraitsError(true) })
     return () => { live = false }
   }, [selectedTokenId])
 
@@ -376,17 +377,21 @@ export function CollectionExplorer() {
                       </dl>
                       {traits ? (
                         <dl className="nft-detail-facts" aria-label="Token traits">
-                          {traits.filter((t) => !['Category', 'Tier'].includes(t.trait_type)).map((t) => (
-                            <div key={t.trait_type}><dt>{t.trait_type.toUpperCase()}</dt><dd>{String(t.value)}</dd></div>
-                          ))}
+                          {['Background','Skin','Eyes','Mouth','Chain','Earring','Face','Body','Pose','Gaze','Outfit Tone','Rarity Score','Rarity Rank']
+                            .map((name) => traits.find((t) => t.trait_type === name))
+                            .filter((t): t is { trait_type: string; value: string | number } => Boolean(t))
+                            .map((t) => (
+                              <div key={t.trait_type}><dt>{t.trait_type.toUpperCase()}</dt>
+                                <dd>{t.trait_type === 'Rarity Rank' && typeof t.value === 'number'
+                                  ? `#${t.value.toLocaleString('en-US')} of 10,000` : String(t.value)}</dd></div>
+                            ))}
                         </dl>
-                      ) : <p className="nft-detail-description">Loading traits…</p>}
-                      <p className="nft-detail-description">
-                        <a href={`https://cdn.jsdelivr.net/gh/Huaminyo/frogy-pixel-website@main/public/testnet-metadata/${selectedToken.token}.json`} target="_blank" rel="noopener noreferrer">Metadata JSON</a>
-                        {' · '}
-                        <a href="https://sepolia.etherscan.io/address/0x11fb19f6fA8602f9ADAffC3C6E50Bae626Aa6d0d" target="_blank" rel="noopener noreferrer">Sepolia staging contract</a>
-                        {' · Owner shows on Etherscan after a testnet claim. Mainnet is not deployed.'}
-                      </p>
+                      ) : <p className="nft-detail-description">{traitsError ? 'Traits could not be loaded. Open the metadata JSON below.' : 'Loading traits…'}</p>}
+                      <div className="nft-detail-links">
+                        <a href={`https://cdn.jsdelivr.net/gh/Huaminyo/frogy-pixel-website@main/public/testnet-metadata/${selectedToken.token}.json`} target="_blank" rel="noopener noreferrer">METADATA JSON ↗</a>
+                        <a href="https://sepolia.etherscan.io/address/0x11fb19f6fA8602f9ADAffC3C6E50Bae626Aa6d0d" target="_blank" rel="noopener noreferrer">SEPOLIA CONTRACT ↗</a>
+                      </div>
+                      <p className="nft-detail-description">Owner shows on Etherscan after a testnet claim. Mainnet is not deployed.</p>
                     </div>
                   </div>
                   <nav className="nft-detail-navigation" aria-label="Token navigation">

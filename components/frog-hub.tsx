@@ -87,16 +87,34 @@ function Footer() {
 
 export default function FrogHub() {
   useEffect(() => {
-    const ids = ['top', 'whitelist', 'divisions', 'collection', 'agents', 'rules']
-    const hash = window.location.hash.slice(1)
-    if (ids.includes(hash)) document.getElementById(hash)?.scrollIntoView()
+    const ids = ['top', 'whitelist', 'divisions', 'packs', 'collection', 'agents', 'rules']
+    let userScrolled = false
+    const markScrolled = () => { userScrolled = true }
+    window.addEventListener('wheel', markScrolled, { passive: true })
+    window.addEventListener('touchmove', markScrolled, { passive: true })
+    const scrollToHash = () => {
+      const hash = window.location.hash.slice(1)
+      if (ids.includes(hash)) document.getElementById(hash)?.scrollIntoView({ block: 'start' })
+    }
+    // Direct links to lower sections (#agents, #rules) must survive async
+    // content (collection index, stats) expanding the page after first paint.
+    scrollToHash()
+    const timers = [100, 400, 1000, 2000].map((ms) =>
+      window.setTimeout(() => { if (!userScrolled) scrollToHash() }, ms))
+    window.addEventListener('hashchange', scrollToHash)
     const observer = new IntersectionObserver((entries) => {
       for (const e of entries) {
-        if (e.isIntersecting) history.replaceState(null, '', `#${e.target.id}`)
+        if (e.isIntersecting && userScrolled) history.replaceState(null, '', `#${e.target.id}`)
       }
     }, { rootMargin: '-40% 0px -55% 0px' })
     ids.forEach((id) => { const el = document.getElementById(id); if (el) observer.observe(el) })
-    return () => observer.disconnect()
+    return () => {
+      timers.forEach(clearTimeout)
+      window.removeEventListener('hashchange', scrollToHash)
+      window.removeEventListener('wheel', markScrolled)
+      window.removeEventListener('touchmove', markScrolled)
+      observer.disconnect()
+    }
   }, [])
   return (
     <>

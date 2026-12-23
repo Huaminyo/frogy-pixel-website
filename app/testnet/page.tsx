@@ -111,7 +111,8 @@ export default function TestnetPage() {
           grant of 30,000 test FP. Simulated daily quest pays 130 test FP. Simulated matches
           in Trading, Aim Trainer, and Kart Arena stake 50, 100, or 250 test FP.</p>
         <p>Packs hold 5 NFTs. First slot guaranteed at least the pack rarity. Staging test FP
-          costs: Common 1,000, Rare 2,500, Epic 6,000, Legendary 15,000. Claim fee is
+          costs: Common 1,000, Rare 2,500, Epic 6,000, Legendary 15,000. Redeeming a
+          pack burns that test FP once, before the wallet claim. Claim fee is
           0.001 Sepolia ETH plus gas. Test FP has no value and cannot be withdrawn.</p>
         <p>Example reveal: token 11 metadata and GIF are public at{' '}
           <a className="text-lime-400 underline" href="https://cdn.jsdelivr.net/gh/Huaminyo/frogy-pixel-website@main/public/testnet-metadata/11.json">metadata JSON</a>.</p>

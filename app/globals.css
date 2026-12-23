@@ -317,6 +317,9 @@ a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visib
 .nft-detail-facts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .nft-detail-facts dt { flex: 0 0 auto; color: var(--muted); font: 7px var(--mono); letter-spacing: .05em; }
 .nft-detail-facts dd { margin: 0; color: var(--foreground); font: 700 9px/1.45 var(--mono); text-align: right; }
+.nft-detail-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 10px; }
+.nft-detail-links a { padding: 8px 11px; border: 1px solid var(--rarity-color); color: var(--rarity-color); font: 700 9px var(--mono); letter-spacing: .06em; text-decoration: underline; text-underline-offset: 3px; }
+.nft-detail-links a:hover, .nft-detail-links a:focus-visible { background: var(--rarity-color); color: #0a0a0a; }
 .nft-detail-navigation { display: flex; min-height: 56px; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: 12px; padding: 8px clamp(16px, 3vw, 31px); border-top: 1px solid var(--line-strong); background: var(--background); }
 .nft-detail-navigation button { min-height: 36px; padding: 0 10px; border: 1px solid var(--line-strong); background: transparent; color: var(--foreground); font: 700 8px var(--mono); transition: border-color .16s, color .16s, transform .16s; }
 .nft-detail-navigation button:hover:not(:disabled) { border-color: var(--rarity-color); color: var(--rarity-color); }
