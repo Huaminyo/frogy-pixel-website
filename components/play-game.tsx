@@ -5,7 +5,7 @@ import { GameIcon } from '@/components/game-icon'
 
 type GameId = 'trading' | 'aim' | 'kart'
 const GAMES: { id: GameId; name: string; rule: string }[] = [
-  { id: 'trading', name: 'Trading', rule: 'Start with $200 virtual USD. Buy and sell coins for 30 seconds. Highest portfolio wins.' },
+  { id: 'trading', name: 'Trading', rule: 'Start with $200 virtual USD. Buy and sell coins for 60 seconds. Highest portfolio wins.' },
   { id: 'aim', name: 'Aim Trainer', rule: 'Hit targets for 30 seconds. Combo hits score more. Misses cost 25 points.' },
   { id: 'kart', name: 'Kart Arena', rule: 'Battle rival karts for 30 seconds. Steer with arrow keys, WASD, or touch buttons. Grab coins, dodge barriers and rivals.' },
 ]
@@ -181,7 +181,7 @@ const btn = 'rounded-lg bg-lime-400 px-4 py-2.5 font-black text-black transition
 const ghost = 'rounded-lg border border-neutral-700 bg-neutral-900 px-3 py-2 font-bold text-neutral-100 transition hover:border-lime-400 disabled:opacity-40'
 
 function opponentFor(game: GameId) {
-  if (game === 'trading') return 198 + Math.random() * 6
+  if (game === 'trading') return 196 + Math.random() * 10
   if (game === 'aim') return Math.round(1500 + Math.random() * 900)
   return Math.round(1100 + Math.random() * 700)
 }
@@ -343,31 +343,34 @@ function CoinIcon({ sym, size = 34 }: { sym: string; size?: number }) {
 
 function Trading({ onFinish }: { onFinish: Finish }) {
   const [coins, setCoins] = useState([
-    { sym: 'BTC', price: 97400, vol: 0.004 }, { sym: 'ETH', price: 1520, vol: 0.006 },
-    { sym: 'SOL', price: 59, vol: 0.009 }, { sym: 'DOGE', price: 0.18, vol: 0.014 },
-    { sym: 'PEPE', price: 0.000012, vol: 0.02 },
+    { sym: 'BTC', price: 97400, vol: 0.003 }, { sym: 'ETH', price: 1520, vol: 0.0045 },
+    { sym: 'SOL', price: 59, vol: 0.007 }, { sym: 'DOGE', price: 0.18, vol: 0.01 },
+    { sym: 'PEPE', price: 0.000012, vol: 0.015 },
   ])
   const [sel, setSel] = useState('ETH')
   const [cash, setCash] = useState(200)
-  const [hold, setHold] = useState<Record<string, number>>({})
-  const [left, setLeft] = useState(30)
+  const [positions, setPositions] = useState<Record<string, { qty: number; entry: number; cost: number }>>({})
+  const [left, setLeft] = useState(60)
   const [seeded, setSeeded] = useState(false)
-  const [flash, setFlash] = useState('')
+  const [lastTrade, setLastTrade] = useState('No position yet. Buy $50 to open a position.')
   const done = useRef(false)
   const opponent = useRef(opponentFor('trading'))
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const history = useRef<Record<string, number[]>>({})
-  const value = cash + coins.reduce((sum, c) => sum + (hold[c.sym] || 0) * c.price, 0)
+  const value = cash + coins.reduce((sum, c) => sum + (positions[c.sym]?.qty || 0) * c.price, 0)
+  const totalPnl = value - 200
   const stateRef = useRef({ value }); stateRef.current = { value }
   const active = coins.find(c => c.sym === sel)!
-  const activePos = (hold[sel] || 0) * active.price
-  const pct = (value / 200 - 1) * 100
-
+  const pos = positions[sel]
+  const posValue = pos ? pos.qty * active.price : 0
+  const posPnl = pos ? posValue - pos.cost : 0
+  const posPct = pos ? (active.price / pos.entry - 1) * 100 : 0
+  const fmt = (v: number) => v < 0.001 ? v.toFixed(8) : v < 1 ? v.toFixed(4) : v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  const signed = (v: number) => `${v >= 0 ? '+' : '-'}$${Math.abs(v).toFixed(2)}`
   const end = useCallback(() => {
     if (done.current) return; done.current = true
     onFinish(stateRef.current.value, opponent.current, '$' + stateRef.current.value.toFixed(2))
   }, [onFinish])
-
   useEffect(() => {
     fetch('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana,dogecoin,pepe&vs_currencies=usd')
       .then(r => r.json())
@@ -378,91 +381,117 @@ function Trading({ onFinish }: { onFinish: Finish }) {
     const seedTimeout = setTimeout(() => setSeeded(true), 2500)
     const tick = setInterval(() => {
       setCoins(cs => cs.map(c => {
-        const next = Math.max(c.price * (1 + (Math.random() - 0.48) * c.vol * 2), c.price * 0.5)
+        const next = Math.max(c.price * (1 + (Math.random() - 0.485) * c.vol * 2), c.price * 0.5)
         const h = history.current[c.sym] ?? (history.current[c.sym] = [])
-        h.push(next); if (h.length > 60) h.shift()
+        h.push(next); if (h.length > 120) h.shift()
         return { ...c, price: next }
       }))
-    }, 450)
+    }, 500)
     const clock = setInterval(() => setLeft(l => { if (l <= 1) { clearInterval(clock); end(); return 0 } return l - 1 }), 1000)
     return () => { clearInterval(tick); clearInterval(clock); clearTimeout(seedTimeout) }
   }, [end])
-
-  // Chart only: grid, moving candles, glow line, last-price dot.
   useEffect(() => {
     const canvas = canvasRef.current; if (!canvas) return
     const ctx = canvas.getContext('2d')!; const W = canvas.width, H = canvas.height
     const data = history.current[sel]?.length > 1 ? history.current[sel] : [active.price, active.price]
-    const min = Math.min(...data), max = Math.max(...data), span = (max - min) || max * 0.01
-    const y = (v: number) => H - 26 - ((v - min) / span) * (H - 56)
-    ctx.imageSmoothingEnabled = false
-    const sky = ctx.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#122b06'); sky.addColorStop(0.65, '#0a1403'); sky.addColorStop(1, '#050805')
-    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H)
-    // grid
-    ctx.fillStyle = 'rgba(163,230,53,.14)'
-    for (let gx = 0; gx < W; gx += 24) ctx.fillRect(gx, 0, 2, H)
-    for (let gy = 0; gy < H; gy += 24) ctx.fillRect(0, gy, W, 2)
-    ctx.fillStyle = 'rgba(255,255,255,.5)'
-    for (let i = 0; i < 40; i++) ctx.fillRect((i * 137) % W, (i * 53) % 90, 3, 3)
-    // candles
-    const step = W / 60, cw = Math.max(6, step - 3)
+    const entry = positions[sel]?.entry
+    const all = entry ? [...data, entry] : data
+    let min = Math.min(...all), max = Math.max(...all)
+    const pad = (max - min || max * 0.01) * 0.18; min -= pad; max += pad
+    const plotW = W - 92, plotH = H - 34
+    const y = (v: number) => 8 + (1 - (v - min) / (max - min)) * (plotH - 16)
+    ctx.fillStyle = '#131722'; ctx.fillRect(0, 0, W, H)
+    ctx.font = '12px Inter, Arial, sans-serif'; ctx.textAlign = 'left'
+    for (let i = 0; i <= 5; i++) {
+      const v = min + (max - min) * i / 5, yy = y(v)
+      ctx.strokeStyle = '#1e222d'; ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(plotW, yy); ctx.stroke()
+      ctx.fillStyle = '#787b86'; ctx.fillText(fmt(v), plotW + 8, yy + 4)
+    }
+    for (let i = 0; i <= 6; i++) {
+      const xx = plotW * i / 6
+      ctx.strokeStyle = '#1a1e2a'; ctx.beginPath(); ctx.moveTo(xx, 0); ctx.lineTo(xx, plotH); ctx.stroke()
+      ctx.fillStyle = '#787b86'; ctx.fillText(`${i * 10}s`, Math.min(xx + 3, plotW - 24), H - 10)
+    }
+    const step = plotW / 120, cw = Math.max(3, step - 1.5)
     data.forEach((v, i) => {
       const prev = i ? data[i - 1] : v, up = v >= prev
       const top = Math.min(y(v), y(prev)), bot = Math.max(y(v), y(prev))
-      ctx.fillStyle = up ? '#a3e635' : '#ef4444'
-      ctx.fillRect(i * step + 1, top, cw, Math.max(6, bot - top))
-      ctx.fillRect(i * step + cw / 2, top - 6, 2, Math.max(6, bot - top) + 12)
+      ctx.fillStyle = up ? '#089981' : '#f23645'
+      ctx.fillRect(i * step, top, cw, Math.max(2, bot - top))
+      ctx.fillRect(i * step + cw / 2, top - 3, 1, Math.max(2, bot - top) + 6)
     })
-    // glow line over candles
-    ctx.strokeStyle = '#ecfccb'; ctx.lineWidth = 3; ctx.shadowColor = '#a3e635'; ctx.shadowBlur = 10
-    ctx.beginPath(); data.forEach((v, i) => { const px = i * step + step / 2; i ? ctx.lineTo(px, y(v)) : ctx.moveTo(px, y(v)) }); ctx.stroke(); ctx.shadowBlur = 0
-    // last price dot
-    const lx = (data.length - 1) * step + step / 2, ly = y(data[data.length - 1])
-    ctx.fillStyle = '#a3e635'; ctx.beginPath(); ctx.arc(lx, ly, 8, 0, 7); ctx.fill()
-    ctx.strokeStyle = '#ecfccb'; ctx.lineWidth = 3; ctx.stroke()
-    // price tag
-    ctx.fillStyle = 'rgba(0,0,0,.75)'; ctx.fillRect(10, 10, 210, 34)
-    ctx.fillStyle = '#a3e635'; ctx.font = '900 20px monospace'; ctx.textAlign = 'left'
-    ctx.fillText(`${sel} $${active.price < 0.01 ? active.price.toFixed(8) : active.price.toFixed(2)}`, 18, 34)
-  }, [coins, sel, active.price])
-
+    if (entry) {
+      const yy = y(entry)
+      ctx.strokeStyle = '#2962ff'; ctx.lineWidth = 1.5; ctx.setLineDash([6, 4])
+      ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(plotW, yy); ctx.stroke(); ctx.setLineDash([])
+      ctx.fillStyle = '#2962ff'; ctx.fillRect(8, yy - 22, 178, 19)
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 12px Inter, Arial, sans-serif'
+      ctx.fillText(`ENTRY ${fmt(entry)}`, 14, yy - 8)
+    }
+    const ly = y(active.price)
+    ctx.strokeStyle = 'rgba(209,212,220,.45)'; ctx.setLineDash([3, 4])
+    ctx.beginPath(); ctx.moveTo(0, ly); ctx.lineTo(plotW, ly); ctx.stroke(); ctx.setLineDash([])
+    ctx.fillStyle = data.length > 1 && active.price >= data[data.length - 2] ? '#089981' : '#f23645'
+    ctx.fillRect(plotW + 2, ly - 11, 88, 22)
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 12px Inter, Arial, sans-serif'; ctx.fillText(fmt(active.price), plotW + 8, ly + 4)
+  }, [coins, sel, active.price, positions])
   function buy() {
     if (done.current || cash < 50) return
-    sfx.buy(); setCash(c => c - 50); setHold(h => ({ ...h, [sel]: (h[sel] || 0) + 50 / active.price }))
-    setFlash(`BOUGHT $50 ${sel}`); setTimeout(() => setFlash(''), 900)
+    sfx.buy(); setCash(c => c - 50)
+    setPositions(p => {
+      const old = p[sel], qty = 50 / active.price
+      const totalQty = (old?.qty || 0) + qty, cost = (old?.cost || 0) + 50
+      return { ...p, [sel]: { qty: totalQty, cost, entry: cost / totalQty } }
+    })
+    setLastTrade(`Bought $50 ${sel} at $${fmt(active.price)}`)
   }
   function sell() {
-    const qty = hold[sel] || 0; if (done.current || !qty) return
-    sfx.sell(); setCash(c => c + qty * active.price); setHold(h => ({ ...h, [sel]: 0 }))
-    setFlash(`SOLD ${sel}`); setTimeout(() => setFlash(''), 900)
+    if (done.current || !pos) return
+    sfx.sell(); setCash(c => c + posValue)
+    setLastTrade(`Sold ${sel} for $${posValue.toFixed(2)} · PnL ${signed(posPnl)}`)
+    setPositions(p => { const next = { ...p }; delete next[sel]; return next })
   }
+  const mm = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-xl border-2 border-lime-500/40 bg-black shadow-[0_0_40px_rgba(163,230,53,.15)]">
-      <div className="flex items-center justify-between gap-2 bg-[#0d1f04] px-3 py-2 font-black">
-        <span className={`rounded px-2 py-1 text-sm ${left <= 5 ? 'bg-red-500 text-white' : 'bg-lime-400 text-black'}`}>⏱ {left}s</span>
-        <span className="text-sm text-neutral-300">CASH <span className="text-white">${cash.toFixed(2)}</span></span>
-        <span className={`text-sm sm:text-base ${pct >= 0 ? 'text-lime-300' : 'text-red-400'}`}>${value.toFixed(2)} ({pct >= 0 ? '+' : ''}{pct.toFixed(2)}%)</span>
-        <button className="rounded border border-neutral-700 px-2 py-1 text-xs font-bold hover:border-lime-400" onClick={end}>FINISH</button>
+    <div className="flex h-full flex-col overflow-hidden rounded-md border border-[#2a2e39] bg-[#131722] text-[#d1d4dc]">
+      <div className="flex h-11 shrink-0 items-center gap-4 border-b border-[#2a2e39] bg-[#1e222d] px-3 text-[13px]">
+        <strong className="text-[15px] text-white">{sel} / USD</strong>
+        <span className="text-[#787b86]">1m match</span>
+        <span className={left <= 10 ? 'font-bold text-[#f23645]' : ''}>{mm} left</span>
+        <span className="ml-auto">Cash <strong className="text-white">${cash.toFixed(2)}</strong></span>
+        <span>Equity <strong className="text-white">${value.toFixed(2)}</strong></span>
+        <span className={`font-bold ${totalPnl >= 0 ? 'text-[#089981]' : 'text-[#f23645]'}`}>PnL {signed(totalPnl)}</span>
+        <button className="rounded border border-[#434651] px-2 py-1 text-xs font-semibold hover:bg-[#2a2e39]" onClick={end}>Finish</button>
       </div>
-      <div className="h-1.5 bg-neutral-800"><div className={`h-full transition-[width] duration-1000 ease-linear ${left <= 5 ? 'bg-red-500' : 'bg-lime-400'}`} style={{ width: `${Math.max(0, left / 30 * 100)}%` }} /></div>
-      <div className="relative min-h-0 flex-1">
-        <canvas ref={canvasRef} width={720} height={300} className="block h-full w-full [image-rendering:pixelated]" aria-label={`${sel} live price chart`} />
-        {flash && <span className="frogy-pop absolute left-1/2 top-3 -translate-x-1/2 rounded bg-lime-400 px-3 py-1 font-black text-black">{flash}</span>}
-        {!seeded && <span className="absolute inset-0 grid place-items-center bg-black/60 font-black tracking-widest text-lime-300" style={{ animation: 'frogy-blink 1s infinite' }}>LOADING PRICES…</span>}
+      <div className="h-1 shrink-0 bg-[#2a2e39]"><div className={`h-full transition-[width] duration-1000 ease-linear ${left <= 10 ? 'bg-[#f23645]' : 'bg-[#2962ff]'}`} style={{ width: `${left / 60 * 100}%` }} /></div>
+      <div className="flex min-h-0 flex-1">
+        <div className="relative min-w-0 flex-1">
+          <canvas ref={canvasRef} width={760} height={360} className="block h-full w-full" aria-label={`${sel} price chart`} />
+          {!seeded && <span className="absolute inset-0 grid place-items-center bg-[#131722]/80 text-sm font-semibold">Loading prices…</span>}
+        </div>
+        <aside className="flex w-[238px] shrink-0 flex-col border-l border-[#2a2e39] bg-[#1e222d] p-3 text-[13px]">
+          <div className="text-xs font-semibold uppercase tracking-wide text-[#787b86]">Position</div>
+          {pos ? <dl className="mt-2 space-y-2">
+            <div className="flex justify-between"><dt className="text-[#787b86]">Entry</dt><dd className="font-semibold text-white">${fmt(pos.entry)}</dd></div>
+            <div className="flex justify-between"><dt className="text-[#787b86]">Current</dt><dd className="font-semibold text-white">${fmt(active.price)}</dd></div>
+            <div className="flex justify-between"><dt className="text-[#787b86]">Invested</dt><dd>${pos.cost.toFixed(2)}</dd></div>
+            <div className="flex justify-between"><dt className="text-[#787b86]">Value</dt><dd>${posValue.toFixed(2)}</dd></div>
+            <div className="flex justify-between border-t border-[#2a2e39] pt-2"><dt className="text-[#787b86]">Profit / Loss</dt><dd className={`font-bold ${posPnl >= 0 ? 'text-[#089981]' : 'text-[#f23645]'}`}>{signed(posPnl)} ({posPct >= 0 ? '+' : ''}{posPct.toFixed(2)}%)</dd></div>
+          </dl> : <p className="mt-2 leading-5 text-[#b2b5be]">No {sel} position.<br />Entry and PnL will appear here after you buy.</p>}
+          <div className="mt-auto space-y-2">
+            <p className="min-h-10 rounded bg-[#131722] px-2 py-2 text-xs leading-4 text-[#b2b5be]">{lastTrade}</p>
+            <button className="w-full rounded bg-[#2962ff] py-3 font-bold text-white hover:bg-[#1e53e5] disabled:opacity-40" disabled={!seeded || cash < 50 || left === 0} onClick={buy}>Buy $50 {sel}</button>
+            <button className="w-full rounded bg-[#f23645] py-3 font-bold text-white hover:bg-[#d92c3a] disabled:opacity-40" disabled={!pos || left === 0} onClick={sell}>Sell {pos ? `$${posValue.toFixed(2)}` : sel}</button>
+          </div>
+        </aside>
       </div>
-      <div className="grid grid-cols-5 border-t-2 border-lime-500/30 bg-[#0a1403]">
-        {coins.map(c => { const pos = (hold[c.sym] || 0) * c.price; return (
+      <div className="grid h-[58px] shrink-0 grid-cols-5 border-t border-[#2a2e39] bg-[#1e222d]">
+        {coins.map(c => { const p = positions[c.sym], pnl = p ? p.qty * c.price - p.cost : 0; return (
           <button key={c.sym} onClick={() => { sfx.click(); setSel(c.sym) }} aria-pressed={sel === c.sym}
-            className={`flex flex-col items-center gap-0.5 px-1 py-2 transition ${sel === c.sym ? 'bg-lime-400/20 shadow-[inset_0_3px_0_#a3e635]' : 'hover:bg-white/5'}`}>
-            <CoinIcon sym={c.sym} size={30} />
-            <span className="text-xs font-black">{c.sym}</span>
-            <span className="font-mono text-[10px] leading-none text-lime-300">${c.price < 0.01 ? c.price.toFixed(6) : c.price < 1 ? c.price.toFixed(3) : c.price.toFixed(0)}</span>
-            <span className={`text-[10px] font-bold leading-none ${pos > 0 ? 'text-lime-300' : 'text-neutral-600'}`}>{pos > 0 ? `$${pos.toFixed(0)} in` : '—'}</span>
+            className={`flex flex-col items-center justify-center border-r border-[#2a2e39] px-1 ${sel === c.sym ? 'bg-[#2a2e39] shadow-[inset_0_2px_0_#2962ff]' : 'hover:bg-[#252a36]'}`}>
+            <span className="text-[13px] font-bold text-white">{c.sym} <span className="font-normal text-[#b2b5be]">${fmt(c.price)}</span></span>
+            <span className={`text-[11px] ${p ? (pnl >= 0 ? 'text-[#089981]' : 'text-[#f23645]') : 'text-[#787b86]'}`}>{p ? `Entry $${fmt(p.entry)} · ${signed(pnl)}` : 'No position'}</span>
           </button>) })}
-      </div>
-      <div className="grid grid-cols-2 gap-2 bg-black p-2.5">
-        <button className="rounded-lg bg-lime-400 py-3.5 text-base font-black text-black shadow-[0_4px_0_#4d7c0f] transition active:translate-y-1 active:shadow-none disabled:opacity-40" disabled={!seeded || cash < 50 || left === 0} onClick={buy}>▲ BUY $50 {sel}</button>
-        <button className="rounded-lg bg-red-500 py-3.5 text-base font-black text-white shadow-[0_4px_0_#7f1d1d] transition active:translate-y-1 active:shadow-none disabled:opacity-40" disabled={!activePos || left === 0} onClick={sell}>▼ SELL {activePos ? `$${activePos.toFixed(2)}` : sel}</button>
       </div>
     </div>
   )

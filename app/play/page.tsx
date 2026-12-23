@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation'
 import { GameIcon } from '@/components/game-icon'
 
 const GAMES = [
-  { id: 'trading', name: 'Trading', rule: 'Start with $200 virtual USD. Buy and sell coins for 30 seconds. Highest portfolio wins.' },
+  { id: 'trading', name: 'Trading', rule: 'Start with $200 virtual USD. Buy and sell coins for 60 seconds. Highest portfolio wins.' },
   { id: 'aim', name: 'Aim Trainer', rule: 'Hit targets for 30 seconds. Combo hits score more. Misses cost 25 points.' },
   { id: 'kart', name: 'Kart Arena', rule: 'Battle rival karts for 30 seconds. Grab coins, dodge barriers and rivals.' },
 ] as const
