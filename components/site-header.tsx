@@ -8,7 +8,6 @@ const links = [
   ['Whitelist', '/apply'],
   ['Games', '/#divisions'],
   ['Collection', '/#collection'],
-  ['Allocation', '/#allocation'],
 ]
 
 const statusLabels: Record<string, string> = {

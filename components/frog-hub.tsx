@@ -3,7 +3,6 @@
 import { useEffect } from 'react'
 import { CollectionExplorer } from '@/components/collection-explorer'
 import { GameDashboard } from '@/components/game-dashboard'
-import { RulesAndAllocations } from '@/components/economy-sections'
 import { SiteHeader } from '@/components/site-header'
 
 function Hero() {
@@ -39,7 +38,7 @@ function Footer() {
 
 export default function FrogHub() {
   useEffect(() => {
-    const ids = ['top', 'divisions', 'packs', 'collection', 'allocation']
+    const ids = ['top', 'divisions', 'packs', 'collection']
     let userScrolled = false
     const markScrolled = () => { userScrolled = true }
     window.addEventListener('wheel', markScrolled, { passive: true })
@@ -48,7 +47,7 @@ export default function FrogHub() {
       const hash = window.location.hash.slice(1)
       if (ids.includes(hash)) document.getElementById(hash)?.scrollIntoView({ block: 'start' })
     }
-    // Direct links to lower sections (#allocation) must survive async
+    // Direct links to lower sections must survive async
     // content (collection index, stats) expanding the page after first paint.
     scrollToHash()
     const timers = [100, 400, 1000, 2000].map((ms) =>
@@ -76,7 +75,6 @@ export default function FrogHub() {
         <div className="content-wrap">
           <GameDashboard />
           <CollectionExplorer />
-          <RulesAndAllocations />
           <Footer />
         </div>
       </main>
