@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation'
 import { GameIcon } from '@/components/game-icon'
 
 const GAMES = [
-  { id: 'trading', name: 'Trading', rule: 'Start with $200 virtual USD. Buy and sell coins for 60 seconds. Highest portfolio wins.' },
+  { id: 'trading', name: 'Trading', rule: 'Start with $200 FPUSD. Buy and sell coins for 60 seconds. Highest portfolio wins.' },
   { id: 'aim', name: 'Aim Trainer', rule: 'Hit targets for 30 seconds. Combo hits score more. Misses cost 25 points.' },
   { id: 'kart', name: 'Kart Arena', rule: 'Battle rival karts for 30 seconds. Grab coins, dodge barriers and rivals.' },
 ] as const
@@ -17,8 +17,8 @@ export default async function PlayHub({ searchParams }: { searchParams: Promise<
           <a href="/" className="font-black tracking-wide">← FROGY PIXEL</a>
           <span className="text-xs font-black tracking-[.25em] text-lime-300">FULL SCREEN · LANDSCAPE ON PHONE</span>
         </header>
-        <h1 className="mt-5 text-3xl font-black sm:mt-8 sm:text-6xl">Play. Win USD.</h1>
-        <p className="mt-2 max-w-2xl text-neutral-400">Pick a game. Each one opens full screen on its own. Stake virtual USD, beat the rival score, winner payout is 1.9x stake after the 5% 1v1 rake.</p>
+        <h1 className="mt-5 text-3xl font-black sm:mt-8 sm:text-6xl">Play. Win FPUSD.</h1>
+        <p className="mt-2 max-w-2xl text-neutral-400">Pick a game. Each one opens full screen on its own. Stake FPUSD, beat the rival score, winner payout is 1.9x stake after the 5% 1v1 rake.</p>
         <div className="mt-6 grid gap-3 sm:grid-cols-3">
           {GAMES.map(g => (
             <a key={g.id} href={`/play/${g.id}`}

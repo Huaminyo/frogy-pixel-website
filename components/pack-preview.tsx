@@ -81,7 +81,7 @@ Open a pack
             </span>
             <span className="mt-2 block text-center leading-tight">
               <span className="block text-[15px] font-extrabold tracking-wide" style={{ color: TIER_GLOW[i] }}>{t}</span>
-              <span className="mt-0.5 block text-[13px] font-semibold text-neutral-300">{TIER_PRICES[i]} virtual USD · 1 NFT</span>
+              <span className="mt-0.5 block text-[13px] font-semibold text-neutral-300">{TIER_PRICES[i]} FPUSD · 1 NFT</span>
             </span>
           </button>
         ))}

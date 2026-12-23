@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 type GameId = 'trading' | 'aim' | 'kart'
 const GAMES: { id: GameId; name: string; rule: string }[] = [
-  { id: 'trading', name: 'Trading', rule: 'Start with $200 virtual USD. Buy and sell coins for 60 seconds. Highest portfolio wins.' },
+  { id: 'trading', name: 'Trading', rule: 'Start with $200 FPUSD. Buy and sell coins for 60 seconds. Highest portfolio wins.' },
   { id: 'aim', name: 'Aim Trainer', rule: 'Hit targets for 30 seconds. Combo hits score more. Misses cost 25 points.' },
   { id: 'kart', name: 'Kart Arena', rule: 'Collect coins, shell rival karts, dodge hazards. Highest score wins.' },
 ]
@@ -16,7 +16,7 @@ const MODES: { id: Mode; name: string; desc: string }[] = [
   { id: 'arena', name: 'Arena', desc: 'Harder rival. Win 3.6x stake.' },
 ]
 const HOWTO: Record<GameId, string[]> = {
-  trading: ['$200 virtual USD, 60 seconds', 'Buy and sell BTC, ETH, SOL, DOGE, PEPE', 'Entry line and PnL stay on the chart', 'Highest final portfolio wins'],
+  trading: ['$200 FPUSD, 60 seconds', 'Buy and sell BTC, ETH, SOL, DOGE, PEPE', 'Entry line and PnL stay on the chart', 'Highest final portfolio wins'],
   aim: ['30 seconds on the range', 'Hit the target, combo hits score more', 'Miss or blocked shot costs 25 points', 'Target shrinks as your combo grows'],
   kart: ['Goal: beat the target score in 30 seconds', 'Collect coins for +150 score', 'Press Space or SHELL to fire at a rival for +300', 'Avoid barriers, cones, oil, and rival karts: crash -200', 'Steer with arrows, WASD, or touch buttons. Boost with Up or W'],
 }
@@ -25,8 +25,8 @@ const CONTROLS: Record<GameId, string> = {
   aim: 'Mouse / touch: tap the target',
   kart: 'Arrows / WASD / touch to steer, Space to shell, Up or W to boost',
 }
-const START_USD = 5000
-const USD_KEY = 'frogy-play-usd-v1'
+const START_FPUSD = 5000
+const FPUSD_KEY = 'frogy-play-fpusd-v1'
 let audioCtx: AudioContext | null = null
 let soundOn = true
 function beep(freq: number, dur = 0.09, type: OscillatorType = 'square', vol = 0.04, delay = 0) {
@@ -113,7 +113,7 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
   const [mode, setMode] = useState<Mode>('1v1')
   const [sound, setSound] = useState(true)
   const [modal, setModal] = useState<'how' | 'settings' | null>(null)
-  const [balance, setBalance] = useState(START_USD)
+  const [balance, setBalance] = useState(START_FPUSD)
   const [loaded, setLoaded] = useState(false)
   const [matchId, setMatchId] = useState(0)
   const [playing, setPlaying] = useState(false)
@@ -141,10 +141,10 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
 
   useEffect(() => {
     const legacyKey = Object.keys(localStorage).find(k => k.startsWith('frogy-play-') || k.startsWith('frogy-practice-'))
-    const raw = localStorage.getItem(USD_KEY) ?? (legacyKey ? localStorage.getItem(legacyKey) : null)
+    const raw = localStorage.getItem(FPUSD_KEY) ?? (legacyKey ? localStorage.getItem(legacyKey) : null)
     const saved = raw === null ? NaN : Number(raw)
     // New players and anyone stuck below the largest stake start topped up.
-    setBalance(Number.isFinite(saved) && saved >= 250 ? saved : START_USD)
+    setBalance(Number.isFinite(saved) && saved >= 250 ? saved : START_FPUSD)
     setLoaded(true)
     forceLandscapeFullscreen()
     const onGesture = () => forceLandscapeFullscreen()
@@ -152,7 +152,7 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
     window.addEventListener('keydown', onGesture, { once: true })
     return () => { window.removeEventListener('pointerdown', onGesture); window.removeEventListener('keydown', onGesture) }
   }, [])
-  useEffect(() => { if (loaded) localStorage.setItem(USD_KEY, String(balance)) }, [balance, loaded])
+  useEffect(() => { if (loaded) localStorage.setItem(FPUSD_KEY, String(balance)) }, [balance, loaded])
   useEffect(() => {
     if (count <= 0) return
     sfx.count()
@@ -172,7 +172,7 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
     const mult = mode === 'arena' ? 3.6 : 1.9
     const payout = win && effStake ? Math.floor(effStake * mult) : 0
     if (payout) setBalance(b => b + payout)
-    const reward = !effStake ? 'practice, no stake' : win ? `+$${payout.toLocaleString('en-US')} payout` : `-$${effStake.toLocaleString('en-US')}`
+    const reward = !effStake ? 'practice, no stake' : win ? `+$${payout.toLocaleString('en-US')} FPUSD payout` : `-$${effStake.toLocaleString('en-US')} FPUSD`
     setResult(`${win ? 'WIN' : 'LOSS'} · You ${label} vs rival ${game === 'trading' ? '$' + opponent.toFixed(2) : Math.round(opponent).toLocaleString()} · ${reward}`)
   }, [game, matchId, mode, effStake])
 
@@ -212,7 +212,7 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
           <aside className="flex w-[372px] shrink-0 flex-col bg-[#0d100d] px-7 py-6">
             <div className="flex items-center gap-3">
               <div>
-                <p className="text-xs font-bold uppercase tracking-[.22em] text-neutral-500">Balance</p>
+                <p className="text-xs font-bold uppercase tracking-[.22em] text-neutral-500">Balance · FPUSD</p>
                 <p className="mt-1 text-3xl font-black text-white">${balance.toLocaleString('en-US')}</p>
               </div>
               <div className="ml-auto flex gap-2">
@@ -233,21 +233,21 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
               </div>
             </div>
             <div className="mt-7">
-              <p className="mb-3 text-xs font-bold uppercase tracking-[.22em] text-neutral-500">Stake</p>
+              <p className="mb-3 text-xs font-bold uppercase tracking-[.22em] text-neutral-500">Stake · FPUSD</p>
               <div className="grid grid-cols-3 rounded-2xl bg-neutral-900 p-1.5">
                 {STAKES.map(v => (
                   <button key={v} disabled={mode === 'practice'} onClick={() => setStake(v)} aria-pressed={stake === v && mode !== 'practice'}
                     className={`rounded-xl px-2 py-3 text-lg font-black transition disabled:opacity-35 ${stake === v && mode !== 'practice' ? 'bg-white text-black' : 'text-neutral-300 hover:bg-neutral-800'}`} style={stake === v && mode !== 'practice' ? { backgroundColor: '#ffffff', color: '#000000' } : undefined}>${v}</button>
                 ))}
               </div>
-              {balance < 250 && <button className="mt-3 text-sm font-bold text-lime-300 hover:text-lime-200" onClick={() => setBalance(START_USD)}>Top up to $5,000</button>}
+              {balance < 250 && <button className="mt-3 text-sm font-bold text-lime-300 hover:text-lime-200" onClick={() => setBalance(START_FPUSD)}>Top up to $5,000 FPUSD</button>}
             </div>
             <div className="mt-auto">
               <button className="w-full rounded-2xl bg-lime-400 py-4 text-xl font-black tracking-wide text-black shadow-[0_12px_35px_rgba(163,230,53,.22)] transition hover:bg-lime-300 disabled:cursor-not-allowed disabled:opacity-40"
                 disabled={count >= 0 || balance < effStake} onClick={start} style={{ backgroundColor: '#a3e635', color: '#000000' }}>
                 {balance < effStake ? 'NOT ENOUGH BALANCE' : effStake ? `START · $${effStake}` : 'START PRACTICE'}
               </button>
-              <p className="mt-3 text-center text-sm font-medium text-neutral-500">{effStake ? `Win $${Math.floor(effStake * (mode === 'arena' ? 3.6 : 1.9)).toLocaleString('en-US')} · virtual USD` : 'No stake · virtual USD'}</p>
+              <p className="mt-3 text-center text-sm font-medium text-neutral-500">{effStake ? `Win $${Math.floor(effStake * (mode === 'arena' ? 3.6 : 1.9)).toLocaleString('en-US')} · FPUSD` : 'No stake · FPUSD'}</p>
             </div>
           </aside>
           {modal && (
@@ -471,15 +471,15 @@ function Trading({ mode, onFinish }: { mode: Mode; onFinish: Finish }) {
           <div className="text-xs font-semibold uppercase tracking-wide text-[#787b86]">Position</div>
           {pos ? <dl className="mt-2 space-y-2">
             <div className="flex justify-between"><dt className="text-[#787b86]">Side</dt><dd className={`font-bold ${pos.side === 'long' ? 'text-[#089981]' : 'text-[#f23645]'}`}>{pos.side.toUpperCase()} ${pos.cost.toFixed(0)} · {Math.round(posLeverage)}x</dd></div>
-            <div className="flex justify-between"><dt className="text-[#787b86]">Exposure</dt><dd className="font-semibold text-white">${pos.exposure.toLocaleString('en-US')}</dd></div>
+            <div className="flex justify-between"><dt className="text-[#787b86]">Exposure · FPUSD</dt><dd className="font-semibold text-white">${pos.exposure.toLocaleString('en-US')}</dd></div>
             <div className="flex justify-between"><dt className="text-[#787b86]">Entry</dt><dd className="font-semibold text-white">${fmt(pos.entry)}</dd></div>
             <div className="flex justify-between"><dt className="text-[#787b86]">Current</dt><dd className="font-semibold text-white">${fmt(active.price)}</dd></div>
-            <div className="flex justify-between border-t border-[#2a2e39] pt-2"><dt className="text-[#787b86]">PnL</dt><dd className={`font-bold ${posPnl >= 0 ? 'text-[#089981]' : 'text-[#f23645]'}`}>{signed(posPnl)} ({posPct >= 0 ? '+' : ''}{posPct.toFixed(2)}%)</dd></div>
+            <div className="flex justify-between border-t border-[#2a2e39] pt-2"><dt className="text-[#787b86]">PnL · FPUSD</dt><dd className={`font-bold ${posPnl >= 0 ? 'text-[#089981]' : 'text-[#f23645]'}`}>{signed(posPnl)} ({posPct >= 0 ? '+' : ''}{posPct.toFixed(2)}%)</dd></div>
           </dl> : null}
           {notice && <p role="status" className="mt-3 rounded bg-[#f23645]/15 px-2 py-2 text-center text-xs font-black text-[#f23645]">{notice}</p>}
           <div className="mt-auto space-y-2">
             <div>
-              <div className="mb-1.5 flex justify-between text-xs font-semibold uppercase tracking-wide text-[#787b86]"><span>Leverage</span><span className="text-white">{leverage}x · ${(50 * leverage).toLocaleString('en-US')} exposure</span></div>
+              <div className="mb-1.5 flex justify-between text-xs font-semibold uppercase tracking-wide text-[#787b86]"><span>Leverage</span><span className="text-white">{leverage}x · ${(50 * leverage).toLocaleString('en-US')} FPUSD exposure</span></div>
               <div className="grid grid-cols-5 gap-1">
                 {[1, 10, 50, 100, 500].map(v => (
                   <button key={v} aria-pressed={leverage === v} onClick={() => { sfx.click(); setLeverage(v) }}

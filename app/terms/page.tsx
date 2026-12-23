@@ -44,15 +44,15 @@ export default function TermsPage() {
         </section>
         <section>
           <h2>Referrals and fair use</h2>
-          <p>Referrals count only when an eligible invitee submits an application through a referral link. Referrals pay up to $200 virtual USD per active player, capped at $1,000 per week, available after 7 days. Self-referral, bots, automated submissions, and attempts to manipulate eligibility or counts are not allowed.</p>
+          <p>Referrals count only when an eligible invitee submits an application through a referral link. Referrals pay up to $200 FPUSD per active player, capped at $1,000 per week, available after 7 days. Self-referral, bots, automated submissions, and attempts to manipulate eligibility or counts are not allowed.</p>
         </section>
         <section>
-          <h2>Virtual USD and packs</h2>
-          <p>Quests and matches pay virtual USD. Daily quests pay up to $130, weekly quests up to $500, and a weekly streak adds $40. Virtual USD can be redeemed for Common ($1,500), Rare ($4,000), Epic ($10,000), and Legendary ($25,000) packs. Each pack holds 1 NFT, guaranteed at least the pack rarity. A claim fee applies only at claim, plus network gas. Mythic sits above the pack tiers. Virtual USD cannot be transferred or withdrawn and has no cash value.</p>
+          <h2>FPUSD and packs</h2>
+          <p>Quests and matches pay FPUSD. Daily quests pay up to $130, weekly quests up to $500, and a weekly streak adds $40. FPUSD can be redeemed for Common ($1,500), Rare ($4,000), Epic ($10,000), and Legendary ($25,000) packs. Each pack holds 1 NFT, guaranteed at least the pack rarity. A claim fee applies only at claim, plus network gas. Mythic sits above the pack tiers. FPUSD cannot be transferred or withdrawn and has no cash value.</p>
         </section>
         <section>
           <h2 id="games">Games</h2>
-          <p>Trading, Aim Trainer, and Kart Arena are playable at /play. Your virtual USD game balance is stored in your browser and is not recorded on our servers. Wallet connection and signatures are used only for optional status checks.</p>
+          <p>Trading, Aim Trainer, and Kart Arena are playable at /play. Your FPUSD game balance is stored in your browser and is not recorded on our servers. Wallet connection and signatures are used only for optional status checks.</p>
         </section>
         <section>
           <h2>No financial guarantees</h2>

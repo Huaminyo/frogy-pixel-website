@@ -9,7 +9,7 @@ const archivo = Archivo({ subsets: ['latin'], weight: ['400', '500', '600', '700
 export const metadata: Metadata = {
   metadataBase: new URL('https://frog-universe-website.vercel.app'),
   title: 'Frogy Pixel',
-  description: 'More than an NFT. The next digital asset. Play the games, earn USD, redeem packs, and win your Frogy. Become one of 10,000.',
+  description: 'More than an NFT. The next digital asset. Play the games, earn FPUSD, redeem packs, and win your Frogy. Become one of 10,000.',
   applicationName: 'Frogy Pixel',
   alternates: { canonical: '/' },
   icons: { icon: '/favicon.svg', shortcut: '/favicon.svg', apple: '/favicon.svg' },
@@ -18,14 +18,14 @@ export const metadata: Metadata = {
     url: '/',
     siteName: 'Frogy Pixel',
     title: 'Frogy Pixel',
-    description: 'More than an NFT. The next digital asset. Play the games, earn USD, redeem packs, and win your Frogy. Become one of 10,000.',
+    description: 'More than an NFT. The next digital asset. Play the games, earn FPUSD, redeem packs, and win your Frogy. Become one of 10,000.',
   },
   twitter: {
     card: 'summary_large_image',
     site: '@frogypixel',
     creator: '@frogypixel',
     title: 'Frogy Pixel',
-    description: 'More than an NFT. The next digital asset. Play the games, earn USD, redeem packs, and win your Frogy. Become one of 10,000.',
+    description: 'More than an NFT. The next digital asset. Play the games, earn FPUSD, redeem packs, and win your Frogy. Become one of 10,000.',
   },
 }
 
