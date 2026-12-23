@@ -3,9 +3,12 @@ export type GameIconId = 'trading' | 'aim' | 'kart' | 'trading-sim' | 'aim-train
 export function GameIcon({ id, className = '' }: { id: GameIconId; className?: string }) {
   if (id === 'mystery') {
     return (
-      <div className={`mystery-game-art ${className}`} role="img" aria-label="Mystery game coming soon">
-        <span aria-hidden="true">?</span>
-      </div>
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src="/game-assets/mystery-game.webp"
+        alt="Mystery game coming soon"
+        className={`block h-full w-full object-cover object-center ${className}`}
+      />
     )
   }
 
