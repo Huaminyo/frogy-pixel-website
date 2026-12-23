@@ -428,8 +428,6 @@ function Trading({ onFinish }: { onFinish: Finish }) {
       <div className="h-1.5 bg-neutral-800"><div className={`h-full transition-[width] duration-1000 ease-linear ${left <= 5 ? 'bg-red-500' : 'bg-lime-400'}`} style={{ width: `${Math.max(0, left / 30 * 100)}%` }} /></div>
       <div className="relative">
         <canvas ref={canvasRef} width={720} height={300} className="block aspect-[720/300] w-full [image-rendering:pixelated]" aria-label={`${sel} live price chart`} />
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/division-art/06-trading-sim-transparent.gif" alt="" className="frogy-float pointer-events-none absolute bottom-4 right-2 aspect-square w-16 object-contain [image-rendering:pixelated] sm:w-20" />
         {flash && <span className="frogy-pop absolute left-1/2 top-3 -translate-x-1/2 rounded bg-lime-400 px-3 py-1 font-black text-black">{flash}</span>}
         {!seeded && <span className="absolute inset-0 grid place-items-center bg-black/60 font-black tracking-widest text-lime-300" style={{ animation: 'frogy-blink 1s infinite' }}>LOADING PRICES…</span>}
       </div>
