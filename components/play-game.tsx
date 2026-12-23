@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { GameIcon } from '@/components/game-icon'
 
 type GameId = 'trading' | 'aim' | 'kart'
@@ -44,17 +44,6 @@ const KEYFRAMES = `
 @keyframes frogy-gain{from{transform:translate(-50%,0);opacity:1}to{transform:translate(-50%,-46px);opacity:0}}
 @keyframes frogy-confetti{0%{transform:translateY(-6px) rotate(0);opacity:1}100%{transform:translateY(120px) rotate(540deg);opacity:0}}
 @keyframes frogy-pulse-ring{0%{box-shadow:0 0 0 0 rgba(163,230,53,.55)}100%{box-shadow:0 0 0 16px rgba(163,230,53,0)}}
-@keyframes frogy-loadbar{from{width:4%}to{width:100%}}
-@keyframes frogy-blink{0%,100%{opacity:1}50%{opacity:.25}}
-@keyframes frogy-star{0%,100%{opacity:.2;transform:scale(.7)}50%{opacity:1;transform:scale(1.35)}}
-@keyframes frogy-particle{0%{transform:translate3d(0,24px,0) rotate(0);opacity:0}14%{opacity:1}82%{opacity:.9}100%{transform:translate3d(var(--drift),-72vh,0) rotate(260deg);opacity:0}}
-@keyframes frogy-cloud{from{transform:translateX(-18vw)}to{transform:translateX(112vw)}}
-@keyframes frogy-floor{from{background-position:0 0,0 0}to{background-position:0 56px,56px 0}}
-@keyframes frogy-ring{0%,100%{transform:translateX(-50%) scaleX(1);opacity:.55}50%{transform:translateX(-50%) scaleX(1.08);opacity:1}}
-@keyframes frogy-hero{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-16px) scale(1.025)}}
-@keyframes frogy-shadow{0%,100%{transform:translateX(-50%) scaleX(1);opacity:.55}50%{transform:translateX(-50%) scaleX(.72);opacity:.28}}
-@keyframes frogy-scan{from{transform:translateY(-120%)}to{transform:translateY(120vh)}}
-@keyframes frogy-title{0%,100%{text-shadow:0 4px 0 #365314,0 0 24px rgba(163,230,53,.35)}50%{text-shadow:0 4px 0 #365314,0 0 44px rgba(163,230,53,.8)}}
 .frogy-pop{animation:frogy-pop .35s ease both}
 .frogy-rise{animation:frogy-rise .45s ease both}
 .frogy-float{animation:frogy-float 1.6s ease-in-out infinite}
@@ -77,106 +66,6 @@ function TimerBar({ left }: { left: number }) {
     <div className={`h-full rounded-full transition-[width] duration-1000 ease-linear ${left <= 5 ? 'bg-red-500' : 'bg-lime-400'}`} style={{ width: `${Math.max(0, left / 30 * 100)}%` }} />
   </div>
 }
-const LOADING_STARS = Array.from({ length: 84 }, (_, i) => ({
-  left: (i * 37 + 11) % 100,
-  top: (i * 23 + 7) % 58,
-  size: i % 7 === 0 ? 4 : i % 3 === 0 ? 3 : 2,
-  delay: (i % 17) * 0.17,
-  color: ['#ecfccb', '#a3e635', '#fde68a', '#7dd3fc'][i % 4],
-}))
-const LOADING_PARTICLES = Array.from({ length: 42 }, (_, i) => ({
-  left: (i * 29 + 5) % 100,
-  size: 3 + (i % 4) * 2,
-  delay: -(i % 14) * 0.42,
-  duration: 3.4 + (i % 6) * 0.55,
-  drift: `${((i * 19) % 121) - 60}px`,
-  color: ['#a3e635', '#facc15', '#38bdf8', '#f472b6', '#4ade80'][i % 5],
-}))
-const LOADING_BUILDINGS = Array.from({ length: 22 }, (_, i) => ({
-  width: 34 + ((i * 17) % 46),
-  height: 54 + ((i * 41) % 138),
-  delay: (i % 9) * 0.22,
-}))
-
-function PixelCloud({ top, delay, scale = 1 }: { top: string; delay: string; scale?: number }) {
-  return (
-    <div aria-hidden className="absolute left-0 opacity-25" style={{ top, transform: `scale(${scale})`, animation: `frogy-cloud ${24 + scale * 7}s linear ${delay} infinite` }}>
-      <div className="relative h-5 w-32 bg-emerald-100 [clip-path:polygon(12%_100%,12%_55%,28%_55%,28%_25%,58%_25%,58%_0,82%_0,82%_38%,100%_38%,100%_100%)]" />
-      <div className="ml-5 h-2 w-24 bg-lime-300/70" />
-    </div>
-  )
-}
-
-function LoadingScreen({ active }: { active: typeof GAMES[number] }) {
-  const [progress, setProgress] = useState(0)
-  useEffect(() => {
-    const started = performance.now()
-    const timer = window.setInterval(() => {
-      const next = Math.min(100, Math.round((performance.now() - started) / 18))
-      setProgress(next)
-      if (next >= 100) window.clearInterval(timer)
-    }, 30)
-    return () => window.clearInterval(timer)
-  }, [])
-  const phase = progress < 28 ? 'WARMING UP' : progress < 56 ? 'CHARGING THE ARENA' : progress < 84 ? 'SYNCING YOUR RIVAL' : progress < 100 ? 'OPENING THE GATE' : 'READY'
-
-  return (
-    <div className="absolute inset-0 z-50 overflow-hidden bg-[#030712] text-white" role="status" aria-label="Loading Frogy Pixel games" aria-live="polite">
-      <div aria-hidden className="absolute inset-0 bg-[radial-gradient(circle_at_50%_28%,rgba(101,163,13,.42),transparent_34%),radial-gradient(circle_at_14%_16%,rgba(56,189,248,.2),transparent_28%),radial-gradient(circle_at_86%_12%,rgba(217,70,239,.16),transparent_26%),linear-gradient(180deg,#020617_0%,#07130a_52%,#020617_100%)]" />
-      <div aria-hidden className="absolute inset-0 opacity-[.13] [background-image:linear-gradient(rgba(163,230,53,.55)_1px,transparent_1px),linear-gradient(90deg,rgba(163,230,53,.55)_1px,transparent_1px)] [background-size:34px_34px]" />
-      {LOADING_STARS.map((star, i) => (
-        <span key={i} aria-hidden className="absolute" style={{ left: `${star.left}%`, top: `${star.top}%`, width: star.size, height: star.size, background: star.color, boxShadow: `0 0 10px ${star.color}`, animation: `frogy-star ${1.5 + (i % 5) * .28}s ease-in-out ${star.delay}s infinite` }} />
-      ))}
-      <div aria-hidden className="absolute right-[8%] top-[7%] h-16 w-16 bg-amber-100 shadow-[0_0_42px_rgba(254,240,138,.55)] [clip-path:polygon(28%_0,72%_0,72%_14%,88%_14%,88%_30%,100%_30%,100%_72%,88%_72%,88%_88%,72%_88%,72%_100%,28%_100%,28%_88%,12%_88%,12%_72%,0_72%,0_30%,12%_30%,12%_14%,28%_14%)] sm:h-24 sm:w-24">
-        <span className="absolute left-[24%] top-[30%] h-3 w-3 bg-amber-200/80" /><span className="absolute left-[62%] top-[58%] h-4 w-4 bg-amber-200/70" />
-      </div>
-      <PixelCloud top="13%" delay="-9s" scale={1} />
-      <PixelCloud top="24%" delay="-19s" scale={0.72} />
-      <PixelCloud top="6%" delay="-15s" scale={1.28} />
-
-      <div aria-hidden className="absolute inset-x-0 bottom-[21%] flex items-end justify-center gap-1 opacity-70 sm:bottom-[19%]">
-        {LOADING_BUILDINGS.map((building, i) => (
-          <span key={i} className="relative shrink-0 border-t-2 border-lime-300/25 bg-[#07130d]" style={{ width: building.width, height: building.height, backgroundImage: 'radial-gradient(circle,#fde68a 1.5px,transparent 1.8px),radial-gradient(circle,#a3e635 1.2px,transparent 1.6px)', backgroundSize: '17px 23px,23px 29px', backgroundPosition: `${i % 7}px ${i % 11}px,${i % 5}px ${i % 13}px` }} />
-        ))}
-      </div>
-      <div aria-hidden className="absolute inset-x-[-25%] bottom-[-13%] h-[38%] origin-bottom border-t-4 border-lime-300/70 bg-[#06130a] opacity-95" style={{ transform: 'perspective(460px) rotateX(62deg)', backgroundImage: 'linear-gradient(rgba(163,230,53,.5) 2px,transparent 2px),linear-gradient(90deg,rgba(163,230,53,.42) 2px,transparent 2px)', backgroundSize: '56px 56px', animation: 'frogy-floor 1.15s linear infinite', boxShadow: '0 -18px 70px rgba(132,204,22,.35)' }} />
-      <div aria-hidden className="absolute bottom-[7%] left-1/2 h-24 w-[620px] rounded-[50%] border-4 border-lime-300/70 shadow-[0_0_45px_rgba(163,230,53,.65),inset_0_0_45px_rgba(163,230,53,.28)]" style={{ animation: 'frogy-ring 1.8s ease-in-out infinite' }} />
-      {LOADING_PARTICLES.map((particle, i) => (
-        <span key={i} aria-hidden className="absolute bottom-[8%]" style={{ left: `${particle.left}%`, width: particle.size, height: particle.size, background: particle.color, boxShadow: `0 0 12px ${particle.color}`, '--drift': particle.drift, animation: `frogy-particle ${particle.duration}s linear ${particle.delay}s infinite` } as CSSProperties} />
-      ))}
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-transparent via-lime-300/10 to-transparent" style={{ animation: 'frogy-scan 3.8s linear infinite' }} />
-
-      <div className="relative z-10 mx-auto flex h-full w-full max-w-5xl flex-col items-center justify-center overflow-hidden px-4 py-2 text-center">
-        <div className="mb-1 flex items-center gap-2 text-[10px] font-black tracking-[.38em] text-lime-300 sm:text-xs">
-          <span className="h-2 w-2 animate-pulse bg-lime-300 shadow-[0_0_12px_#a3e635]" /> ARENA ONLINE <span className="h-2 w-2 animate-pulse bg-lime-300 shadow-[0_0_12px_#a3e635]" />
-        </div>
-        <div className="relative flex items-end justify-center">
-          <div className="relative">
-            <div aria-hidden className="absolute left-1/2 top-1/2 h-52 w-52 -translate-x-1/2 -translate-y-1/2 rounded-full bg-lime-400/25 blur-3xl sm:h-72 sm:w-72" />
-            <GameIcon id={active.id} className="relative aspect-[16/10] w-[380px] overflow-hidden rounded-2xl border-2 border-lime-300/50 shadow-[0_18px_45px_rgba(0,0,0,.75)]" />
-            <div aria-hidden className="absolute -bottom-2 left-1/2 h-5 w-44 rounded-[50%] bg-black blur-md" style={{ animation: 'frogy-shadow 1.7s ease-in-out infinite' }} />
-          </div>
-        </div>
-
-        <h1 className="mt-1 text-3xl font-black leading-none tracking-[.12em] sm:text-5xl" style={{ animation: 'frogy-title 1.8s ease-in-out infinite' }}>FROGY PIXEL</h1>
-        <p className="mt-2 text-xs font-black tracking-[.32em] text-lime-200 sm:text-sm">{active.name.toUpperCase()} ARENA</p>
-
-        <div className="mt-3 w-full max-w-xl border-2 border-lime-300/50 bg-black/65 p-3 shadow-[0_0_34px_rgba(132,204,22,.28)] backdrop-blur-sm sm:p-4">
-          <div className="mb-2 flex items-center justify-between gap-3 text-[11px] font-black tracking-[.22em] sm:text-xs">
-            <span style={{ animation: 'frogy-blink 1s infinite' }}>{phase}…</span>
-            <span className="text-lime-300">{progress}%</span>
-          </div>
-          <div className="grid grid-cols-[repeat(20,minmax(0,1fr))] gap-1" aria-hidden>
-            {Array.from({ length: 20 }).map((_, i) => (
-              <span key={i} className={`h-4 border border-black/60 transition-all duration-150 sm:h-5 ${progress >= (i + 1) * 5 ? 'bg-lime-300 shadow-[0_0_10px_rgba(163,230,53,.8)]' : 'bg-neutral-800'}`} style={{ clipPath: 'polygon(18% 0,100% 0,82% 100%,0 100%)' }} />
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-}
-
 const btn = 'rounded-lg bg-lime-400 px-4 py-2.5 font-black text-black transition hover:bg-lime-300 disabled:cursor-not-allowed disabled:opacity-40'
 const ghost = 'rounded-lg border border-neutral-700 bg-neutral-900 px-3 py-2 font-bold text-neutral-100 transition hover:border-lime-400 disabled:opacity-40'
 
@@ -208,7 +97,6 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
   const [matchId, setMatchId] = useState(0)
   const [playing, setPlaying] = useState(false)
   const [result, setResult] = useState('')
-  const [boot, setBoot] = useState(true)
   const [count, setCount] = useState(-1) // 3,2,1 then 0=GO flash, -1 idle
   const settledRef = useRef(0)
   const [fit, setFit] = useState({ scale: 0, portrait: false })
@@ -239,8 +127,7 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
     const onGesture = () => forceLandscapeFullscreen()
     window.addEventListener('pointerdown', onGesture, { once: true })
     window.addEventListener('keydown', onGesture, { once: true })
-    const bootTimer = setTimeout(() => setBoot(false), 2150)
-    return () => { clearTimeout(bootTimer); window.removeEventListener('pointerdown', onGesture); window.removeEventListener('keydown', onGesture) }
+    return () => { window.removeEventListener('pointerdown', onGesture); window.removeEventListener('keydown', onGesture) }
   }, [])
   useEffect(() => { if (loaded) localStorage.setItem(FP_KEY, String(balance)) }, [balance, loaded])
   useEffect(() => {
@@ -280,7 +167,6 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
       <style>{KEYFRAMES}</style>
       <div className="frogy-game-stage flex flex-col overflow-hidden bg-[radial-gradient(ellipse_at_top,#1a2e05_0%,#0a0a0a_55%)]"
         style={{ transform: `translate(-50%,-50%) rotate(${fit.portrait ? 90 : 0}deg) scale(${fit.scale})` }}>
-      {boot && <LoadingScreen active={active} />}
       {count >= 0 && (
         <div className="pointer-events-none absolute inset-0 z-40 grid place-items-center bg-black/45">
           <span key={count} className={`frogy-pop text-8xl font-black drop-shadow-[0_0_30px_#a3e635] sm:text-9xl ${count === 0 ? 'text-lime-300' : 'text-white'}`}>{count === 0 ? 'GO!' : count}</span>
@@ -308,9 +194,13 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
           ))}
           <span className="relative">{result}</span></div>}
         {matchId === 0 || (!playing && count >= 0)
-          ? <div className="relative grid h-full place-items-center overflow-hidden rounded-xl bg-black/50 px-4 text-center text-neutral-400">
-              <GameIcon id={active.id} className="absolute inset-0 h-full w-full" />
-              <p className="relative rounded-lg bg-black/70 px-4 py-2 font-black text-neutral-100">Choose your stake and start the match.</p>
+          ? <div className="grid h-full place-items-center overflow-hidden rounded-xl border border-neutral-800 bg-[#0d0d0d] px-6 text-center">
+              <div className="flex max-h-full flex-col items-center">
+                <GameIcon id={active.id} className="block aspect-[16/10] h-[240px] w-[384px] max-w-full rounded-lg border border-neutral-800" />
+                <p className="mt-4 text-xl font-black text-neutral-100">{active.name}</p>
+                <p className="mt-1 max-w-[560px] text-sm text-neutral-400">{active.rule}</p>
+                <p className="mt-3 rounded-lg bg-lime-400/10 px-4 py-2 font-black text-lime-300">Choose your stake above, then press START.</p>
+              </div>
             </div>
           : game === 'trading' ? <Trading key={matchId} onFinish={finish} />
           : game === 'aim' ? <Aim key={matchId} onFinish={finish} />
