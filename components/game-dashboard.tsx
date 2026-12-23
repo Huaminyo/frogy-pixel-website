@@ -6,34 +6,35 @@ import { PackPreview } from '@/components/pack-preview'
 export function GameDashboard() {
   return (
     <section id="divisions" className="chapter division-console" aria-labelledby="divisions-title">
-      <div className="chapter-rail"><span>03 / GAMES</span><span>COMING SOON</span></div>
+      <div className="chapter-rail"><span>03 / GAMES</span><span>PLAY NOW</span></div>
       <div className="chapter-inner">
         <div className="section-heading split-heading">
           <div>
-            <p className="eyebrow">3 GAMES / ALL COMING SOON</p>
-            <h2 id="divisions-title">Three games. <span>Coming soon.</span></h2>
+            <p className="eyebrow">3 GAMES / OPEN NOW</p>
+            <h2 id="divisions-title">Three games. <span>Play now.</span></h2>
             <p className="section-intro">Single (1v1), Arena, and Tournament modes.</p>
           </div>
-          <span className="stamp-chip">3 / COMING SOON</span>
+          <span className="stamp-chip">3 / OPEN</span>
         </div>
 
-        <div className="division-grid" aria-label="Games coming soon">
+        <div className="division-grid" aria-label="Playable games">
           {divisions.map((item, index) => (
             <article className="division-card" data-category={item.id} key={item.id} style={{ '--division': item.tint } as CSSProperties}>
               <div className="division-card-art">
                 <img src={divisionCardArt[item.id]} alt={`${item.name} game artwork`} loading="lazy" decoding="async" />
                 <span className="division-card-index">GAME / {String(index + 1).padStart(2, '0')}</span>
-                <span className="division-card-supply mono">COMING SOON</span>
+                <span className="division-card-supply mono">OPEN</span>
               </div>
               <div className="division-card-copy">
                 <h3>{item.name}</h3>
                 <p className="division-card-pov">{item.tagline}</p>
                 <p className="division-card-description">{item.description}</p>
+                <p><a className="lime-button" href={`/play?game=${item.id === 'trading-sim' ? 'trading' : item.id === 'aim-trainer' ? 'aim' : 'kart'}`}>PLAY NOW ↗</a></p>
                 <ul className="division-modes" aria-label={`${item.name} modes`}>
                   {GAME_MODES.map((mode) => (
                     <li key={mode}>
                       <span className="division-mode-name">{mode}</span>
-                      <span className="division-mode-status">COMING SOON</span>
+                      <span className="division-mode-status">OPEN</span>
                     </li>
                   ))}
                 </ul>

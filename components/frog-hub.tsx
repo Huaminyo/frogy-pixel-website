@@ -36,7 +36,7 @@ function Hero() {
         <p className="eyebrow"><span className="signal-dot" /> FROGY PIXEL / OFFICIAL COLLECTION &amp; WHITELIST</p>
         <h1 id="hero-title">10,000 INDEXED<br />FROGY PIXELS.</h1>
         <p className="hero-supporting">The collection is open to everyone. No wallet. No gate.</p>
-        <p className="hero-manifesto">Three games are coming soon. <strong>Whitelist is open.</strong></p>
+        <p className="hero-manifesto">Three games are open. <strong>Play now.</strong></p>
         <div className="hero-actions">
           <a className="lime-button" href="#whitelist">APPLY FOR WHITELIST <span aria-hidden="true">↗</span></a>
           <a className="hero-secondary" href="#collection">BROWSE COLLECTION <span aria-hidden="true">↓</span></a>
@@ -61,7 +61,7 @@ function ProofStrip() {
     <div className="proof-strip" aria-label="Live site facts">
       <div><span>01 / OFFICIAL INDEX</span><strong className="mono">{COLLECTION_INDEX_TOTAL.toLocaleString('en-US')}</strong><small>ARTWORK RECORDS</small></div>
       <div className="proof-feed"><span>02 / WHITELIST APPLICATIONS</span><strong>{applications}</strong><small>OF {WHITELIST_ALLOCATIONS.game.toLocaleString('en-US')} GAME SLOTS</small></div>
-      <div><span>03 / GAMES</span><strong className="mono">{String(divisions.length).padStart(2, '0')}</strong><small>ALL COMING SOON</small></div>
+      <div><span>03 / GAMES</span><strong className="mono">{String(divisions.length).padStart(2, '0')}</strong><small>PLAY NOW</small></div>
       <div><span>04 / AI AGENTS</span><strong className="mono">{agents} / {WHITELIST_ALLOCATIONS.agents}</strong><small>REGISTERED / 600 SLOTS · {referrals} REFERRAL SIGNUPS</small></div>
     </div>
   )
