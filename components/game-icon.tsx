@@ -48,23 +48,29 @@ export function GameIcon({ id, className = '' }: { id: GameIconId; className?: s
   return (
     <div className={`relative overflow-hidden bg-green-900 ${className}`} role="img" aria-label="Kart battle race with rival karts">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/game-assets/grass_tile.png" alt="" className="absolute inset-0 h-full w-full object-cover" />
+      <img src="/game-assets/track_grass.png" alt="" className="absolute inset-0 h-full w-full object-cover" />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/game-assets/road_vertical.png" alt="" className="absolute left-1/2 top-0 h-full w-[52%] -translate-x-1/2 object-cover" />
+      <img src="/game-assets/track_asphalt.png" alt="" className="absolute left-1/2 top-0 h-full w-[48%] -translate-x-1/2 object-cover" />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/game-assets/tree.png" alt="" className="absolute -left-4 top-2 w-24" />
+      <img src="/game-assets/track_curb.png" alt="" className="absolute left-[23%] top-0 h-full w-[4%] object-cover" />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/game-assets/tree.png" alt="" className="absolute -right-4 bottom-2 w-24" />
+      <img src="/game-assets/track_curb.png" alt="" className="absolute right-[23%] top-0 h-full w-[4%] object-cover" />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/game-assets/car_blue.png" alt="" className="absolute left-[30%] top-3 w-12 -rotate-6" />
+      <img src="/game-assets/kart_tree.png" alt="" className="absolute -left-5 top-1 w-32" />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/game-assets/car_red.png" alt="" className="absolute right-[30%] top-6 w-12 rotate-6" />
+      <img src="/game-assets/kart_tree.png" alt="" className="absolute -right-5 bottom-0 w-32" />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/game-assets/shell.png" alt="" className="absolute left-1/2 top-[46%] w-9 -translate-x-1/2" />
+      <img src="/game-assets/kart_coin.png" alt="" className="absolute left-[42%] top-[18%] w-12" />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/game-assets/car_green.png" alt="" className="absolute bottom-1 left-1/2 w-16 -translate-x-1/2" />
+      <img src="/game-assets/kart_blue.png" alt="" className="absolute left-[31%] top-2 w-20 -rotate-6" />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/game-assets/racer_green.png" alt="" className="absolute bottom-9 left-1/2 w-9 -translate-x-1/2" />
+      <img src="/game-assets/kart_red.png" alt="" className="absolute right-[31%] top-5 w-20 rotate-6" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/game-assets/kart_shell.png" alt="" className="absolute left-1/2 top-[44%] w-11 -translate-x-1/2" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/game-assets/kart_barrier.png" alt="" className="absolute bottom-[18%] right-[29%] w-28" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/game-assets/kart_green.png" alt="" className="absolute bottom-0 left-1/2 w-28 -translate-x-1/2" />
     </div>
   )
 }

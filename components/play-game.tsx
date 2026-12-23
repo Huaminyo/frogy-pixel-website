@@ -7,7 +7,7 @@ type GameId = 'trading' | 'aim' | 'kart'
 const GAMES: { id: GameId; name: string; rule: string }[] = [
   { id: 'trading', name: 'Trading', rule: 'Start with $200 virtual USD. Buy and sell coins for 60 seconds. Highest portfolio wins.' },
   { id: 'aim', name: 'Aim Trainer', rule: 'Hit targets for 30 seconds. Combo hits score more. Misses cost 25 points.' },
-  { id: 'kart', name: 'Kart Arena', rule: 'Battle rival karts for 30 seconds. Steer with arrow keys, WASD, or touch buttons. Grab coins, dodge barriers and rivals.' },
+  { id: 'kart', name: 'Kart Arena', rule: 'Collect coins, shell rival karts, dodge hazards. Highest score wins.' },
 ]
 const STAKES = [50, 100, 250]
 type Mode = 'practice' | '1v1' | 'arena'
@@ -19,12 +19,12 @@ const MODES: { id: Mode; name: string; desc: string }[] = [
 const HOWTO: Record<GameId, string[]> = {
   trading: ['$200 virtual USD, 60 seconds', 'Buy and sell BTC, ETH, SOL, DOGE, PEPE', 'Entry line and PnL stay on the chart', 'Highest final portfolio wins'],
   aim: ['30 seconds on the range', 'Hit the target, combo hits score more', 'Miss or blocked shot costs 25 points', 'Target shrinks as your combo grows'],
-  kart: ['30 seconds of battle kart', 'Steer with arrows, WASD, or touch buttons', 'Coins +150, crashes -200', 'Your shell fires at rival karts'],
+  kart: ['Goal: beat the target score in 30 seconds', 'Collect coins for +150 score', 'Press Space or SHELL to fire at a rival for +300', 'Avoid barriers, cones, oil, and rival karts: crash -200', 'Steer with arrows, WASD, or touch buttons. Boost with Up or W'],
 }
 const CONTROLS: Record<GameId, string> = {
   trading: 'Mouse / touch: pick a coin, Buy, Sell',
   aim: 'Mouse / touch: tap the target',
-  kart: 'Arrows / WASD / touch buttons, Up or W to boost',
+  kart: 'Arrows / WASD / touch to steer, Space to shell, Up or W to boost',
 }
 const START_USD = 5000
 const USD_KEY = 'frogy-play-usd-v1'
@@ -113,6 +113,7 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
   const [stake, setStake] = useState(50)
   const [mode, setMode] = useState<Mode>('1v1')
   const [sound, setSound] = useState(true)
+  const [modal, setModal] = useState<'how' | 'settings' | null>(null)
   const [balance, setBalance] = useState(START_USD)
   const [loaded, setLoaded] = useState(false)
   const [matchId, setMatchId] = useState(0)
@@ -199,56 +200,86 @@ export function PlayGame({ gameId }: { gameId: GameId }) {
         </div>
       )}
       {inMenu ? (
-        /* Menu: all detail, mode and settings live here, before START. */
-        <div className="flex min-h-0 flex-1 gap-5 p-5">
-          <div className="flex w-[400px] shrink-0 flex-col">
+        /* Elegant game menu: big preview, compact choices, details in modals. */
+        <div className="relative flex min-h-0 flex-1 bg-[#070907]">
+          <div className="relative min-w-0 flex-1 overflow-hidden">
+            <GameIcon id={active.id} className="absolute inset-0 block h-full w-full" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/5 to-black/25" />
+            <a href="/play" aria-label="Back to games" className="absolute left-5 top-5 grid h-11 w-11 place-items-center rounded-full bg-black/55 text-xl font-black text-white backdrop-blur transition hover:bg-black/75">←</a>
+            <div className="absolute bottom-0 left-0 right-0 p-7">
+              <p className="text-xs font-black uppercase tracking-[.3em] text-lime-300">{game === 'trading' ? '60 seconds' : '30 seconds'} · {mode === 'practice' ? 'Practice' : mode === '1v1' ? '1v1 · win 1.9x' : 'Arena · win 3.6x'}</p>
+              <h1 className="mt-2 text-6xl font-black leading-none tracking-tight text-white">{active.name}</h1>
+              <p className="mt-3 max-w-[470px] text-lg font-medium leading-snug text-neutral-200">{active.rule}</p>
+            </div>
+          </div>
+          <aside className="flex w-[372px] shrink-0 flex-col bg-[#0d100d] px-7 py-6">
             <div className="flex items-center gap-3">
-              <a href="/play" aria-label="Back to games" className="rounded-lg border border-neutral-700 bg-neutral-900 px-2.5 py-1.5 font-black hover:border-lime-400">←</a>
-              <h1 className="text-3xl font-black">{active.name}</h1>
-              <div key={balance} className="frogy-pop ml-auto rounded-full border border-lime-400/50 bg-lime-400/10 px-3 py-1 font-black text-lime-300">${balance.toLocaleString('en-US')}</div>
-            </div>
-            <GameIcon id={active.id} className="mt-4 block aspect-[16/10] w-full rounded-xl border border-neutral-800" />
-            <p className="mt-3 text-sm text-neutral-300">{active.rule}</p>
-            <ul className="mt-2 space-y-1 text-sm text-neutral-400">
-              {HOWTO[game].map(h => <li key={h}>· {h}</li>)}
-            </ul>
-          </div>
-          <div className="flex min-w-0 flex-1 flex-col">
-            <h2 className="text-xs font-black uppercase tracking-widest text-neutral-400">Mode</h2>
-            <div className="mt-2 grid grid-cols-3 gap-2">
-              {MODES.map(m => (
-                <button key={m.id} onClick={() => { sfx.click(); setMode(m.id) }} aria-pressed={mode === m.id}
-                  className={`rounded-xl border p-3 text-left transition ${mode === m.id ? 'border-lime-400 bg-lime-400/10' : 'border-neutral-700 bg-neutral-900 hover:border-lime-400/60'}`}>
-                  <span className="block font-black">{m.name}</span>
-                  <span className="mt-1 block text-xs text-neutral-400">{m.desc}</span>
-                </button>
-              ))}
-            </div>
-            <h2 className="mt-5 text-xs font-black uppercase tracking-widest text-neutral-400">Stake</h2>
-            <div className="mt-2 flex gap-2">
-              {STAKES.map(v => (
-                <button key={v} disabled={mode === 'practice'} onClick={() => setStake(v)}
-                  className={(stake === v && mode !== 'practice' ? btn : ghost) + ' flex-1 py-3 text-base'}>${v}</button>
-              ))}
-              {balance < 250 && <button className={ghost + ' px-4'} onClick={() => setBalance(START_USD)}>Top up to $5,000</button>}
-            </div>
-            <h2 className="mt-5 text-xs font-black uppercase tracking-widest text-neutral-400">Settings</h2>
-            <div className="mt-2 space-y-2 text-sm">
-              <div className="flex items-center justify-between rounded-lg border border-neutral-800 bg-neutral-900/60 px-3 py-2">
-                <span className="font-bold">Sound</span>
-                <button className={ghost + ' px-3 py-1'} onClick={() => { const v = !sound; setSound(v); soundOn = v; if (v) sfx.click() }}>{sound ? 'ON' : 'OFF'}</button>
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[.22em] text-neutral-500">Balance</p>
+                <p key={balance} className="frogy-pop mt-1 text-3xl font-black text-white">${balance.toLocaleString('en-US')}</p>
               </div>
-              <div className="flex items-center justify-between rounded-lg border border-neutral-800 bg-neutral-900/60 px-3 py-2">
-                <span className="font-bold">Screen</span>
-                <button className={ghost + ' px-3 py-1'} onClick={forceLandscapeFullscreen}>Fullscreen</button>
+              <div className="ml-auto flex gap-2">
+                <button aria-label="How to play" title="How to play" onClick={() => setModal('how')} className="grid h-11 w-11 place-items-center rounded-full border border-neutral-800 bg-neutral-900 text-lg font-black text-neutral-200 transition hover:border-lime-400 hover:text-lime-300">?</button>
+                <button aria-label="Settings" title="Settings" onClick={() => setModal('settings')} className="grid h-11 w-11 place-items-center rounded-full border border-neutral-800 bg-neutral-900 text-lg font-black text-neutral-200 transition hover:border-lime-400 hover:text-lime-300">⚙</button>
               </div>
-              <p className="px-1 text-neutral-400">{CONTROLS[game]}</p>
             </div>
-            <button className={btn + ' mt-auto w-full py-4 text-xl [animation:frogy-pulse-ring_1.2s_ease-out_infinite]'}
-              disabled={count >= 0 || balance < effStake} onClick={start}>
-              {balance < effStake ? 'NOT ENOUGH BALANCE' : effStake ? `START · ${MODES.find(m => m.id === mode)!.name} · $${effStake}` : 'START · Practice'}
-            </button>
-          </div>
+            <div className="mt-9">
+              <p className="mb-3 text-xs font-bold uppercase tracking-[.22em] text-neutral-500">Mode</p>
+              <div className="grid grid-cols-3 rounded-2xl bg-neutral-900 p-1.5">
+                {MODES.map(m => (
+                  <button key={m.id} onClick={() => { sfx.click(); setMode(m.id) }} aria-pressed={mode === m.id}
+                    className={`rounded-xl px-2 py-3 text-center transition ${mode === m.id ? 'bg-lime-400 text-black' : 'text-neutral-300 hover:bg-neutral-800'}`}>
+                    <span className="block text-base font-black">{m.name}</span>
+                    <span className={`mt-0.5 block text-[11px] font-bold ${mode === m.id ? 'text-black/65' : 'text-neutral-500'}`}>{m.id === 'practice' ? 'No stake' : m.id === '1v1' ? 'Win 1.9x' : 'Win 3.6x'}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="mt-7">
+              <p className="mb-3 text-xs font-bold uppercase tracking-[.22em] text-neutral-500">Stake</p>
+              <div className="grid grid-cols-3 rounded-2xl bg-neutral-900 p-1.5">
+                {STAKES.map(v => (
+                  <button key={v} disabled={mode === 'practice'} onClick={() => setStake(v)} aria-pressed={stake === v && mode !== 'practice'}
+                    className={`rounded-xl px-2 py-3 text-lg font-black transition disabled:opacity-35 ${stake === v && mode !== 'practice' ? 'bg-white text-black' : 'text-neutral-300 hover:bg-neutral-800'}`}>${v}</button>
+                ))}
+              </div>
+              {balance < 250 && <button className="mt-3 text-sm font-bold text-lime-300 hover:text-lime-200" onClick={() => setBalance(START_USD)}>Top up to $5,000</button>}
+            </div>
+            <div className="mt-auto">
+              <button className="w-full rounded-2xl bg-lime-400 py-4 text-xl font-black tracking-wide text-black shadow-[0_12px_35px_rgba(163,230,53,.22)] transition hover:bg-lime-300 disabled:cursor-not-allowed disabled:opacity-40"
+                disabled={count >= 0 || balance < effStake} onClick={start}>
+                {balance < effStake ? 'NOT ENOUGH BALANCE' : effStake ? `START · $${effStake}` : 'START PRACTICE'}
+              </button>
+              <p className="mt-3 text-center text-sm font-medium text-neutral-500">{effStake ? `Win $${Math.floor(effStake * (mode === 'arena' ? 3.6 : 1.9)).toLocaleString('en-US')} · virtual USD` : 'No stake · virtual USD'}</p>
+            </div>
+          </aside>
+          {modal && (
+            <div className="absolute inset-0 z-40 grid place-items-center bg-black/70 p-6 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label={modal === 'how' ? 'How to play' : 'Settings'}>
+              <div className="frogy-pop w-[460px] max-w-full rounded-3xl border border-neutral-800 bg-[#111511] p-7 shadow-2xl">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-2xl font-black text-white">{modal === 'how' ? 'How to play' : 'Settings'}</h2>
+                  <button aria-label="Close" onClick={() => setModal(null)} className="grid h-10 w-10 place-items-center rounded-full bg-neutral-900 text-lg font-black text-neutral-200 hover:text-lime-300">×</button>
+                </div>
+                {modal === 'how' ? (
+                  <ul className="mt-5 space-y-3 text-base leading-relaxed text-neutral-300">
+                    {HOWTO[game].map(h => <li key={h} className="flex gap-3"><span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-lime-400" /><span>{h}</span></li>)}
+                  </ul>
+                ) : (
+                  <div className="mt-5 space-y-3">
+                    <div className="flex items-center justify-between rounded-2xl bg-neutral-900 px-4 py-3">
+                      <span className="font-bold">Sound</span>
+                      <button className={ghost + ' px-4 py-1.5'} onClick={() => { const v = !sound; setSound(v); soundOn = v; if (v) sfx.click() }}>{sound ? 'ON' : 'OFF'}</button>
+                    </div>
+                    <div className="flex items-center justify-between rounded-2xl bg-neutral-900 px-4 py-3">
+                      <span className="font-bold">Screen</span>
+                      <button className={ghost + ' px-4 py-1.5'} onClick={forceLandscapeFullscreen}>Fullscreen</button>
+                    </div>
+                    <p className="px-1 pt-1 text-sm leading-relaxed text-neutral-400">{CONTROLS[game]}</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       ) : (
         /* In game: arena fills the whole stage, nothing narrows it. */
@@ -575,7 +606,7 @@ function Aim({ mode, onFinish }: { mode: Mode; onFinish: Finish }) {
 function Kart({ mode, onFinish }: { mode: Mode; onFinish: Finish }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const keys = useRef<Record<string, boolean>>({})
-  const [hud, setHud] = useState({ left: 30, score: 0 })
+  const [hud, setHud] = useState({ left: 30, score: 0, coins: 0, hits: 0, shellReady: true })
   const done = useRef(false)
   const opponent = useRef(opponentFor('kart', mode))
   const finalScore = useRef(0)
@@ -586,8 +617,10 @@ function Kart({ mode, onFinish }: { mode: Mode; onFinish: Finish }) {
 
   useEffect(() => {
     const canvas = canvasRef.current!, ctx = canvas.getContext('2d')!
-    const img = loadSprites(['grass_tile', 'road_vertical', 'tree', 'tires_red', 'tires_white', 'car_green', 'car_red', 'car_blue', 'car_yellow', 'racer_green', 'racer_red', 'racer_blue', 'racer_yellow', 'coin', 'coin_side', 'barrier', 'cone', 'oil', 'shell', 'flame', 'smoke', 'burst'])
-    let raf = 0, last = performance.now(), elapsed = 0, roadY = 0, distance = 0, coinsGot = 0, crashes = 0, invuln = 0, spawn = 0
+    const img = loadSprites(['track_grass', 'track_asphalt', 'track_curb', 'kart_tree', 'kart_tires', 'kart_green', 'kart_red', 'kart_blue', 'kart_yellow', 'kart_coin', 'kart_barrier', 'kart_cone', 'kart_oil', 'kart_shell', 'flame', 'smoke', 'burst'])
+    let raf = 0, last = performance.now(), elapsed = 0, roadY = 0, distance = 0, coinsGot = 0, shellHits = 0, crashes = 0, invuln = 0, spawn = 0
+    type Popup = { x: number; y: number; text: string; color: string; life: number }
+    let popups: Popup[] = []
     const kart = { x: 480, y: 420, vx: 0 }
     type Item = { x: number; y: number; kind: 'coin' | 'barrier' | 'cone' | 'oil' }
     let items: Item[] = []
@@ -595,13 +628,13 @@ function Kart({ mode, onFinish }: { mode: Mode; onFinish: Finish }) {
     let puffs: Puff[] = []
     type Rival = { x: number; y: number; vx: number; pace: number; car: string; racer: string; phase: number }
     const rivals: Rival[] = [
-      { x: 350, y: 90, vx: 0, pace: 0.72, car: 'car_blue', racer: 'racer_blue', phase: 0 },
-      { x: 610, y: 30, vx: 0, pace: 0.82, car: 'car_red', racer: 'racer_red', phase: 2 },
-      { x: 480, y: -110, vx: 0, pace: 0.66, car: 'car_yellow', racer: 'racer_yellow', phase: 4 },
+      { x: 350, y: 90, vx: 0, pace: 0.72, car: 'kart_blue', racer: '', phase: 0 },
+      { x: 610, y: 30, vx: 0, pace: 0.82, car: 'kart_red', racer: '', phase: 2 },
+      { x: 480, y: -110, vx: 0, pace: 0.66, car: 'kart_yellow', racer: '', phase: 4 },
     ]
-    let shell = { x: 0, y: -100, active: false, timer: 2.2 }
-    const down = (e: KeyboardEvent) => { keys.current[e.key.toLowerCase()] = true; if (e.key.startsWith('Arrow')) e.preventDefault() }
-    const up = (e: KeyboardEvent) => { keys.current[e.key.toLowerCase()] = false }
+    let shell = { x: 0, y: -100, active: false, timer: 0 }
+    const down = (e: KeyboardEvent) => { keys.current[e.key.toLowerCase()] = true; if (e.key === ' ') keys.current['shell'] = true; if (e.key.startsWith('Arrow') || e.key === ' ') e.preventDefault() }
+    const up = (e: KeyboardEvent) => { keys.current[e.key.toLowerCase()] = false; if (e.key === ' ') keys.current['shell'] = false }
     addEventListener('keydown', down); addEventListener('keyup', up)
     const frame = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000); last = now
@@ -625,8 +658,8 @@ function Kart({ mode, onFinish }: { mode: Mode; onFinish: Finish }) {
         items = items.filter(it => {
           it.y += speed * dt
           if (Math.abs(it.x - kart.x) < 52 && Math.abs(it.y - kart.y) < 72) {
-            if (it.kind === 'coin') { coinsGot++; sfx.coin() }
-            else if (!invuln) { crashes++; invuln = 1; sfx.crash(); if (it.kind === 'oil') kart.vx += (Math.random() < 0.5 ? -1 : 1) * 380 }
+            if (it.kind === 'coin') { coinsGot++; popups.push({ x: it.x, y: it.y - 36, text: '+150 COIN', color: '#fde047', life: 0.8 }); sfx.coin() }
+            else if (!invuln) { crashes++; invuln = 1; popups.push({ x: kart.x, y: kart.y - 92, text: '-200 CRASH', color: '#f87171', life: 0.9 }); sfx.crash(); if (it.kind === 'oil') kart.vx += (Math.random() < 0.5 ? -1 : 1) * 380 }
             return false
           }
           return it.y < 600
@@ -637,51 +670,54 @@ function Kart({ mode, onFinish }: { mode: Mode; onFinish: Finish }) {
           r.vx *= Math.pow(0.02, dt); r.x = Math.max(325, Math.min(635, r.x + r.vx * dt))
           if (r.y > 620) { r.y = -110 - Math.random() * 90; r.x = 340 + Math.random() * 280; r.pace = 0.62 + Math.random() * 0.28 }
           if (!invuln && Math.abs(r.x - kart.x) < 68 && Math.abs(r.y - kart.y) < 120) {
-            crashes++; invuln = 1; kart.vx += kart.x < r.x ? -320 : 320; sfx.crash()
+            crashes++; invuln = 1; popups.push({ x: kart.x, y: kart.y - 92, text: '-200 CRASH', color: '#f87171', life: 0.9 }); kart.vx += kart.x < r.x ? -320 : 320; sfx.crash()
           }
         }
-        shell.timer -= dt
-        if (!shell.active && shell.timer <= 0) shell = { x: kart.x, y: kart.y - 92, active: true, timer: 3.2 }
+        shell.timer = Math.max(0, shell.timer - dt)
+        if (!shell.active && shell.timer <= 0 && keys.current['shell']) { shell = { x: kart.x, y: kart.y - 96, active: true, timer: 3 }; keys.current['shell'] = false; sfx.buy() }
         if (shell.active) {
           shell.y -= 660 * dt
           const hitRival = rivals.find(r => Math.abs(r.x - shell.x) < 52 && Math.abs(r.y - shell.y) < 82)
-          if (hitRival) { hitRival.y -= 170; hitRival.vx += hitRival.x < 480 ? -280 : 280; coinsGot++; shell.active = false; sfx.coin() }
+          if (hitRival) { hitRival.y -= 190; hitRival.vx += hitRival.x < 480 ? -320 : 320; shellHits++; popups.push({ x: hitRival.x, y: hitRival.y - 82, text: '+300 SHELL HIT', color: '#a3e635', life: 1 }); shell.active = false; sfx.coin() }
           else if (shell.y < -40) shell.active = false
         }
-        finalScore.current = Math.max(0, distance + coinsGot * 150 - crashes * 200)
-        setHud({ left: Math.max(0, Math.ceil(30 - elapsed)), score: Math.round(finalScore.current) })
+        finalScore.current = Math.max(0, distance + coinsGot * 150 + shellHits * 300 - crashes * 200)
+        popups = popups.filter(pp => (pp.life -= dt) > 0).map(pp => ({ ...pp, y: pp.y - 48 * dt }))
+        setHud({ left: Math.max(0, Math.ceil(30 - elapsed)), score: Math.round(finalScore.current), coins: coinsGot, hits: shellHits, shellReady: !shell.active && shell.timer <= 0 })
         if (elapsed >= 30) end()
       }
       // track: Kenney grass tiles + asphalt road tiles with curbs
-      for (let x = 0; x < 960; x += 96) for (let y = -96 + (roadY % 96); y < 540; y += 96) ctx.drawImage(img.grass_tile, x, y, 96, 96)
-      for (let y = -480 + roadY; y < 540; y += 480) ctx.drawImage(img.road_vertical, 240, y, 480, 480)
+      for (let x = 0; x < 960; x += 480) for (let y = -480 + (roadY % 480); y < 540; y += 480) ctx.drawImage(img.track_grass, x, y, 480, 480)
+      for (let y = -480 + roadY; y < 540; y += 480) ctx.drawImage(img.track_asphalt, 252, y, 456, 480)
+      for (let y = -480 + roadY; y < 540; y += 480) { ctx.drawImage(img.track_curb, 216, y, 36, 480); ctx.drawImage(img.track_curb, 708, y, 36, 480) }
       ctx.fillStyle = 'rgba(255,255,255,.85)'
       for (const laneX of [400, 560]) for (let y = -90 + (roadY % 90); y < 540; y += 90) ctx.fillRect(laneX - 5, y, 10, 48)
       // parallax trees + tire stacks on the grass
       for (let i = 0; i < 5; i++) {
         const y = ((i * 173 + roadY * 1.0) % 700) - 90
-        drawSprite(ctx, img.tree, 105, y, 190, 188)
-        drawSprite(ctx, img.tree, 858, y + 86, 170, 168)
-        drawSprite(ctx, i % 2 ? img.tires_red : img.tires_white, 205, y + 40, 74, 74)
-        drawSprite(ctx, i % 2 ? img.tires_white : img.tires_red, 758, y + 130, 74, 74)
+        drawSprite(ctx, img.kart_tree, 105, y, 190, 190)
+        drawSprite(ctx, img.kart_tree, 858, y + 86, 170, 170)
+        drawSprite(ctx, img.kart_tires, 188, y + 40, 72, 72)
+        drawSprite(ctx, img.kart_tires, 772, y + 130, 72, 72)
       }
       for (const it of items) {
-        if (it.kind === 'coin') drawSprite(ctx, Math.floor(elapsed * 6 + it.x) % 2 ? img.coin : img.coin_side, it.x, it.y, 58, 58)
-        else if (it.kind === 'barrier') drawSprite(ctx, img.barrier, it.x, it.y, 168, 50)
-        else if (it.kind === 'cone') drawSprite(ctx, img.cone, it.x, it.y, 66, 64)
-        else drawSprite(ctx, img.oil, it.x, it.y, 104, 90, 0, 0.9)
+        if (it.kind === 'coin') drawSprite(ctx, img.kart_coin, it.x, it.y, Math.floor(elapsed * 6 + it.x) % 2 ? 58 : 30, 58)
+        else if (it.kind === 'barrier') drawSprite(ctx, img.kart_barrier, it.x, it.y, 168, 58)
+        else if (it.kind === 'cone') drawSprite(ctx, img.kart_cone, it.x, it.y, 66, 66)
+        else drawSprite(ctx, img.kart_oil, it.x, it.y, 112, 88, 0, 0.95)
       }
       for (const p of puffs) drawSprite(ctx, p.big ? img.flame : img.smoke, p.x, p.y, p.big ? 74 : 54, p.big ? 70 : 52, 0, Math.max(0, p.life))
       const drawKart = (x: number, y: number, car: string, racer: string, tilt: number, scale = 1, alpha = 1) => {
         ctx.save(); ctx.globalAlpha = alpha * 0.35; ctx.fillStyle = '#000'
         ctx.beginPath(); ctx.ellipse(x + 8, y + 74 * scale, 52 * scale, 16 * scale, 0, 0, 7); ctx.fill(); ctx.restore()
-        drawSprite(ctx, img[car], x, y, 96 * scale, 177 * scale, tilt, alpha)
-        drawSprite(ctx, img[racer], x, y - 6 * scale, 58 * scale, 70 * scale, tilt, alpha)
+        void racer
+        drawSprite(ctx, img[car], x, y, 104 * scale, 156 * scale, tilt, alpha)
       }
       for (const r of rivals) drawKart(r.x, r.y, r.car, r.racer, r.vx / 1100, 0.92)
-      if (shell.active) drawSprite(ctx, img.shell, shell.x, shell.y, 58, 58, elapsed * 9)
+      if (shell.active) drawSprite(ctx, img.kart_shell, shell.x, shell.y, 58, 58, elapsed * 9)
       if (boost && !done.current) drawSprite(ctx, img.flame, kart.x, kart.y + 104, 92, 88, Math.PI, 0.95)
-      drawKart(kart.x, kart.y, 'car_green', 'racer_green', kart.vx / 1150, 1, invuln && Math.floor(now / 110) % 2 ? 0.45 : 1)
+      drawKart(kart.x, kart.y, 'kart_green', '', kart.vx / 1150, 1, invuln && Math.floor(now / 110) % 2 ? 0.45 : 1)
+      for (const pp of popups) { ctx.font = '900 24px Arial'; ctx.textAlign = 'center'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.strokeText(pp.text, pp.x, pp.y); ctx.fillStyle = pp.color; ctx.fillText(pp.text, pp.x, pp.y) }
       if (invuln > 0.82) drawSprite(ctx, img.burst, kart.x, kart.y - 30, 170, 174, elapsed * 3, invuln)
       if (!done.current) raf = requestAnimationFrame(frame)
     }
@@ -693,12 +729,17 @@ function Kart({ mode, onFinish }: { mode: Mode; onFinish: Finish }) {
   return <div className="relative h-full">
     <TimerBar left={hud.left} />
     <div className="pointer-events-none absolute left-3 top-3 z-40 flex gap-2 font-black">
-      <span className={`rounded-lg bg-black/70 px-3 py-1.5 ${hud.left <= 5 ? 'text-red-400' : ''}`}>{hud.left}s</span>
-      <span className="rounded-lg bg-black/70 px-3 py-1.5">{hud.score.toLocaleString()}</span>
+      <span className={`rounded-full bg-black/70 px-3.5 py-1.5 backdrop-blur ${hud.left <= 5 ? 'text-red-400' : ''}`}>{hud.left}s</span>
+      <span className="rounded-full bg-black/70 px-3.5 py-1.5 backdrop-blur">Score {hud.score.toLocaleString()}</span>
+      <span className="rounded-full bg-black/70 px-3.5 py-1.5 text-lime-300 backdrop-blur">Target {Math.round(opponent.current).toLocaleString()}</span>
     </div>
-    <canvas ref={canvasRef} width={960} height={540} className="block h-full w-full bg-green-950" aria-label="Kart Arena sprite race" />
-    <div className="absolute inset-x-3 bottom-3 z-40 hidden grid-cols-3 gap-2 [@media(pointer:coarse)]:grid">
-      {([['left', '← Left'], ['boost', 'Boost'], ['right', 'Right →']] as const).map(([k, label]) => (
+    <div className="pointer-events-none absolute right-3 top-3 z-40 flex gap-2 font-black">
+      <span className="rounded-full bg-black/70 px-3.5 py-1.5 text-yellow-300 backdrop-blur">● {hud.coins} coins</span>
+      <span className={`rounded-full bg-black/70 px-3.5 py-1.5 backdrop-blur ${hud.shellReady ? 'text-lime-300' : 'text-neutral-400'}`}>{hud.shellReady ? 'SHELL READY' : `SHELL ${hud.hits} hits`}</span>
+    </div>
+    <canvas ref={canvasRef} width={960} height={540} className="block h-full w-full bg-green-950" aria-label="Kart Arena battle race: collect coins, shell rivals, avoid hazards" />
+    <div className="absolute inset-x-3 bottom-3 z-40 hidden grid-cols-4 gap-2 [@media(pointer:coarse)]:grid">
+      {([['left', '← Left'], ['shell', 'SHELL'], ['boost', 'Boost'], ['right', 'Right →']] as const).map(([k, label]) => (
         <button key={k} className={ghost + ' bg-black/60 py-4 touch-none select-none backdrop-blur-sm'}
           onPointerDown={() => press(k, true)} onPointerUp={() => press(k, false)}
           onPointerLeave={() => press(k, false)} onPointerCancel={() => press(k, false)}>{label}</button>

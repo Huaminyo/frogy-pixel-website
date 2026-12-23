@@ -4,3 +4,5 @@
   Sources: https://kenney.nl/assets/racing-pack and https://kenney.nl/assets/shooting-gallery
 - FPS Weapon Sprites by Ragnar Random (handheld shotgun POV frames, brightened): CC0 1.0, derivative of Quaternius works.
   Source: https://opengameart.org/content/fps-weapon-sprites
+
+- Kart Arena sprites (kart_green/red/blue/yellow, track_asphalt, track_grass, track_curb, kart_coin, kart_shell, kart_barrier, kart_cone, kart_oil, kart_tree, kart_tires): original Frogy Pixel artwork generated for this project, one consistent top-down style.
