@@ -1,6 +1,14 @@
-export type GameIconId = 'trading' | 'aim' | 'kart' | 'trading-sim' | 'aim-trainer' | 'kart-arena'
+export type GameIconId = 'trading' | 'aim' | 'kart' | 'trading-sim' | 'aim-trainer' | 'kart-arena' | 'mystery'
 
 export function GameIcon({ id, className = '' }: { id: GameIconId; className?: string }) {
+  if (id === 'mystery') {
+    return (
+      <div className={`mystery-game-art ${className}`} role="img" aria-label="Mystery game coming soon">
+        <span aria-hidden="true">?</span>
+      </div>
+    )
+  }
+
   if (id === 'trading' || id === 'trading-sim') {
     return (
       // eslint-disable-next-line @next/next/no-img-element
